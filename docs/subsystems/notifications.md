@@ -192,8 +192,12 @@ room. Past its 16 an app's own oldest that is not ongoing goes to the
 history, never another app's. Past 64 the oldest Silent one goes, else the
 oldest Quiet one, else the oldest, ongoing ones passed over each time.
 With none that can go (all of the app's 16, or all 64, ongoing), a new
-post is refused (*Unavailable*, `FULL`) and logged. The oldest is the
-first in the order kept: by time, as a restart reads them back.
+post is refused (*Unavailable*, `FULL`). The refusal is logged once, and
+again only after a post has been taken. So four apps holding 16 ongoing
+ones each fill all 64, and every other app's post is then refused until
+one of them ends: a bound left for later, in pnut-os's
+[issue 151](https://github.com/pnut-labs/pnut-os/issues/151). The oldest
+is the first in the order kept: by time, as a restart reads them back.
 
 The history keeps the dismissed ones (X, Clear all, opened) and those
 pushed out, 200 at most, the oldest going first. Each is a line: the
@@ -309,10 +313,12 @@ be opened — its start refused, at once or later, no Open from it in time,
 the app stopped, or sent behind before it showed — the notification
 stays, and the centre, if it is still there, says "Couldn't open *app*"
 in a line at the top, until Open is tried again, the centre is closed,
-or that notification is gone. *X* dismisses one; Options: the focused
-one's second action, Clear all, History. From the history, Alt+N or a
-tap on the header returns to the centre under it; over the SIM PIN
-screen they do nothing.
+or that notification is gone. When it was the owner who stopped the
+opening (Back on "Opening *app*…", Close on "*app* isn't responding"),
+there is no line: the notification simply stays. *X* dismisses one;
+Options: the focused one's second action, Clear all, History. From the
+history, Alt+N or a tap on the header returns to the centre under it;
+over the SIM PIN screen they do nothing.
 
 A later Open that has to wait takes the place of one still waiting,
 which is given up without a line, its notification left as it is. A
@@ -397,17 +403,19 @@ so too. While Notifications is away only what the re-sync cannot make up
 for waits: taking back a deleted conversation's notifications, and a
 "Couldn't send" posted or taken back; each is told quietly once
 Notifications is back, so a send that failed meanwhile is posted then,
-without an alert.
+without an alert. That late "Couldn't send" carries the time the send
+failed, by which it is placed among the others.
 
 Its own texts ("Couldn't send", "A message could not be kept") are
 translated in the app's catalogue, `org.pnut.messages`.
 
-An app kept warm behind (Home, or another app opened over it) is told
-`Hidden`, and `Shown` once it is on top again; a system screen over the
-open app, such as the centre, sends neither. Hidden, the Messages app
-marks nothing read: a message that arrives in its open thread is added
-to it but stays unread until the app is on top again, when it reads the
-thread afresh and marks it.
+An app behind is told `Hidden`, and `Shown` once it is on top again:
+one kept warm behind Home or another app opened over it, and the open
+one while a system screen covers it (the centre, the SIM PIN screen, …).
+Hidden, the Messages app marks nothing read of itself: a message that
+arrives in its open thread is added to it but stays unread until the app
+is on top again, when it reads the thread afresh and marks it. A Mark
+read the owner chose while it was on top still finishes.
 
 !!! warning "Trap: Shown and Notified at once"
     With Messages kept warm in a thread, opening a notification sends
@@ -462,6 +470,8 @@ On the phone: `notify post <app> <channel> <title> <text>` as a made-up
 app whose manifest is staged in a test image (never the real Messages);
 the shell's `keys` and `screen`, which `tools/device/uiscreen.py` runs and
 saves as a picture (see [The shell over serial](../getting-started/shell.md)).
+For a post refused for no room (`FULL`), `notify post` says "no room:
+the app's 16, or all 64, are ongoing".
 
 !!! warning "Trap: double quotes in an NSH command line"
     `notify post` takes exactly four words after `post`: the title and the
