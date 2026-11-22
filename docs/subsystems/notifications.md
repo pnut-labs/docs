@@ -10,7 +10,7 @@ the interface: [Notifications](../interfaces/notifications.md).
 | Part | Code |
 |---|---|
 | The service, in the system program | `src/system/notifications.c`, its store `notifs_store.c` |
-| The system UI's side | `src/ui/notif.c` (banner, indicator, the question), `scr_notif.c` (centre, history), `scr_notif_set.c` (settings), `ui.c` (Alt+N, when the glass shows a draw) |
+| The system UI's side | `src/ui/notif.c` (banner, indicator, the question), `scr_notif.c` (centre, history), `scr_notif_set.c` (settings), `host.c` (when an opened notification's app shows), `ui.c` (Alt+N, when the glass shows a draw) |
 | Messages posting | `src/data/messages.c`; the app opening a conversation: `src/apps/messages/msgapp.c` |
 | The shell | `notify` (`src/commands/notify.c`) |
 
@@ -33,12 +33,13 @@ What `Post` answers:
 
 | Answer | When |
 |---|---|
-| OK, with the id | Posted, or replaced (the id kept) |
+| OK, with the id | Posted, or replaced (the id kept); also when its file cannot be written (see [Kept through restarts](#kept-through-restarts)) |
 | OK, id 0 | Held for the owner's answer (see [Asked first](#asked-first)) |
 | *Not found* (`NOT_FOUND`) | No notification in the call, no readable manifest for the app, or a channel it does not declare |
 | *Denied* | A task that is no program, or an app posting for another |
 | *Denied* (`NOT_ALLOWED`) | The owner answered *Don't allow* for the app |
-| *Unavailable* | The caller or its manifest cannot be read now, 8 apps already wait for an answer, or the notification could not be held or kept |
+| *Unavailable* | The caller or its manifest cannot be read now, 8 apps already wait for an answer, or the notification could not be held |
+| *Unavailable* (`FULL`) | No room: all of the app's 16, or all 64, are ongoing |
 
 !!! info "Why services may post for an app"
     Messages' notifications come from the data program, which receives the
@@ -55,15 +56,21 @@ What `Post` answers:
 - One of the same app, channel and **group** (not empty) is replaced, its
   id kept. Without a group every post is a new one.
 - A post marked **`quiet`** (a service telling again what still holds,
-  as at its start) never alerts. Replacing one, it keeps that one's place
-  and level, and its time unless it carries its own `time` (when what it
-  tells happened), which Notifications takes, never later than now.
+  as at its start) never alerts. Replacing one, it keeps that one's
+  level, and its place and time unless it carries its own `time` (when
+  what it tells happened). That time Notifications takes, never later
+  than now, and places the notification among the others by it, as a
+  restart orders them; a new quiet post carrying its time is placed so
+  too.
 - A post not marked quiet becomes the newest, stamped with the service's
-  time, its level decided anew.
-- An **`ongoing`** one is not dismissed by X, Clear all or Open;
-  `Cancel` or the owner's *Don't allow* takes it away.
-- `Cancel` takes one back by its id, or every one of a group (id 0). A
-  group's lines in the history go too; `Cancel` by id touches only posted
+  time, its level decided anew; so does a new quiet one carrying no time.
+- An **`ongoing`** one is not dismissed by X, Clear all or Open, nor
+  pushed out for room; `Cancel` or the owner's *Don't allow* takes it
+  away.
+- `Cancel` takes one back by its id, or every one of a group (id 0), not
+  to the history. With **`forget`**, a group's lines in the history go
+  too (a group taken back for good, as a deleted conversation); without
+  it, or by id, the history keeps them. `Cancel` by id touches only posted
   ones.
 - A **`private`** one is shown by its `public_text` only, everywhere (see
   [In the system UI](#in-the-system-ui)).
@@ -87,7 +94,8 @@ While held:
 - held ones are in memory only: a restart of the system program before
   the answer loses them, and the app has to post again;
 - a held post keeps whether it was posted quietly, and is posted so once
-  the owner allows it;
+  the owner allows it; a held one replaced is quiet only if both posts
+  were, so a quiet re-post never silences one that was to alert;
 - a `Cancel` of a group takes its held ones back too; with none left, the
   app is no longer asked.
 
@@ -95,11 +103,15 @@ Posts that come before Notifications has read its settings are held the
 same way, then posted, dropped or asked about as the answers say.
 
 *Don't allow* refuses the app's posts from then on: the poster is told
-*Denied* (`NOT_ALLOWED`), the owner is told nothing. It also takes back
-everything the app had posted, ongoing ones too, gone as a `Cancel` goes,
-not to the history; what is already in the history stays.
+*Denied* (`NOT_ALLOWED`), the owner is told nothing. Once the answer is
+handed to Settings, the app's held posts are dropped, never posted, and
+everything it had posted is taken back, ongoing ones too, gone as a
+`Cancel` goes, not to the history; what is already in the history stays.
+A *Don't allow* written to Notifications' settings another way (the
+shell's `settings set`, see [Settings](settings.md)), or read so at a
+start, does the same.
 
-An answer is written to Settings before it is told OK. One Settings cannot
+An answer is handed to Settings before it is told OK. One Settings cannot
 take now (busy, not reached) is refused (*Unavailable*) and the slot is
 left as it was, so the question comes back. With all 64 apps' slots taken
 it is refused (*Unavailable*, `FULL`) and logged.
@@ -112,10 +124,11 @@ In the system UI the question is a sheet over whatever is on screen:
 - it takes no key or tap until the glass has shown it, and for **500 ms**
   after that;
 - **Back** answers nothing: that app is asked again only once it posts
-  again. Each question carries the topic's `held` at its app's latest
-  post; the system UI keeps the apps sent away (8 at most) with that
-  count, and forgets one once it no longer waits, or when Notifications
-  or the system UI starts again;
+  after the Back. Each question carries the topic's `held` at its app's
+  latest post; the system UI keeps the apps sent away (8 at most), each
+  with the topic's `held` as of the Back, asks one again once its
+  question's `held` passes that, and forgets one once it no longer waits,
+  or when Notifications or the system UI starts again;
 - closed by a change of screen (Home, Alt+N, an app opening), it is asked
   again over the new screen.
 
@@ -143,7 +156,10 @@ In the system UI the question is a sheet over whatever is on screen:
     Back was first kept for one app, against the topic's `held`, which
     moves with any app's post. With two apps waiting, Back on each brought
     the other back without end, and any app's post asked a declined one
-    again; hence a `held` in each question.
+    again; hence a `held` in each question. Kept against that question's
+    `held` alone, Back then did not hold for an app that posted again while
+    it was asked: its next question carried a newer `held`. Hence the
+    topic's `held` as of the Back.
 
 ## How loud
 
@@ -156,22 +172,28 @@ Each channel has a level, the manifest's or the owner's:
 | Normal | also a banner, and a vibration |
 | Urgent | also wakes the screen at once (a full refresh) |
 
-The level is Quiet at most for an app allowed quietly and while the owner
-types, and Silent under **Do not disturb** (`notifications.dnd`, Settings
-› Focus modes; no exceptions yet). It is decided when the notification is
-posted (or replaced by a post not marked quiet) and kept: one that came
-under Do not disturb stays Silent, in the centre only, after it ends.
-Vibrations are gathered: at most one in 5 s, for all apps together; an
-Urgent one has a pattern of its own. A `quiet` post never alerts, a held
-one included.
+The level is Quiet at most for an app allowed quietly, and Silent under
+**Do not disturb** (`notifications.dnd`, Settings › Focus modes; no
+exceptions yet). It is decided when the notification is posted (or
+replaced by a post not marked quiet) and kept: one that came under Do not
+disturb stays Silent, in the centre only, after it ends. While the owner
+types, a post keeps its level, but nothing vibrates, then or after; the
+system UI holds its banner until the field is left. Vibrations, through
+[Haptics](haptics.md), are gathered: at most one in 5 s, for all apps
+together; an Urgent one has a pattern of its own. A `quiet` post never
+alerts, a held one included.
 
 ## Kept through restarts
 
 Each posted notification is a file under `PNUT_NOTIFICATIONS_DIR`
 (`/var/lib/notifications/now/` on the device). 64 are kept, **16 of them
-at most for one app**: past its 16 an app's own oldest goes to the
+at most for one app**, and an **ongoing** one is never pushed out for
+room. Past its 16 an app's own oldest that is not ongoing goes to the
 history, never another app's. Past 64 the oldest Silent one goes, else the
-oldest Quiet one, else the oldest.
+oldest Quiet one, else the oldest, ongoing ones passed over each time.
+With none that can go (all of the app's 16, or all 64, ongoing), a new
+post is refused (*Unavailable*, `FULL`) and logged. The oldest is the
+first in the order kept: by time, as a restart reads them back.
 
 The history keeps the dismissed ones (X, Clear all, opened) and those
 pushed out, 200 at most, the oldest going first. Each is a line: the
@@ -179,11 +201,21 @@ title and the start of the text, 128 bytes each (a private one's public
 text), kept on flash. Lines go after 7 days, counted only once the clock
 is set; one dismissed before the clock was set (stamped before 2024)
 goes only past the 200. The owner's *Clear history* empties it, and a
-poster's `Cancel` of a group takes that group's lines out. Held ones are
-not kept (see [Asked first](#asked-first)).
+poster's `Cancel` of a group with `forget` takes that group's lines out.
+Held ones are not kept (see [Asked first](#asked-first)).
+
+A file that cannot be written refuses nothing: what was asked holds for
+this run. A post whose file cannot be written is kept, counted, published
+and answered OK with its id, and is gone at a restart. A history that
+cannot be written (a line added, Clear history, a `forget`) is kept in
+memory as asked, and its file is written whole at the next history write
+that can be. The failure is logged as a warning that carries no text,
+once while that file's writes keep failing.
 
 Ids are reserved ahead in a file, so after a restart they jump (by up to
-64): never reused.
+64); a restart also reads past every id in a notification's file or in
+the history, so none kept on flash is given again. While the file of ids
+cannot be written, ids are given from memory.
 
 The owner's answers and channels' levels are Notifications' settings, in
 slots: **64 apps' answers and 63 channels' levels** (the owner's changes
@@ -201,7 +233,7 @@ whole.
     Answers were first told OK whatever became of their writes. With 8
     writes in flight, a burst of answers lost half of them at the next
     start, and a *Don't allow* could come back as *Allow*. A write is now
-    checked before the answer is told OK.
+    checked as it is handed to Settings, before the answer is told OK.
 
 ## The topic
 
@@ -211,10 +243,11 @@ can read a topic (RFC 0005), so any can tell which apps have
 notifications and when they come. Beside `version`, `count`, `newest`,
 `asking` and `dnd` it carries:
 
-- `arrived`, `arrived_level` and `arrived_id`: the posts that alerted
-  since the start — Normal and louder, not quiet, a replacement too — and
-  the last one's level and id. The banner counts arrivals by `arrived`
-  and shows the one `arrived_id` names.
+- `arrived`, `arrived_level` and `arrived_id`: the alerting posts since
+  the start — Normal and louder, a replacement too, one made while the
+  owner types too, never a quiet one — and the last one's level and id.
+  The banner counts arrivals by `arrived` and shows the one `arrived_id`
+  names.
 - `held`: posts held for an answer since the start, any app's. `Questions`
   gives, for each app waiting, the value `held` took at its latest post.
 - `noted`: the apps of the newest Quiet and louder notifications, newest
@@ -237,14 +270,17 @@ notifications and when they come. Beside `version`, `count`, `newest`,
 **The banner** replaces the header's title row: the app's icon, the
 sender in bold, the text. It shows the notification that alerted
 (`arrived_id`), looked for page by page; when that one is gone before the
-banner goes up, there is none. Arrivals are gathered: one banner at most
-every 5 s, several as "N new"; an Urgent one at once. A post made while
-the owner types is lowered to Quiet and never bannered, then or after;
-one that alerted before the owner began to type waits until the field is
-left. One waiting is dropped if its app is opened meanwhile. The banner
-has no timeout: it stays until the glass has shown it, and then the
-owner's next key, or a tap anywhere, takes it down. At start, and when
-Notifications restarts, what is already posted raises no banner.
+banner goes up, there is none. A read that fails before that line is
+found is tried once more, at the next change or after the gathering
+window; when that fails too, the banner is given up (logged at debug).
+Arrivals are gathered: one banner at most every 5 s, several as "N new";
+an Urgent one at once. None goes up while the owner types: the arrivals
+wait, and once the field is left the banner shows the one that alerted
+last, if it is still there. One waiting is dropped if its app is opened
+meanwhile. The banner has no timeout: it stays until the glass has shown
+it, and then the owner's next key, or a tap anywhere, takes it down. At
+start, and when Notifications restarts, what is already posted raises no
+banner.
 
 **Private ones** show a lock icon and their public text ("Private
 notification" when they have none), in the banner, the centre and the
@@ -260,24 +296,35 @@ app's icon, title, text and time — no time when the clock was not set
 then (stamped before 2024) or the zone is unknown. *Open* asks
 Notifications for the action, which leaves the notification posted, then
 starts the app with Welcome's reason `NOTIFIED`; an app already running
-gets the event `Notified` (a warm one `Shown` first). Once the app was
-started or told, the notification is dismissed (an ongoing one stays) and
-the centre goes, so Back from the app returns where the owner was. If the
-app cannot be started, the centre and the notification stay, and a line
-at the top says "Couldn't open *app*" until Open is tried again. *X*
-dismisses one; Options: the focused one's second action, Clear all,
-History. From the history, Alt+N or a tap on the header returns to the
-centre under it; over the SIM PIN screen they do nothing.
+gets the event `Notified` (a warm one `Shown` first). The centre stays as
+it is until the app's screen is on top (the app connected and showed
+one); then the notification is dismissed (an ongoing one stays) and the
+centre goes, so Back from the app returns where the owner was. For the app
+open under the centre, its screen up, that is at once. If the app cannot
+be opened — its start refused, at once or later, no Open from it in time,
+the app stopped, or sent behind before it showed — the notification
+stays, and the centre, if it is still there, says "Couldn't open *app*"
+in a line at the top, until Open is tried again, the centre is closed,
+or that notification is gone. A later Open that has to wait takes the place
+of one still waiting, which is given up, its notification left as it is;
+one refused at the call leaves it waiting. *X* dismisses one; Options: the focused one's
+second action, Clear all, History. From the history, Alt+N or a tap on
+the header returns to the centre under it; over the SIM PIN screen they
+do nothing.
 
 **The history**: the dismissed ones, newest first, 20 read at first and
 20 more as the focus nears the end, up to 200, read again as the topic
-moves. Options › *Clear history* asks first: *Yes, clear it* or *No, keep
-it*.
+moves. A page asked after a line that has gone meanwhile (expired,
+cleared) comes back empty, the last: what is older than that line cannot
+be told. Options › *Clear history* asks first: *Yes, clear it* or *No,
+keep it*.
 
 **Settings › Notifications**: each app, its channels' names and the
 owner's answer; an app's permission and its channels; a channel's level,
-and Options › *Reset to the app's level*. **Settings › Focus modes**: Do
-not disturb.
+and Options › *Reset to the app's level*. A permission or a level
+Notifications refuses (Settings did not take it) leaves the old one, and
+a line under it says "Not saved: Settings did not take it" until the next
+try. **Settings › Focus modes**: Do not disturb.
 
 An app's words are drawn as the templates draw them: a character the
 text fonts do not draw as such (a control character, an invisible or
@@ -301,37 +348,52 @@ shown as its bytes, `\xNN` each.
 
 ## Messages
 
-Messages posts on three channels, all Normal in its manifest:
+[Messages](messages.md) posts on three channels, all Normal in its
+manifest:
 
 | Channel | Group | Title, text | Posted | Taken back |
 |---|---|---|---|---|
 | `new` | the conversation's id | the peer, the newest message's start | while the conversation has unread messages | once none is unread, or the conversation is deleted |
-| `failed` | `failed-` and the id | the peer, "Couldn't send" | a message's transport reports a failure, or a queued message cannot be read back | the conversation is opened, a message is sent into it again, or it is deleted |
+| `failed` | `failed-` and the id | the peer, "Couldn't send" | a message's transport reports a failure, or a queued message cannot be read back | the conversation is marked read (opened, or the inbox's Mark read), a message is sent into it, or it is deleted |
 | `full` | `full` | "Messages", "A message could not be kept" | the store becomes full | once room is made |
 
 The main action is `open` with the conversation's id in 8 bytes, least
 significant first (0 for `full`: the inbox). A delivery posts loudly; any
 other change of a conversation with unread messages posts it again
-quietly, carrying its newest message's time. Taking a group back also
-takes its lines out of the history, so a conversation's lines leave the
-history once it is read or deleted. None is private: the peer and the
-start of the newest message show in the centre, and in the history until
-then.
+quietly, carrying its newest message's time, by which it is placed among
+the others. Only a deleted conversation's take-backs carry `forget`: its
+lines leave the history with it, and a conversation read keeps them.
+None is private: the peer and the start of the newest message show in the
+centre, and in the history until the conversation is deleted or the line
+goes.
 
 When Notifications is reached (at start, after it restarted), Messages
-brings every conversation in step, quietly and the oldest first, so that
-the newest ends up listed first: unread ones posted with their newest
-message's time, read ones taken back. The storage-full one is posted
-again quietly while the store is full, and taken back while it is within
-its limit. Calls go as the client has room (8 in flight). A change that
-finds no room waits, in the order made, and goes at the next answer,
-before the re-sync's; past 8 waiting, the oldest is given up with a
-warning. While Notifications is away only what the re-sync cannot make up
-for waits: taking back a deleted conversation's notifications, or a
-"Couldn't send"; a failure while away is not told.
+brings every conversation in step, quietly and the oldest first: unread
+ones posted with their newest message's time, read ones taken back.
+Notifications keeps 16 at most for an app, so only the newest unread ones
+are posted again: 16 less the notices Messages has posted and not taken
+back ("Couldn't send" ones, and "A message could not be kept"); older
+unread ones get no call. The
+storage-full one is posted again quietly while the store is full, and
+taken back while it is within its limit. Calls go as the client has room
+(8 in flight). A change that finds no room waits, in the order made, and
+goes at the next answer, before the re-sync's; past 8 waiting, the oldest
+is given up with a warning. The storage-full one and its take-back wait
+so too. While Notifications is away only what the re-sync cannot make up
+for waits: taking back a deleted conversation's notifications, and a
+"Couldn't send" posted or taken back; each is told quietly once
+Notifications is back, so a send that failed meanwhile is posted then,
+without an alert.
 
 Its own texts ("Couldn't send", "A message could not be kept") are
 translated in the app's catalogue, `org.pnut.messages`.
+
+An app kept warm behind (Home, or another app opened over it) is told
+`Hidden`, and `Shown` once it is on top again; a system screen over the
+open app, such as the centre, sends neither. Hidden, the Messages app
+marks nothing read: a message that arrives in its open thread is added
+to it but stays unread until the app is on top again, when it reads the
+thread afresh and marks it.
 
 !!! warning "Trap: Shown and Notified at once"
     With Messages kept warm in a thread, opening a notification sends
@@ -340,44 +402,52 @@ translated in the app's catalogue, `org.pnut.messages`.
     that read was out, and the late pages were added to the new thread:
     bubbles out of order, or another conversation's under the notified
     name. The app now has one read out at a time, and drops the answer of
-    one that `Notified` replaced.
+    one that `Notified` replaced; a dropped read for the inbox's Mark read
+    still marks its conversation read.
 
 ## Testing
 
 - `tests/unit/test_notifications.c` — the service with Settings, a fake
   Haptics and a temporary directory: who may post, asking and holding
-  (quiet ones too), Don't allow, levels, Do not disturb, the flood (50
-  posts, one vibration), the indicator's apps, 64 apps' answers and 63
-  channels' levels sent in bursts, an answer taken or refused whole, the
-  topic's counts.
+  (quiet ones and replacements too), Don't allow (also set through
+  Settings), levels, Do not disturb, typing, the flood (50 posts, one
+  vibration), the indicator's apps, 64 apps' answers and 63 channels'
+  levels sent in bursts, answers and levels taken or refused whole, the
+  topic's counts, quiet posts placed by their time, no room, writes that
+  fail, a History cursor that is gone.
 - `tests/unit/test_notifs_store.c` — the store alone, in a temporary
-  directory: replacing by group (quietly too), each app's 16 and the 64,
-  levels, the history, its age and Clear history, ids and files across
-  restarts, damaged files.
+  directory: replacing by group (quietly too), each app's 16 and the 64
+  (ongoing ones spared), quiet posts placed by their time, levels, the
+  history, its age and Clear history, ids and files across restarts,
+  damaged files, writes that fail.
 - `tests/unit/test_ui_notify.c` — banner, indicator and the question with
-  a fake Notifications: gathering, the one that alerted, typing, Back
-  with two apps, the guard. The test shortens the times through
+  a fake Notifications: gathering, the one that alerted, typing, a read
+  refused, the glass estimate, Back with two apps and after a post made
+  while asked, the guard. The test shortens the times through
   `struct ui_config_s`: `notif_gather` (500 ms instead of 5 s), `armed`,
   `glass` and `glass_full`.
 - `tests/unit/test_ui_centre.c` — the centre and the history on the fake
   app harness (`fake_app.h`), with a fake Notifications serving pages:
-  Open (and an app that cannot be opened), Clear all, Clear history,
-  paging, Alt+N.
-- `tests/unit/test_ui_notif_set.c` — the settings screens with the real
-  Settings module.
+  Open (once the app shows, an app that cannot be opened at the call or
+  later, a newer Open, the "Couldn't open" line), Clear all, Clear
+  history, paging, Alt+N.
+- `tests/unit/test_ui_notif_set.c` — the settings screens with a fake
+  Notifications and the real Settings: answers and levels, "Not saved",
+  when they read again.
 - `tests/unit/test_messages.c` (`test_messages_notify*`) — Messages'
-  posting, the re-sync, "Couldn't send" and the storage-full one, with a
-  fake Notifications that can go away and come back;
-  `tests/unit/test_msgapp.c`
-  (`test_msgapp_*notified*`) — the app opened for a notification, cold
-  and warm.
+  posting, the re-sync and its newest 16, "Couldn't send" and the
+  storage-full one, with a fake Notifications that can go away and come
+  back; `tests/unit/test_msgapp.c` (`test_msgapp_*notified*`,
+  `test_msgapp_hidden*`, `test_msgapp_mark_*`) — the app opened for a
+  notification, cold and warm, nothing marked read while hidden, a Mark
+  read kept past a thread opened.
 - Screens: `banner*.png`, `notifications*.png`, `history.png`,
   `permission.png`, `notif-*.png`, `focus-modes.png`.
 
 On the phone: `notify post <app> <channel> <title> <text>` as a made-up
 app whose manifest is staged in a test image (never the real Messages);
 the shell's `keys` and `screen`, which `tools/device/uiscreen.py` runs and
-saves as a picture.
+saves as a picture (see [The shell over serial](../getting-started/shell.md)).
 
 !!! warning "Trap: double quotes in an NSH command line"
     `notify post` takes exactly four words after `post`: the title and the
