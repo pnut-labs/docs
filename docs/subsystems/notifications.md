@@ -206,11 +206,15 @@ Held ones are not kept (see [Asked first](#asked-first)).
 
 A file that cannot be written refuses nothing: what was asked holds for
 this run. A post whose file cannot be written is kept, counted, published
-and answered OK with its id, and is gone at a restart. A history that
-cannot be written (a line added, Clear history, a `forget`) is kept in
-memory as asked, and its file is written whole at the next history write
-that can be. The failure is logged as a warning that carries no text,
-once while that file's writes keep failing.
+and answered OK with its id. A notification's file is written whole
+under another name and renamed into place, so a restart reads each as
+last written: a new post is gone, and a replaced one still posted comes
+back in the latest version of it that was written, under the same id,
+or not at all if none was. A history that cannot be written (a line added,
+Clear history, a `forget`) is kept in memory as asked, and its file is
+written whole at the next history write that can be. The failure is
+logged as a warning that carries no text, once while that file's writes
+keep failing.
 
 Ids are reserved ahead in a file, so after a restart they jump (by up to
 64); a restart also reads past every id in a notification's file or in
@@ -305,12 +309,22 @@ be opened — its start refused, at once or later, no Open from it in time,
 the app stopped, or sent behind before it showed — the notification
 stays, and the centre, if it is still there, says "Couldn't open *app*"
 in a line at the top, until Open is tried again, the centre is closed,
-or that notification is gone. A later Open that has to wait takes the place
-of one still waiting, which is given up, its notification left as it is;
-one refused at the call leaves it waiting. *X* dismisses one; Options: the focused one's
-second action, Clear all, History. From the history, Alt+N or a tap on
-the header returns to the centre under it; over the SIM PIN screen they
-do nothing.
+or that notification is gone. *X* dismisses one; Options: the focused
+one's second action, Clear all, History. From the history, Alt+N or a
+tap on the header returns to the centre under it; over the SIM PIN
+screen they do nothing.
+
+A later Open that has to wait takes the place of one still waiting,
+which is given up without a line, its notification left as it is. A
+later one refused at its first checks (an app id not well formed, the
+app's task still exiting, the app crashed too often, no readable
+manifest) leaves the one waiting as it was. Refused past them (the app taken off as it
+was told, no slot free, its start failed), it may have given that one up
+already, without a line: an app still opening with nothing drawn (not
+one typed in the developer's shell) is cancelled for a later Open of
+another app, a warm app brought back sends the open one behind, and an
+app taken off gives up its own. The line then names the later one's
+app.
 
 **The history**: the dismissed ones, newest first, 20 read at first and
 20 more as the focus nears the end, up to 200, read again as the topic
