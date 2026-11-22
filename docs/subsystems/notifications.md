@@ -10,7 +10,7 @@ the interface: [Notifications](../interfaces/notifications.md).
 | Part | Code |
 |---|---|
 | The service, in the system program | `src/system/notifications.c`, its store `notifs_store.c` |
-| The system UI's side | `src/ui/notif.c` (banner, indicator, the question), `scr_notif.c` (centre, history), `scr_notif_set.c` (settings), `host.c` (when an opened notification's app shows), `ui.c` (Alt+N, when the glass shows a draw) |
+| The system UI's side | `src/ui/notif.c` (banner, indicator, the question), `scr_notif.c` (centre, history), `scr_notif_set.c` (settings), `host.c` (when an opened notification's app shows, or the owner stops it; `Hidden` and `Shown`), `scr_opening.c` (the Busy's keys), `ui.c` (Alt+N, when the glass shows a draw) |
 | Messages posting | `src/data/messages.c`; the app opening a conversation: `src/apps/messages/msgapp.c` |
 | The shell | `notify` (`src/commands/notify.c`) |
 
@@ -192,8 +192,9 @@ room. Past its 16 an app's own oldest that is not ongoing goes to the
 history, never another app's. Past 64 the oldest Silent one goes, else the
 oldest Quiet one, else the oldest, ongoing ones passed over each time.
 With none that can go (all of the app's 16, or all 64, ongoing), a new
-post is refused (*Unavailable*, `FULL`). The refusal is logged once, and
-again only after a post has been taken. So four apps holding 16 ongoing
+post is refused (*Unavailable*, `FULL`). The refusal is logged once while
+refusals go on, for all apps together, and again only after a post of any
+app has been taken (a replacement too). So four apps holding 16 ongoing
 ones each fill all 64, and every other app's post is then refused until
 one of them ends: a bound left for later, in pnut-os's
 [issue 151](https://github.com/pnut-labs/pnut-os/issues/151). The oldest
@@ -303,22 +304,31 @@ heading per app, the app of the newest first; each row its initials or the
 app's icon, title, text and time — no time when the clock was not set
 then (stamped before 2024) or the zone is unknown. *Open* asks
 Notifications for the action, which leaves the notification posted, then
-starts the app with Welcome's reason `NOTIFIED`; an app already running
-gets the event `Notified` (a warm one `Shown` first). The centre stays as
-it is until the app's screen is on top (the app connected and showed
-one); then the notification is dismissed (an ongoing one stays) and the
-centre goes, so Back from the app returns where the owner was. For the app
-open under the centre, its screen up, that is at once. If the app cannot
-be opened — its start refused, at once or later, no Open from it in time,
-the app stopped, or sent behind before it showed — the notification
-stays, and the centre, if it is still there, says "Couldn't open *app*"
-in a line at the top, until Open is tried again, the centre is closed,
-or that notification is gone. When it was the owner who stopped the
-opening (Back on "Opening *app*…", Close on "*app* isn't responding"),
-there is no line: the notification simply stays. *X* dismisses one;
-Options: the focused one's second action, Clear all, History. From the
-history, Alt+N or a tap on the header returns to the centre under it;
-over the SIM PIN screen they do nothing.
+starts the app with Welcome's reason `NOTIFIED`. An app already running
+gets the event `Notified`, after `Shown` when it is behind: kept warm, or
+the open one under the centre (see *Hidden and Shown* below). The centre
+stays as it is until the app's screen is on top (the app connected and
+showed one); then the notification is dismissed (an ongoing one stays)
+and the centre goes, so Back from the app returns where the owner was.
+For the open app under the centre, its screen up, that is at once: its
+screen is on top as the centre goes. An open app with no screen yet is
+not behind: it gets `Notified` alone, and the notification is dismissed
+once its first screen is on top.
+
+If the app cannot be opened — its start refused, at once or later, no
+Open from it in time, the app stopped, or sent behind before it showed,
+as a program opened from the developer's shell does — the notification
+stays, a warning is logged, and the centre, if it is still there, says
+"Couldn't open *app*" in a line at the top, until Open is tried again,
+the centre is closed, or that notification is gone. When the owner
+stopped the opening — Back or Cancel on "Opening *app*…" or "Waiting for
+*app*…", Back or Close on "*app* isn't responding", Home, or another
+app's tile — there is no line and no warning: the notification simply
+stays, also once the app shows a screen later.
+
+*X* dismisses one; Options: the focused one's second action, Clear all,
+History. From the history, Alt+N or a tap on the header returns to the
+centre under it; over the SIM PIN screen they do nothing.
 
 A later Open that has to wait takes the place of one still waiting,
 which is given up without a line, its notification left as it is. A
@@ -331,6 +341,16 @@ one typed in the developer's shell) is cancelled for a later Open of
 another app, a warm app brought back sends the open one behind, and an
 app taken off gives up its own. The line then names the later one's
 app.
+
+**Hidden and Shown**: an app behind is told `Hidden`, and `Shown` once it
+is on top again, which it answers with its screen. It is behind
+when kept warm (Home, or another app opened over it), or when it is the
+open app under a screen of the system UI's own: the centre, the SIM PIN
+screen, another app's Busy, any other. It is told once: Home while it is
+covered sends no second `Hidden`. Its own sheets and Options, the
+permission question (a sheet too), a banner and the system UI's Busy for
+the app itself ("Waiting for *app*…", "*app* isn't responding") cover
+nothing, and an app is told neither before its first screen.
 
 **The history**: the dismissed ones, newest first, 20 read at first and
 20 more as the focus nears the end, up to 200, read again as the topic
@@ -403,29 +423,40 @@ so too. While Notifications is away only what the re-sync cannot make up
 for waits: taking back a deleted conversation's notifications, and a
 "Couldn't send" posted or taken back; each is told quietly once
 Notifications is back, so a send that failed meanwhile is posted then,
-without an alert. That late "Couldn't send" carries the time the send
-failed, by which it is placed among the others.
+without an alert. Every "Couldn't send" carries the time its send failed,
+stamped at the failure and kept while its call waits: one posted late and
+quietly is placed among the others by that time, not by when it was
+posted; one that waited only for room, still alerting, becomes the newest
+as any alerting post does.
 
 Its own texts ("Couldn't send", "A message could not be kept") are
 translated in the app's catalogue, `org.pnut.messages`.
 
-An app behind is told `Hidden`, and `Shown` once it is on top again:
-one kept warm behind Home or another app opened over it, and the open
-one while a system screen covers it (the centre, the SIM PIN screen, …).
-Hidden, the Messages app marks nothing read of itself: a message that
-arrives in its open thread is added to it but stays unread until the app
-is on top again, when it reads the thread afresh and marks it. A Mark
-read the owner chose while it was on top still finishes.
+Behind (`Hidden`, see *Hidden and Shown* in [In the system
+UI](#in-the-system-ui)), the Messages app marks nothing read of itself: a
+message that arrives in its open thread is added to it but stays unread
+until the app is on top again (`Shown`), when it reads the thread afresh
+and marks it. A Mark read the owner chose while it was on top still
+finishes.
+
+The reply being typed in a thread is kept for it while the app runs, as
+the composer's live echoes and its submit give it, and given back in the
+composer, counted, whenever that thread is shown again: after the centre,
+the SIM PIN screen, or Home and back, and for a notification of it. It
+goes once it is sent, the conversation is deleted, or another thread is
+opened. A sheet the app had open, as Delete's question, is not shown
+again.
 
 !!! warning "Trap: Shown and Notified at once"
-    With Messages kept warm in a thread, opening a notification sends
-    `Shown` and then `Notified` at once. `Shown` began reading the thread
-    again; `Notified` opened the notified conversation while a page of
-    that read was out, and the late pages were added to the new thread:
-    bubbles out of order, or another conversation's under the notified
-    name. The app now has one read out at a time, and drops the answer of
-    one that `Notified` replaced; a dropped read for the inbox's Mark read
-    still marks its conversation read.
+    With Messages kept warm in a thread, or open in one under the centre,
+    opening a notification sends `Shown` and then `Notified` at once.
+    `Shown` began reading the thread again; `Notified` opened the
+    notified conversation while a page of that read was out, and the late
+    pages were added to the new thread: bubbles out of order, or another
+    conversation's under the notified name. The app now has one read out
+    at a time, and drops the answer of one that `Notified` replaced; a
+    dropped read for the inbox's Mark read still marks its conversation
+    read.
 
 ## Testing
 
@@ -435,8 +466,12 @@ read the owner chose while it was on top still finishes.
   Settings), levels, Do not disturb, typing, the flood (50 posts, one
   vibration), the indicator's apps, 64 apps' answers and 63 channels'
   levels sent in bursts, answers and levels taken or refused whole, the
-  topic's counts, quiet posts placed by their time, no room, writes that
-  fail, a History cursor that is gone.
+  topic's counts, quiet posts placed by their time, no room and its
+  refusals logged once a spell (`test_notif_no_room_logged`), writes that
+  fail and a failure logged again after a success
+  (`test_notif_unwritten_again`), a *Don't allow* found at the first
+  settings read (`test_notif_deny_at_start`), a History cursor that is
+  gone.
 - `tests/unit/test_notifs_store.c` — the store alone, in a temporary
   directory: replacing by group (quietly too), each app's 16 and the 64
   (ongoing ones spared), quiet posts placed by their time, levels, the
@@ -451,18 +486,49 @@ read the owner chose while it was on top still finishes.
 - `tests/unit/test_ui_centre.c` — the centre and the history on the fake
   app harness (`fake_app.h`), with a fake Notifications serving pages:
   Open (once the app shows, an app that cannot be opened at the call or
-  later, a newer Open, the "Couldn't open" line), Clear all, Clear
-  history, paging, Alt+N.
+  later, a newer Open, the "Couldn't open" line), the open app under the
+  centre told `Hidden` and `Shown` (`test_centre_covers_app`,
+  `test_centre_covered_home`, `test_centre_other_busy_covers`,
+  `test_centre_other_busy_goes_under`; taken off as it is told:
+  `test_centre_cover_takes_off`, `test_centre_uncover_takes_off`), Open
+  on that app (`test_centre_open_app_notified`; one with no screen yet:
+  `test_centre_open_app_unshown`), the owner stopping an opening with no
+  line, on the Busy (`test_centre_open_cancelled`,
+  `test_centre_open_waiting_cancelled`, `test_centre_open_hung_closed`)
+  and with Home or another app's tile, the log counted for no warning
+  (`test_centre_open_home_first`, `test_centre_open_home_cold`,
+  `test_centre_open_tile_cold`, `test_centre_open_tile_connects`,
+  `test_centre_open_tile_warm`), a program from the developer's shell
+  sending the app behind, which keeps the line and the warning
+  (`test_centre_open_shell_hides`), Clear all, Clear history, paging,
+  Alt+N.
+- `tests/unit/test_ui_life.c` — the SIM PIN screen over the open app:
+  `Hidden`, then `Shown` once it is skipped (`test_pin_covers_app`); over
+  an app whose first screen goes beneath it: `Hidden`, and no `Shown`
+  while it stays (`test_opening_under_pin`); the app's own Busy, which
+  sends neither (`test_back_waiting`).
 - `tests/unit/test_ui_notif_set.c` — the settings screens with a fake
   Notifications and the real Settings: answers and levels, "Not saved",
   when they read again.
 - `tests/unit/test_messages.c` (`test_messages_notify*`) — Messages'
   posting, the re-sync and its newest 16, "Couldn't send" and the
   storage-full one, with a fake Notifications that can go away and come
-  back; `tests/unit/test_msgapp.c` (`test_msgapp_*notified*`,
-  `test_msgapp_hidden*`, `test_msgapp_mark_*`) — the app opened for a
-  notification, cold and warm, nothing marked read while hidden, a Mark
-  read kept past a thread opened.
+  back; a "Couldn't send" posted late with the time its send failed
+  (`test_messages_notify_failed_away`).
+- `tests/unit/test_msgapp.c` (`test_msgapp_*notified*`,
+  `test_msgapp_hidden*`, `test_msgapp_mark_*`, `test_msgapp_draft*`) —
+  the app opened for a notification, cold, warm and from under the centre
+  (`test_msgapp_covered_notified`), nothing marked read while hidden, a
+  Mark read kept past a thread opened; the reply kept across a re-Show
+  (`test_msgapp_draft`), an echo that comes after `Hidden`
+  (`test_msgapp_draft_late_echo`), a notification of that thread or of
+  another (`test_msgapp_draft_notified`), the thread opened again
+  (`test_msgapp_draft_reopened`), Mark read on another conversation
+  (`test_msgapp_draft_marked`), sent (`test_msgapp_draft_sent`) and
+  deleted (`test_msgapp_draft_deleted`).
+- `tests/unit/test_ui_conv.c` (`test_conv_draft_given`) — the reply a
+  Show gives back in the composer, and what is typed next going on after
+  it.
 - Screens: `banner*.png`, `notifications*.png`, `history.png`,
   `permission.png`, `notif-*.png`, `focus-modes.png`.
 
@@ -470,8 +536,9 @@ On the phone: `notify post <app> <channel> <title> <text>` as a made-up
 app whose manifest is staged in a test image (never the real Messages);
 the shell's `keys` and `screen`, which `tools/device/uiscreen.py` runs and
 saves as a picture (see [The shell over serial](../getting-started/shell.md)).
-For a post refused for no room (`FULL`), `notify post` says "no room:
-the app's 16, or all 64, are ongoing".
+For a post refused for no room (`FULL`), `notify post` prints
+`notify: no room: the app's 16, or all 64, are ongoing` and ends with an
+error.
 
 !!! warning "Trap: double quotes in an NSH command line"
     `notify post` takes exactly four words after `post`: the title and the
