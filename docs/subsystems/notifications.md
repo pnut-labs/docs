@@ -350,7 +350,7 @@ screen, another app's Busy, any other. It is told once: Home while it is
 covered sends no second `Hidden`. Its own sheets and Options, the
 permission question (a sheet too), a banner and the system UI's Busy for
 the app itself ("Waiting for *app*…", "*app* isn't responding") cover
-nothing, and an app is told neither before its first screen.
+nothing, and no screen covers an open app that has none yet.
 
 **The history**: the dismissed ones, newest first, 20 read at first and
 20 more as the focus nears the end, up to 200, read again as the topic
