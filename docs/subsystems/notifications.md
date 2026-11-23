@@ -249,8 +249,9 @@ whole.
 `notifications` tells the system UI that something changed. It carries
 counts, ids and app ids, never a title or a text; but any native program
 can read a topic (RFC 0005), so any can tell which apps have
-notifications and when they come. Beside `version`, `count`, `newest`,
-`asking` and `dnd` it carries:
+notifications and when they come. Beside `version`, `count`, `newest`
+and `newest_level` (the newest one's id and level), `asking` and `dnd` it
+carries:
 
 - `arrived`, `arrived_level` and `arrived_id`: the alerting posts since
   the start — Normal and louder, a replacement too, one made while the
@@ -323,8 +324,11 @@ stays, a warning is logged, and the centre, if it is still there, says
 the centre is closed, or that notification is gone. When the owner
 stopped the opening — Back or Cancel on "Opening *app*…" or "Waiting for
 *app*…", Back or Close on "*app* isn't responding", Home, or another
-app's tile — there is no line and no warning: the notification simply
-stays, also once the app shows a screen later.
+app's tile — there is no line and no warning that it was not opened: the
+notification simply stays, also once the app shows a screen later.
+Warnings about the app itself still come as for any app: one that stopped
+answering is logged when "*app* isn't responding" goes up, and one that
+does not stop in time is logged too.
 
 *X* dismisses one; Options: the focused one's second action, Clear all,
 History. From the history, Alt+N or a tap on the header returns to the
@@ -495,7 +499,8 @@ again.
   `test_centre_open_app_unshown`), the owner stopping an opening with no
   line, on the Busy (`test_centre_open_cancelled`,
   `test_centre_open_waiting_cancelled`, `test_centre_open_hung_closed`)
-  and with Home or another app's tile, the log counted for no warning
+  and with Home or another app's tile, the log counted for no "not
+  opened" warning
   (`test_centre_open_home_first`, `test_centre_open_home_cold`,
   `test_centre_open_tile_cold`, `test_centre_open_tile_connects`,
   `test_centre_open_tile_warm`), a program from the developer's shell
