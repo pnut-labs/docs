@@ -338,7 +338,8 @@ A later Open that has to wait takes the place of one still waiting,
 which is given up without a line, its notification left as it is. A
 later one refused at its first checks (an app id not well formed, the
 app's task still exiting, the app crashed too often, no readable
-manifest) leaves the one waiting as it was. Refused past them (the app taken off as it
+manifest) leaves the one waiting as it was, and so does another app's
+tile refused at those checks. Refused past them (the app taken off as it
 was told, no slot free, its start failed), it may have given that one up
 already, without a line: an app still opening with nothing drawn (not
 one typed in the developer's shell) is cancelled for a later Open of
