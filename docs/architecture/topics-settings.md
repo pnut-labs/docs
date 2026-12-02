@@ -45,8 +45,8 @@ keeps every program's settings, by **owner** (a service's name) and key.
 
 | Limit (master) | |
 |---|---|
-| Settings an owner's cache holds | 64 (`PNUT_SETTINGS_CACHE_MAX`) |
-| Settings, all owners together | 256 (`CONFIG_PNUT_SETTINGS_MAX`) |
+| Settings an owner's cache holds | 256 (`PNUT_SETTINGS_CACHE_MAX`) |
+| Settings in each owner (a section of Settings) | 256 (`CONFIG_PNUT_SETTINGS_PER_OWNER`); all owners together: no limit but memory, about 240 bytes a setting |
 | Owners | 32 |
 | Secrets holding a value | 24 |
 

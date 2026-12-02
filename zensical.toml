@@ -38,6 +38,7 @@ nav = [
     { "Telephony" = "subsystems/telephony.md" },
     { "Network and Wi-Fi" = "subsystems/network.md" },
     { "Messages" = "subsystems/messages.md" },
+    { "Notifications" = "subsystems/notifications.md" },
     { "LoRa" = "subsystems/radio.md" },
     { "Location" = "subsystems/location.md" },
     { "Motion" = "subsystems/motion.md" },
