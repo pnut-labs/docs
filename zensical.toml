@@ -61,6 +61,7 @@ nav = [
   ] },
   { "Apps" = [
     { "Writing an app" = "apps/index.md" },
+    { "Your first app" = "apps/tutorial.md" },
     { "Messages" = "apps/messages.md" },
     { "Phone" = "apps/phone.md" },
     { "Contacts" = "apps/contacts.md" },

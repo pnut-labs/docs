@@ -14,7 +14,8 @@ apps are in [`src/apps/`](https://github.com/pnut-labs/pnut-os/tree/master/src/a
 ([`src/apps/twofold/`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps/twofold))
 is the smallest; `uidemo`
 ([`src/commands/uidemo.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/commands/uidemo.c))
-shows the protocol alone, from the shell.
+shows the protocol alone, from the shell. [Your first app](tutorial.md)
+builds a small one, Tally, step by step, with its tests.
 
 !!! info "Why templates, not pixels"
     The e-paper's redraw rules, the key map, the fonts and the owner's

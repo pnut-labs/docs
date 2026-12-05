@@ -4,3 +4,11 @@
 .md-content__button[rel="edit"][href*="/docs/interfaces/"] {
   display: none;
 }
+
+/* Screens from pnut-os's tests: 1 bit, 240 x 320, drawn one pixel a
+   pixel, never smoothed */
+.md-content img.screen {
+  image-rendering: pixelated;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  margin: 0 0.5em 0.5em 0;
+}
