@@ -13,10 +13,10 @@ running several **services** as **modules** of one event loop
 | `pnut_radios` | Radio (LoRa) |
 | `pnut_sensors` | Location (GNSS), Motion |
 | `pnut_data` | Messages, Storage |
-| `pnut_media` | Haptics |
+| `pnut_media` | Haptics, Audio |
 | `pnut_ui` | the system UI, Input |
 
-The file also names services not built yet (Bluetooth, Contacts, Audio,
+The file also names services not built yet (Bluetooth, Contacts,
 …): a program that does not run yet is harmless there.
 
 !!! info "Why few programs, many modules"
