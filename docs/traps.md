@@ -119,6 +119,26 @@ described on the board's page in the NuttX fork:
     CI's unit job leaves it out: run it locally after a change of the
     e-paper driver or its submodule. See [Testing](testing/index.md#ci).
 
+## Audio
+
+!!! warning "Mono plays twice as fast"
+    On this board's I2S driver a mono stream plays at twice its speed.
+    Audio sends stereo, both channels the same (see
+    [Audio](subsystems/audio.md#the-output)).
+
+!!! warning "A failing I2S looks like played buffers"
+    When the kernel's internal heap is short, the I2S driver cannot
+    allocate the buffer its DMA needs and hands each buffer straight back,
+    emptied as a played one is, saying nothing else. A high-priority thread
+    that queues them again without a wait starves every thread below it.
+    Audio times each 16 buffers and stops when they come back in less than
+    half the time they play.
+
+!!! warning "Buffers kept past a stop"
+    When a stop's buffers do not all come back, the driver may still use
+    them: they can be neither queued again nor freed. Audio then marks its
+    output broken until the media program starts again.
+
 ## Files on flash
 
 !!! warning "NuttX's rename removes the old file first"
@@ -129,7 +149,10 @@ described on the board's page in the NuttX fork:
     writes anything else, and Notes' store does the same with its `.save`
     file. Files refuses a rename onto a name already taken, and a change
     of a name's letters' case alone, which FAT finds to be the same file.
-    See [Calendar](apps/calendar.md), [Notes](apps/notes.md) and
+    A store that writes `<name>.new` and renames it looks for
+    `<name>.new` when `<name>` is not found, as the
+    [Radio app's](apps/radio.md#favourites) files do. See
+    [Calendar](apps/calendar.md), [Notes](apps/notes.md) and
     [Files](apps/files.md).
 
 ## Network code
@@ -140,3 +163,15 @@ described on the board's page in the NuttX fork:
     them. To cancel a blocking wait, poll an eventfd together with the
     socket and write the eventfd, as libpnut's HTTP client does
     ([HTTP client](subsystems/network.md#timeouts-and-cancel)).
+
+!!! warning "A name's lookup cannot be cancelled"
+    `getaddrinfo()` blocks until NuttX's DNS client gives up after its own
+    retries; nothing interrupts it. Never wait on an event loop for a
+    thread that may be in one: Audio never waits for a stream's threads,
+    and frees them once they end.
+
+!!! warning "Wi-Fi's receive thread below the programs"
+    At priority 100, Wi-Fi's network device handed what it received to the
+    network stack behind busy programs, and an internet radio's stream
+    starved and failed. The T-Deck Max's `fragment.config` sets the NuttX
+    fork's `CONFIG_ESPRESSIF_WIFI_NETDEV_PRIORITY` to 120.

@@ -14,7 +14,8 @@ The system partition is littlefs, at **`/var/lib`** (2 MB, see
 | `/var/lib/contacts/` | Contacts: a file per contact, an index per folder, and the calls ([Contacts](../subsystems/contacts.md)) |
 | `/var/lib/alarms` | the apps' alarms, one file ([Time](../subsystems/time.md)) |
 | `/var/lib/locale/` | the language pack in use and the code of the language chosen ([Languages](../system-ui/languages.md)) |
-| `/var/lib/apps/<id>/data/` | a built-in app's own files: Calendar's `events` and `alerts`, Reminders' `reminders` and `lists`, Notes' notes, Clock's `timers` and `stopwatch`, Twofold's `game` |
+| `/var/lib/apps/<id>/data/` | a built-in app's own files: Calendar's `events` and `alerts`, Reminders' `reminders` and `lists`, Notes' notes, Clock's `timers` and `stopwatch`, Twofold's `game`, the Radio app's `favourites` and `last` |
+| `/usr/` | read only, a ROMFS in the image: the built-in sounds in `share/sounds` ([Audio](../subsystems/audio.md)) |
 | `/var/lib/adb/keys`, `keys.new` | the keys of the computers adb lets in, and of those waiting (`adbkeys`) |
 | `/var/run/` | services' sockets (not on the flash) |
 | `/media/sd<n>` | a card, mounted FAT only, never formatted |
