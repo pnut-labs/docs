@@ -69,7 +69,7 @@ under it, and stays in the line to fix:
   with the language's. The languages that write `1,5` are a table in
   `calc_separator()`, from CLDR's decimal sign; Polish and Ukrainian are
   among them.
-- A result carried on is calculated with by **its value, not its 12
+- A result carried on is calculated with **its value, not its 12
   digits**, while the line still starts with it: `1 ÷ 3`, then `× 3`, is
   1, not 0.999999999999. Edited or cleared, the line forgets it.
 
