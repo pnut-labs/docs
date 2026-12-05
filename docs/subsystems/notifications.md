@@ -12,6 +12,8 @@ the interface: [Notifications](../interfaces/notifications.md).
 | The service, in the system program | `src/system/notifications.c`, its store `notifs_store.c` |
 | The system UI's side | `src/ui/notif.c` (banner, indicator, the question), `scr_notif.c` (centre, history), `scr_notif_set.c` (settings), `host.c` (an app opened for a notification: started, brought back or waiting to start, then shown, given up or failed; `Hidden` and `Shown`), `scr_opening.c` (the Busy's keys), `ui.c` (Alt+N, when the glass shows a draw), `redraw.c` (the Urgent banner's full refresh), `main.c` (the UI's descriptors) |
 | Messages posting | `src/data/messages.c`; the app opening a conversation: `src/apps/messages/msgapp.c` |
+| Missed calls posting | `src/data/contacts_notify.c` (see [Contacts](contacts.md)) |
+| Alarms posting | `src/system/alarms_post.c` (see [Time](time.md#alarms-notifications)) |
 | The shell | `notify` (`src/commands/notify.c`) |
 
 ## Who may post
@@ -19,9 +21,10 @@ the interface: [Notifications](../interfaces/notifications.md).
 An **app** posts for itself only: a caller whose program has a manifest in
 `/etc/apps` is that app. A program with no manifest there is a
 **service** and may post, and take back, for any app (the data program
-posts for Messages). A caller whose manifest is there but cannot be read
-(no memory or descriptor left, a damaged file) is told *Unavailable*; it
-is never taken for a service.
+posts for Messages and for Phone's missed calls, the system program for
+Clock's, Calendar's and Reminders' alarms). A caller whose manifest is
+there but cannot be read (no memory or descriptor left, a damaged file)
+is told *Unavailable*; it is never taken for a service.
 
 The channel must be one the app's manifest declares (`[[channels]]`, 8 at
 most, each with its level). A manifest that does not decode, is larger
@@ -526,6 +529,19 @@ again.
     at a time, and drops the answer of one that `Notified` replaced; a
     dropped read for the inbox's Mark read still marks its conversation
     read.
+
+## Missed calls and alarms
+
+Two more services post for apps that need not be running:
+
+- **A missed call**, by Contacts in the data program, for the Phone and
+  Contacts app: see [Contacts](contacts.md#the-missed-call-notification).
+- **Alarms**, by Time's program, for Clock, Calendar and Reminders: see
+  [Time](time.md#alarms-notifications).
+
+Both wait for Notifications while it is not reached, as Messages does,
+and both carry the call's or the alarm's id in their action's data, 4
+bytes, least significant first.
 
 ## Testing
 

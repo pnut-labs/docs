@@ -18,19 +18,331 @@ command that fails on the device does not change the exit status.
 PNG; when a command prints a `keys:` or `nsh:` error, it stops there and
 saves nothing. Close any other serial monitor first.
 
-## Commands worth knowing
+Screenshots and command output stay on your computer: they can show
+neighbours' network names, real messages, contacts and positions.
 
-| Command | Does |
-|---|---|
-| `keys w alt+enter f2`, `keys text <word>` | presses keys as the keyboard's driver gives them |
-| `screen` | the framebuffer as a base64 PBM |
-| `logs [<level>] [<service>]`, `logs crashes` | the log's warnings and errors, kept in files across restarts, and the crash reports (`dmesg` shows the RAM log) |
-| `settings list <owner>`, `get`, `set`, `reset` | any program's settings, as the system UI may |
-| `telephony`, `messages`, `wifi`, `radio`, `location`, `motion`, `haptics` | each service's state and its calls |
-| `uidemo list` … | an app from the shell showing one of the system UI's templates with made-up content |
+## What a command may do
 
-Screenshots stay on your computer: they can show neighbours' network
-names and real messages.
+A command typed in a **developer's shell** may do what the system UI may
+([RFC 0012](https://github.com/pnut-labs/design/blob/master/rfcs/0012-developer-access.md)):
+read and change every setting, but never learn a secret's value. The
+developer's shells are NxInit's services `console` and `adbd`
+(`CONFIG_PNUT_SETTINGS_SHELLS`); a command counts as theirs when Service
+states finds the shell among its parents.
+
+Most of pnut-os's commands are a client of one service, with an event
+loop of their own: each asks, prints the answers, and ends. `keys` and
+`screen` work on the devices directly, `adbkeys` on adbd's files, and
+`radiobench` on the network. A command's stack, 8192 bytes, is taken from
+the heap only while it runs (`CONFIG_PNUT_COMMANDS_STACKSIZE`). They are
+built with `CONFIG_PNUT_COMMANDS`; some only with the program they talk
+to.
+
+Some act for real: `messages send` sends, `radio send` transmits,
+`telephony at` reaches the modem. `contacts`, `messages` and `location`
+print the owner's data. On a phone in use, keep to made-up data and to
+commands that only read.
+
+NuttX's own commands work as usual: `free` shows both heaps
+([Memory](../architecture/memory.md)), `dmesg` the RAM log.
+
+## pnut-os's commands
+
+The code is in
+[`src/commands/`](https://github.com/pnut-labs/pnut-os/tree/master/src/commands),
+one file each. Given arguments it does not take, a command prints its
+usage, shown below as the code prints it; "always" means whenever the
+commands are built.
+
+| Command | Does | Built with |
+|---|---|---|
+| [`adbkeys`](#adbkeys) | the computers adb lets in | adbd's key check (`CONFIG_ADBD_AUTH_PUBKEY`) |
+| [`alarm`](#alarm) | Time's alarms: listed, set, removed, stopped, snoozed, tried | always |
+| [`contacts`](#contacts) | the address book and the call history | the data program |
+| [`haptics`](#haptics) | the vibration motor | always |
+| [`keys`](#keys) | keys pressed as the keyboard's driver gives them | the system UI |
+| [`location`](#location) | where the device is | the sensors program |
+| [`logs`](#logs) | the log kept in files, and the crash reports | always |
+| [`messages`](#messages) | the messages store | always |
+| [`motion`](#motion) | what the motion sensors tell | Motion |
+| [`notify`](#notify) | notifications | always |
+| [`radio`](#radio) | the LoRa radio | the radios program |
+| [`radiobench`](#radiobench) | the Radio app's network and decoder, measured | the Radio app's library |
+| [`screen`](#screen) | the framebuffer as a picture | the system UI |
+| [`settings`](#settings) | any program's settings | always |
+| [`telephony`](#telephony) | the modem, the SIM's PIN, an AT command | always |
+| [`uidemo`](#uidemo) | an app showing one of the system UI's templates | the system UI |
+| [`wifi`](#wifi) | Wi-Fi's state, a scan, a network joined and left | always |
+
+### adbkeys
+
+```text
+Usage: adbkeys
+       adbkeys allow <n>
+       adbkeys clear
+       adbkeys forget
+```
+
+adbd keeps the key a new computer offers in `keys.new`, beside the others
+waiting; one is let in once its line is in `/var/lib/adb/keys`. With no
+arguments, the computers let in and those waiting, numbered, each with
+its fingerprint: the MD5 of the key, as Android shows it. On the
+computer:
+
+```sh
+cut -d' ' -f1 ~/.android/adbkey.pub | base64 -d | md5sum
+```
+
+`allow <n>` lets in the one waiting with that number; `clear` drops
+those waiting; `forget` lets none in any more, and asks first.
+See [adb over Wi-Fi](adb.md).
+
+### alarm
+
+```text
+Usage: alarm [list [<app>]]
+       alarm add <app> <id> <HH:MM>|+<s>|@<utc> [<option>...]
+       alarm remove <app> <id>|all
+       alarm stop [<app> [<id>]]
+       alarm snooze <app> <id> [<min>]
+       alarm test [<s>] [notify]
+  options: days=mon,tue,...|weekdays|daily date=YYYY-MM-DD notify
+           snooze=<min> label=<text> channel=<name> off
+```
+
+Any app's alarms. When: `HH:MM`, a wall time in the phone's zone;
+`+<s>`, a timer; `@<utc>`, an instant. `stop` ends a ring or a snooze,
+or all of them. `test` sets the Clock app's alarm 9999 to ring in 10
+seconds, or the seconds given. See [Time](../subsystems/time.md).
+
+### contacts
+
+```text
+usage: contacts                           every contact
+       contacts show <id>                 one, whole
+       contacts add <name> [<number>...]  a new one
+       contacts delete <id>
+       contacts match <number>
+       contacts calls [<n>]               the newest n
+       contacts forget <call>|all
+```
+
+`add`'s first number is the contact's default. `match` names the contact
+a number is. `calls` shows the newest 20 calls, or n. See
+[Contacts](../subsystems/contacts.md).
+
+### haptics
+
+```text
+Usage: haptics
+       haptics effect <name> [<use>]
+       haptics pattern <ms>:<strength 0-100> ...
+       haptics stop [<use>]
+  effects: tick click double notification ring alarm success error
+  uses: app interface notification ring alarm
+  strength: settings set haptics strength weak|medium|strong
+```
+
+With no arguments, what plays. An effect plays as its own use by default
+(ring, alarm and notification theirs, the others `app`), a pattern as
+`app`. See [Haptics](../subsystems/haptics.md).
+
+### keys
+
+```text
+usage: keys [-d <device>] <key>...
+  a character; enter bs space find f1 f2 f3;
+  alt+<key> shift+<key> find+<key>; hold+<either>;
+  text <word>
+```
+
+Keys are written to the keyboard's device (`/dev/kbd0` by default) as its
+driver reports them, and Input reads them as the driver's
+([Keys and input](../system-ui/input.md)). `hold+` holds a key or a chord
+for 0.6 s (`hold+alt+bs`: Home); `text <word>` types the word's
+characters. The image needs `CONFIG_INPUT_INJECT`, as the T-Deck Max's
+has.
+
+### location
+
+```text
+usage: location
+       location now [<metres>] [<seconds>] [approximate]
+       location follow <seconds> [<for seconds>]
+```
+
+With no arguments, the receiver's state. `now` waits for a position at
+least as accurate as asked (any by default), within the time given (60 s
+by default). `follow` prints positions at an interval, for 60 s or the
+time given (0 for ever). Positions are precise unless asked
+`approximate`. See [Location](../subsystems/location.md).
+
+### logs
+
+```text
+Usage: logs [<level>] [<service>]
+       logs crashes
+       logs crash <name>
+  level: debug, info, notice, warning, error, crit, alert, emerg
+```
+
+The lines Log kept across restarts, oldest first: those of a level and
+worse, of a service or program as named in them. `crashes` lists the
+crash reports, newest first; `crash <name>` shows one whole. `dmesg`
+shows the RAM log. See [Logging](../architecture/logging.md).
+
+### messages
+
+```text
+usage: messages                             the conversations
+       messages show <conversation> [<n>]   its newest n
+       messages send <transport> <peer> <text>...
+       messages read <conversation>         mark it read
+       messages delete <conversation> [<message>]
+```
+
+`show` gives the newest 20 messages, or n. `send` queues a message to
+send, its words joined with a space, and prints how long the store took:
+it really sends. `delete` deletes a message, or the whole conversation.
+See [Messages](../subsystems/messages.md).
+
+### motion
+
+```text
+usage: motion
+       motion watch [<for seconds>]
+```
+
+With no arguments, what Motion can tell: still or moving, the facing,
+today's steps, the activity. `watch` prints their changes and the
+gestures as they come, for 60 s or the time given (0 for ever). See
+[Motion](../subsystems/motion.md).
+
+### notify
+
+```text
+Usage: notify [history|clear|asks]
+       notify post <app> <channel> <title> <text>
+       notify dismiss <id>
+       notify answer <app> allow|quietly|deny|ask
+```
+
+With no arguments, the notifications posted. `history` lists the
+dismissed ones; `clear` dismisses all but the ongoing ones; `asks` lists
+the apps waiting for an answer, and `answer` gives one. Do not disturb is
+a setting: `settings set notifications dnd true`. See
+[Notifications](../subsystems/notifications.md).
+
+### radio
+
+```text
+usage: radio
+       radio listen <MHz> <kHz> <sf> [<option>...]
+       radio send <MHz> <kHz> <sf> <text> [<option>...]
+options: cr=<5-8> sync=<byte> pre=<symbols> power=<dBm>
+         crc=on|off iq=normal|inverted
+         duty=<listen ms>:<sleep ms> time=<s>
+```
+
+With no arguments, the radios' state. `listen` prints the packets heard;
+`send` sends one packet. The defaults: `cr=5`, `sync=0x12`, `pre=16`,
+`power=14`, `crc=on`, always listening, and listening for 60 s (`time=0`
+for ever, a day at most). The radio is the first Board names; Radio
+checks a send against the region's band plan. See
+[LoRa](../subsystems/radio.md).
+
+### radiobench
+
+```text
+Usage: radiobench list
+       radiobench search <words>
+       radiobench play <n|url> [seconds, 20]
+  n: a station's number in list; url: an http:// stream, a local one too
+```
+
+The Radio app's network and MP3 decoder, measured before its screens and
+before Audio has an output. `list` gives the Radio Browser directory's
+most voted stations, `search` those whose name has the words. `play`
+fetches a station of `list` (its number) or a stream's `http://` URL and
+decodes it for 20 s or the seconds given, its samples thrown away; once a
+second and at the end it prints what came and what it cost, as if a
+player's 2-second buffer were played. Ctrl-C does not stop it on the
+phone (below).
+
+The directory's servers and its stations are reached at public addresses
+only; a URL typed here may be a local one. Wi-Fi is not checked: the
+stream goes over whatever link Network gives, mobile data too.
+
+### screen
+
+```text
+screen [<device>]
+```
+
+What the screen shows: the framebuffer (`/dev/fb0` by default) as a
+1-bit PBM picture (P4), in base64 between `-----BEGIN SCREEN-----` and
+`-----END SCREEN-----`, for a computer to read from the console
+(`uiscreen.py` does). It is what the system UI drew last; on e-paper, the
+glass catches up within a refresh. It prints no usage.
+
+### settings
+
+```text
+usage: settings list <owner>
+       settings get <owner> <key>
+       settings set <owner> <key> <value>
+       settings reset <owner> [<key>]
+```
+
+`list` gives every key of an owner and its value, `set` takes a value as
+its type takes it, `reset` puts one key, or all, back to the default. An
+owner's settings exist once the owner has registered them; a secret's
+value is never shown. See [Settings](../subsystems/settings.md).
+
+### telephony
+
+```text
+usage: telephony                     the state
+       telephony pin <PIN>           the SIM's PIN
+       telephony puk <PUK> <PIN>     its PUK, and a new PIN
+       telephony at <command> [<ms>] one AT command
+```
+
+`at` passes one AT command through and prints its answer, waiting 10 s,
+or the milliseconds given (1 to 180000). See
+[Telephony](../subsystems/telephony.md) and the modem's traps in
+[Device and tooling traps](../traps.md).
+
+### uidemo
+
+```text
+usage: uidemo list|detail|empty|confirm|busy|conversation|form|choice|editor|reader|month
+```
+
+An app from the shell, `org.pnut.demo`, showing one of the system UI's
+templates with made-up content; it prints every event, and Back on its
+screen leaves. What each argument shows is in
+[Templates](../system-ui/templates.md#trying-them-uidemo).
+
+### wifi
+
+```text
+Usage: wifi
+       wifi scan
+       wifi join <name> [<passphrase>]
+       wifi leave
+       wifi known
+       wifi forget <name> [open]
+  on and off: settings set wifi enabled true|false
+```
+
+With no arguments, the state. `known` lists the known networks, last
+used first. A known network is joined with its own passphrase:
+`wifi join <name>`. `forget` forgets a known one, secured or (`open`)
+open. A passphrase typed here may stay in the shell's history. See
+[Network and Wi-Fi](../subsystems/network.md).
+
+## Traps
 
 !!! warning "Trap: `#` starts a comment"
     NSH treats `#` at the start of a word as a comment: the rest of the
@@ -59,6 +371,18 @@ names and real messages.
     the command early: the next command is sent while it still runs, and
     the rest of its output shows under the next one. Keep `nsh> ` out of
     test data.
+
+!!! warning "Trap: Ctrl-C does not stop `radiobench`"
+    The T-Deck Max's configuration leaves `CONFIG_TTY_SIGINT` unset, so the
+    console sends no SIGINT, and Ctrl-C does not stop `radiobench` on the
+    phone (pnut-os #191). `play` runs for its seconds, 20 unless given:
+    give the tools a `--timeout` longer than that, or the next command
+    finds no prompt.
+
+!!! warning "Trap: `radiobench` lists real stations"
+    `list` and `search` print real stations' names. Keep their output out
+    of issues, pull requests and these pages; examples use made-up
+    stations, as the tests do.
 
 !!! warning "Trap: a hung command"
     When a command never returns, the tools give up after `--timeout`, but
