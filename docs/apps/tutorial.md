@@ -21,6 +21,11 @@ end of the page ([The files, whole](#the-files-whole)).
 
 - A clone of pnut-os and the tools of [Building](../getting-started/building.md):
   `make test` must pass before you start.
+- The same pnut-os, for the page to hold to the letter: it was built and
+  tested on master at
+  [`4d77ac35ce`](https://github.com/pnut-labs/pnut-os/commit/4d77ac35ce756725b2476473b87f34f6b4d78a1c).
+  A later master may have moved a name it uses; [Writing an app](index.md)
+  follows master.
 - No phone. The tutorial checks everything on the computer.
 
 !!! info "Why no phone, and no simulator"
@@ -1138,19 +1143,25 @@ a test image of its own, and put master back on the phone afterwards
   on a worker thread, with a Busy meanwhile
   ([The event loop](../architecture/loop.md#the-budget)); Notes and Files
   do so ([Notes](notes.md), [Files](files.md)).
-- **Send it.** An app for everyone is a pull request to pnut-os, with
-  its page here in a pull request to the docs
-  ([How to help](../contributing/index.md)).
+- **Send it.** An app for everyone starts as an issue in pnut-os: say
+  what it is for, and wait for an answer before you write much more; the
+  answer says whether it needs an RFC first
+  ([How to help](../contributing/index.md)). Then it is a pull request to
+  pnut-os, with its page here in a pull request to the docs. It takes an
+  id of its own: `org.example.*` is for examples.
 
 ## The files, whole
 
-The new files, as they were built and tested. The changes to files the
+The new files, as they were built and tested on pnut-os at
+[`4d77ac35ce`](https://github.com/pnut-labs/pnut-os/commit/4d77ac35ce756725b2476473b87f34f6b4d78a1c):
+`make test` passed with them, and `make tdeck-max` built them into the
+phone's image; they have not been run on a phone. The changes to files the
 system has are in [Into the system](#into-the-system),
 [Its strings](#its-strings) and [The screens test](#the-screens-test).
 The page shows the `Kconfig`'s tabs as spaces: Kconfig takes either,
 and NuttX's own files indent with tabs.
 
-<!-- whole files: written by a script from the files that passed -->
+<!-- whole files: written by tools/tutorial_files.py from the files that passed -->
 
 ??? example "`src/apps/tally/Kconfig`"
 

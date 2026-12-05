@@ -29,8 +29,8 @@ What `master` has today:
 Planned: apps as WebAssembly packages, by RFCs 0008 (the runtime), 0009
 (packages) and 0021 (the SDK), accepted and not built yet. The
 [RFCs](https://github.com/pnut-labs/design/tree/master/rfcs) are the
-plan; the [board](https://github.com/orgs/pnut-labs/projects/3) is the
-work.
+plan; pnut-os's [issues](https://github.com/pnut-labs/pnut-os/issues) are
+the work.
 
 ## Ways to help
 
@@ -52,8 +52,7 @@ computer: the system UI's tests draw every screen as a picture
 
 | Where | What |
 |---|---|
-| [The board](https://github.com/orgs/pnut-labs/projects/3) | the open work, as issues, across the repositories |
-| [pnut-labs/pnut-os](https://github.com/pnut-labs/pnut-os) | the system, its tests and its issues, those of the NuttX forks too |
+| [pnut-labs/pnut-os](https://github.com/pnut-labs/pnut-os) | the system and its tests; its [issues](https://github.com/pnut-labs/pnut-os/issues) are the open work, the NuttX forks' too |
 | [pnut-labs/design](https://github.com/pnut-labs/design) | the RFCs, and Discussions for ideas before they are proposals |
 | [pnut-labs/docs](https://github.com/pnut-labs/docs) | this site |
 | [pnut-labs/nuttx](https://github.com/pnut-labs/nuttx), [pnut-labs/nuttx-apps](https://github.com/pnut-labs/nuttx-apps) | the forks of NuttX and its apps: the board, its drivers, kernel changes |
