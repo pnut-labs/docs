@@ -7,21 +7,25 @@ running several **services** as **modules** of one event loop
 
 | Program | Services |
 |---|---|
-| `pnut_system` | Service states, Settings, Power, Time, Board, the log |
+| `pnut_system` | Service states, Settings, Power, Time and the apps' alarms (with their poster, `alarms-post`), Notifications, Board, the log |
 | `pnut_telephony` | Telephony (the modem, SMS, mobile data) |
 | `pnut_network` | Wi-Fi, Network |
 | `pnut_radios` | Radio (LoRa) |
 | `pnut_sensors` | Location (GNSS), Motion |
-| `pnut_data` | Messages, Storage |
+| `pnut_data` | Messages, Contacts (with the call history's feed, `calls-feed`, and the missed-call notice, `phone-notify`), Storage |
 | `pnut_media` | Haptics, Audio |
 | `pnut_ui` | the system UI, Input |
 
-The file also names services not built yet (Bluetooth, Contacts,
-…): a program that does not run yet is harmless there.
+Each built-in app is a program of its own, named by its id
+(`org.pnut.messages`, `org.pnut.phone`, …), whose one service is the app;
+it owns no settings of the system's ([App hosting](../system-ui/apps.md)).
+
+The file also names services not built yet (Bluetooth, the camera, …):
+a program that does not run yet is harmless there.
 
 !!! info "Why few programs, many modules"
     In NuttX's flat build every program shares one address space and the
-    internal RAM is small (see [Device and tooling traps](../traps.md)).
+    internal RAM is small (see [Memory](memory.md)).
     A program costs a task, its stack and its loop's buffers; a module
     costs a struct. Services that belong together share a program, and a
     crash takes down only that program.

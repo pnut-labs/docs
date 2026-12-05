@@ -44,14 +44,27 @@ described on the board's page in the NuttX fork:
 ## Memory
 
 !!! info "Two heaps"
-    With Wi-Fi on, the heap is split: **Kmem**, the internal RAM (about
-    196 KB, of which some 36 KB is free on master), and **Umem**, the 8 MB
-    PSRAM. Kmem runs out first: note `free` before and after a test.
+    The kernel's heap, **Kmem** in `free`, is in the ESP32-S3's internal
+    RAM; the programs' heap, **Umem**, is the 8 MB PSRAM. Kmem runs out
+    first: note `free` before and after a test. See
+    [Memory](architecture/memory.md).
+
+!!! warning "A static is internal RAM, all the time"
+    In the flat build every program's statics sit in the internal RAM
+    whether it runs or not: put a program's state on its heap. See
+    [Memory](architecture/memory.md#writing-code-that-keeps-it).
 
 !!! warning "A stack too small resets silently"
     A task's stack overflow can show as a reset loop with nothing printed:
     USB enumerates, writes time out, no prompt. A board init thread's stack
-    of 2 KB did this once.
+    of 2 KB did this once. On the Xtensa's windowed ABI, 2048 bytes are too
+    few for a thread that logs through the system log.
+
+!!! info "The PSRAM is tested at one start in five"
+    MCUboot has NuttX test the PSRAM at one start in five, not at every
+    start ([Start-up](subsystems/startup.md#the-psram-test)). On the other
+    starts a faulty PSRAM shows only as programs that crash. MCUboot's
+    console line at a start says whether that start tested.
 
 ## Debugging with JTAG
 
@@ -68,3 +81,62 @@ described on the board's page in the NuttX fork:
 !!! info "2.4 GHz only"
     The ESP32-S3's Wi-Fi is 2.4 GHz only: a phone's hotspot must offer it
     (on an iPhone, *Maximize Compatibility*).
+
+## Languages
+
+!!! warning "A catalogue mapped by a program that exits"
+    NuttX's gettext freed a catalogue's mapping when the program that made
+    it exited; the fork's reads it into the heap. See
+    [Languages](system-ui/languages.md#traps).
+
+!!! warning "English searched the flash at every string"
+    With `LANG` unset, NuttX's gettext looked for a catalogue at every
+    `_()`; the fork's does not. See
+    [Languages](system-ui/languages.md#traps).
+
+!!! warning "A pack is printf formats"
+    A wrong pack could crash a program at every start, so each program
+    checks it first. See
+    [Languages](system-ui/languages.md#the-check-of-a-pack).
+
+!!! warning "A letter the fonts lack is left out"
+    A letter outside the fonts is dropped without a sign. See
+    [Languages](system-ui/languages.md#marking-strings).
+
+## Unit tests
+
+!!! warning "A test's flags go in TEST_CFLAGS"
+    Flags in a test target's `CFLAGS` would reach the objects every other
+    test links. See
+    [Testing](testing/index.md#how-the-unit-tests-are-built).
+
+!!! warning "The objects don't depend on the Makefile"
+    After an edit of the flags in `tests/unit/Makefile`, remove
+    `build/unit`. See
+    [Testing](testing/index.md#how-the-unit-tests-are-built).
+
+!!! warning "`test_uc8253` runs only with the nuttx submodule"
+    CI's unit job leaves it out: run it locally after a change of the
+    e-paper driver or its submodule. See [Testing](testing/index.md#ci).
+
+## Files on flash
+
+!!! warning "NuttX's rename removes the old file first"
+    On NuttX, `rename()` onto an existing file removes that file before
+    it renames the new one. A rename that fails then leaves the new file,
+    synced, as the only copy. The apps' journal
+    (`src/apps/common/journal.c`) puts such a file in place before it
+    writes anything else, and Notes' store does the same with its `.save`
+    file. Files refuses a rename onto a name already taken, and a change
+    of a name's letters' case alone, which FAT finds to be the same file.
+    See [Calendar](apps/calendar.md), [Notes](apps/notes.md) and
+    [Files](apps/files.md).
+
+## Network code
+
+!!! warning "Closing a socket wakes no one"
+    On NuttX, closing a socket that another thread is waiting on does not
+    wake that thread: files are counted, and stay open while a call uses
+    them. To cancel a blocking wait, poll an eventfd together with the
+    socket and write the eventfd, as libpnut's HTTP client does
+    ([HTTP client](subsystems/network.md#timeouts-and-cancel)).

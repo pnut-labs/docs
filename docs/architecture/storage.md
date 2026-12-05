@@ -11,6 +11,10 @@ The system partition is littlefs, at **`/var/lib`** (2 MB, see
 | `/var/lib/location/state` | GNSS: the last fix and the orbit data it dumped |
 | `/var/lib/motion/steps` | today's steps |
 | `/var/lib/time` | Time's state: the last good time, and where it came from |
+| `/var/lib/contacts/` | Contacts: a file per contact, an index per folder, and the calls ([Contacts](../subsystems/contacts.md)) |
+| `/var/lib/alarms` | the apps' alarms, one file ([Time](../subsystems/time.md)) |
+| `/var/lib/locale/` | the language pack in use and the code of the language chosen ([Languages](../system-ui/languages.md)) |
+| `/var/lib/apps/<id>/data/` | a built-in app's own files: Calendar's `events` and `alerts`, Reminders' `reminders` and `lists`, Notes' notes, Clock's `timers` and `stopwatch`, Twofold's `game` |
 | `/var/lib/adb/keys`, `keys.new` | the keys of the computers adb lets in, and of those waiting (`adbkeys`) |
 | `/var/run/` | services' sockets (not on the flash) |
 | `/media/sd<n>` | a card, mounted FAT only, never formatted |
@@ -21,7 +25,8 @@ Each place is a Kconfig option. Settings, Log, Messages and Time use
 `CONFIG_PNUT_LOG_DIR`, `CONFIG_PNUT_MESSAGES_DIR`,
 `CONFIG_PNUT_TIME_STATE`). Location's and Motion's
 (`CONFIG_PNUT_LOCATION_DIR`, `CONFIG_PNUT_MOTION_DIR`) are in `/var/lib`
-by default.
+by default. The apps' folders are fixed paths in each app's code, not
+Kconfig options: see each app's page under Apps.
 
 !!! info "Why files written whole, and seldom"
     littlefs rewrites a file's blocks on every commit, and a small flash

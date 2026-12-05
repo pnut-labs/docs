@@ -42,7 +42,7 @@ A branch is tried on the phone as an image of its own; the phone goes
 back to master afterwards, so it never stays on a test image.
 
 - Note `free` before and after a test: Kmem (the internal RAM) is the one
-  that runs out first.
+  that runs out first ([Memory](../architecture/memory.md)).
 
 !!! warning "Trap: the port's name after a re-enumeration"
     After the USB link comes back (a reset, the charger's power cut), the

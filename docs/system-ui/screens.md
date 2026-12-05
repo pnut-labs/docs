@@ -9,6 +9,7 @@ Its screens are a **stack**, Home at the foot:
 | Home: the date, the big clock, six shortcuts | `scr_home.c` |
 | Menu: two pages of tiles, its folders | `scr_menu.c` |
 | Settings | `scr_settings.c` |
+| Settings › Language: English and the packs, the restart ([Languages](languages.md)) | `scr_language.c` |
 | Wi-Fi, a network's join | `scr_wifi.c`, `scr_join.c` |
 | Cellular | `scr_cell.c` |
 | The SIM PIN, over any screen while the SIM asks | `scr_pin.c` |
