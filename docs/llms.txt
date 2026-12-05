@@ -1,0 +1,82 @@
+# pnut-os
+
+> pnut-os is a phone operating system on Apache NuttX for the LilyGo T-Deck Max (an ESP32-S3, a 240 × 320 e-paper panel at one bit, a keyboard, an LTE modem, Wi-Fi, LoRa, GNSS and motion sensors). Its programs are NuttX tasks, each running services on one event loop, talking over local sockets with interfaces written in .proto files. Apps are native programs that describe their screens in the system UI's templates and never draw. This site is the developer documentation: how it is built and tested, its interfaces, why things are as they are, and the traps found on the way. Pages describe the master branch of https://github.com/pnut-labs/pnut-os; the design decisions are the RFCs in https://github.com/pnut-labs/design.
+
+## Start
+
+- [Home](https://pnut-labs.github.io/docs/): what pnut-os is, where its repositories are, how to read these pages
+- [Building](https://pnut-labs.github.io/docs/getting-started/building/): the targets (sim, qemu, tdeck-max), the tools needed, the make commands, how a build goes
+- [Flashing](https://pnut-labs.github.io/docs/getting-started/flashing/): writing the firmware to the device, the flash's layout, an update by hand, test images
+- [The shell over serial](https://pnut-labs.github.io/docs/getting-started/shell/): the device's NuttShell, the scripts that drive it, every pnut-os command and its usage
+- [adb over Wi-Fi](https://pnut-labs.github.io/docs/getting-started/adb/): reaching the device with adb, and letting a computer's key in
+- [Device and tooling traps](https://pnut-labs.github.io/docs/traps/): things that bit us with the USB port, power, the modem, memory, JTAG, languages, tests and files
+
+## Writing apps
+
+- [Writing an app](https://pnut-labs.github.io/docs/apps/): what an app is made of, its manifest, the session with the system UI, the 200 ms answer, testing it
+- [Your first app](https://pnut-labs.github.io/docs/apps/tutorial/): a tutorial that builds a small app, Tally, from nothing to its tests and the images of its screens
+- [Messages](https://pnut-labs.github.io/docs/apps/messages/): the inbox and the threads, the composer, notifications
+- [Phone](https://pnut-labs.github.io/docs/apps/phone/): Dial and Recent, calls
+- [Contacts](https://pnut-labs.github.io/docs/apps/contacts/): the contacts' list, a contact, Edit, in the Phone app
+- [Calendar](https://pnut-labs.github.io/docs/apps/calendar/): days and months, events, their reminders, the app's journal file
+- [Reminders](https://pnut-labs.github.io/docs/apps/reminders/): lists, due reminders handed to Time's alarms
+- [Notes](https://pnut-labs.github.io/docs/apps/notes/): notes as Markdown files, read and typed in the Editor
+- [Clock](https://pnut-labs.github.io/docs/apps/clock/): alarms, timers and the stopwatch; the alarms and running timers kept by Time
+- [Files](https://pnut-labs.github.io/docs/apps/files/): the SD card's folders and files, rename, delete, text read
+- [Calculator](https://pnut-labs.github.io/docs/apps/calculator/): one Readout screen, sums calculated as typed
+- [Twofold](https://pnut-labs.github.io/docs/apps/twofold/): a number puzzle on the Grid template, the smallest built-in app
+
+## Interfaces
+
+- [Interfaces](https://pnut-labs.github.io/docs/interfaces/): every interface written from its .proto file on master, each with its own page: calls, topics, settings, messages, limits
+
+## Subsystems
+
+- [Start-up](https://pnut-labs.github.io/docs/subsystems/startup/): from a reset to the Home screen: MCUboot, the PSRAM test, NuttX, the boot screen
+- [Board](https://pnut-labs.github.io/docs/subsystems/board/): the device's description, its parts, buses and lines, served to the other programs
+- [Service states](https://pnut-labs.github.io/docs/subsystems/service-states/): which programs run, which task is which, whether each is ready
+- [Settings](https://pnut-labs.github.io/docs/subsystems/settings/): every program's settings by owner and key, written to flash, secrets sealed
+- [Time](https://pnut-labs.github.io/docs/subsystems/time/): the clock, the time zone, and the apps' alarms
+- [Power](https://pnut-labs.github.io/docs/subsystems/power/): the battery's level, charging, power-off at a low battery
+- [Telephony](https://pnut-labs.github.io/docs/subsystems/telephony/): the modem: the SIM, the network, SMS, mobile data, calls
+- [Contacts](https://pnut-labs.github.io/docs/subsystems/contacts/): the address book and the call history, in the data program
+- [Network and Wi-Fi](https://pnut-labs.github.io/docs/subsystems/network/): Wi-Fi, the links, the HTTP client for native programs
+- [Messages](https://pnut-labs.github.io/docs/subsystems/messages/): the store of text messages, by transport and peer
+- [Notifications](https://pnut-labs.github.io/docs/subsystems/notifications/): what apps and services post, how loudly, and how the system UI shows it
+- [LoRa](https://pnut-labs.github.io/docs/subsystems/radio/): the LoRa radio, through NuttX's SX126x driver
+- [Location](https://pnut-labs.github.io/docs/subsystems/location/): the GNSS receiver over UBX
+- [Motion](https://pnut-labs.github.io/docs/subsystems/motion/): the sensor hub's virtual sensors: still or moving, steps, gestures
+- [Haptics](https://pnut-labs.github.io/docs/subsystems/haptics/): the vibration motor, its effects and patterns
+- [Storage (cards)](https://pnut-labs.github.io/docs/subsystems/storage-cards/): the SD card in each slot, mounted at /media/sd<n>, FAT only, never formatted
+- [Firmware updates](https://pnut-labs.github.io/docs/subsystems/updates/): the two slots, a trial, the confirmation
+
+## Architecture
+
+- [Programs and modules](https://pnut-labs.github.io/docs/architecture/programs/): the programs NxInit starts, each running services as modules of one loop
+- [The event loop](https://pnut-labs.github.io/docs/architecture/loop/): one loop a program, sized when made, its budget, jobs on workers
+- [IPC: services, clients, streams](https://pnut-labs.github.io/docs/architecture/ipc/): services on local sockets, calls, streams and credit
+- [Topics and settings](https://pnut-labs.github.io/docs/architecture/topics-settings/): uORB topics, and how programs declare and read settings
+- [Generated code](https://pnut-labs.github.io/docs/architecture/generated/): the code made from each interface's .proto file
+- [Logging](https://pnut-labs.github.io/docs/architecture/logging/): pnut_log(), its levels, what is kept in files, crash reports
+- [Storage layout](https://pnut-labs.github.io/docs/architecture/storage/): the system partition and where each program keeps its files
+- [Power management](https://pnut-labs.github.io/docs/architecture/power/): light sleep on NuttX's power management, who holds the device awake
+- [Memory](https://pnut-labs.github.io/docs/architecture/memory/): internal RAM and PSRAM, statics, stacks, the ram-check
+
+## System UI
+
+- [Screens and the stack](https://pnut-labs.github.io/docs/system-ui/screens/): the ui program on LVGL at one bit, its screens as a stack
+- [Keys and input](https://pnut-labs.github.io/docs/system-ui/input/): the keys, repeats and holds, typed text, touch
+- [E-paper redraw rules](https://pnut-labs.github.io/docs/system-ui/epaper/): when the panel is redrawn, partial and full refreshes
+- [App hosting](https://pnut-labs.github.io/docs/system-ui/apps/): who an app is, the pnut.Ui interface, the life cycle, answers owed, failures, limits
+- [Templates](https://pnut-labs.github.io/docs/system-ui/templates/): every template an app can show, what it takes, what it tells the app, its keys
+- [Languages](https://pnut-labs.github.io/docs/system-ui/languages/): gettext, the language packs, marking and translating strings
+- [Theme](https://pnut-labs.github.io/docs/system-ui/theme/): the fonts and icons, made at build time
+
+## Testing
+
+- [Testing](https://pnut-labs.github.io/docs/testing/): make test, the unit tests and their fakes, the screens kept as images, the language checks, CI
+
+## Contributing
+
+- [How to help](https://pnut-labs.github.io/docs/contributing/): what the project needs, where work is tracked, how a change gets in, working with an AI coding agent
+- [Writing these docs](https://pnut-labs.github.io/docs/writing/): building this site, its conventions, what never goes on it

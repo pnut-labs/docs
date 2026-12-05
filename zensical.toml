@@ -81,7 +81,10 @@ nav = [
   ] },
   { "Testing" = "testing/index.md" },
   { "Device and tooling traps" = "traps.md" },
-  { "Writing these docs" = "writing.md" },
+  { "Contributing" = [
+    { "How to help" = "contributing/index.md" },
+    { "Writing these docs" = "writing.md" },
+  ] },
 ]
 
 [project.theme]
