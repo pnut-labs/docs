@@ -61,7 +61,7 @@ One screen and one sheet:
 | Id | Is | Shown as |
 |---|---|---|
 | 1, `TALLY_LIST` | the counters | a List |
-| 2, `TALLY_SHEET` | "Reset Birds seen?" | a Confirm, over the list |
+| 2, `TALLY_SHEET` | "Reset Flights of stairs?" | a Confirm, over the list |
 
 ## The folder and its build
 
@@ -726,7 +726,7 @@ Leave's answer stops the loop (`tally_left()`), and `main()` returns.
 
 ## Into the system
 
-Four lines in files the system already has.
+Four changes to files the system already has.
 
 **Its service**, in `etc/init.d/pnut.rc`, after the other apps.
 `norestart` because an app's life is the system UI's; it is never started
@@ -758,7 +758,8 @@ org.example.tally   org.example.tally
 ```
 
 **Its tile**, in `src/ui/apps.c`: a name, the icon, no folder, and the
-app's id. Tally goes in Menu › Tools:
+app's id. Tally goes in Menu › Tools, in `g_tools` after Calculator and
+before Recorder:
 
 ```c
 #define UI_ID_TALLY     "org.example.tally"
@@ -769,8 +770,10 @@ app's id. Tally goes in Menu › Tools:
 ```
 
 `tests/unit/test_ui_screens.c` checks Menu's order, folder by folder
-(`test_menu_order`): add `"Tally"` to its list of Tools, and make the
-count 5.
+(`test_menu_order`): add `"Tally"` to its list of Tools, `tools`, at the
+same place, after `"Calculator"` and before `"Recorder"`, and make 4 into
+5 in three places: the list's size (`tools[5]`), the count checked
+(`folder->count, 5`) and the loop (`i < 5`).
 
 **Its option**, in `configs/tdeck-max/fragment.config` (above):
 
@@ -955,9 +958,11 @@ build/unit/test_tallyapp
 ```text
 [==========] tallyapp: Running 6 test(s).
 [ RUN      ] test_tally_first
+pnut: Ready
 [       OK ] test_tally_first
 ...
 [ RUN      ] test_tally_damaged
+pnut: Ready
 tally: counts not read: -22
 [       OK ] test_tally_damaged
 [==========] tallyapp: 6 test(s) run.
@@ -971,7 +976,8 @@ must not define a function of the same name.
 **See it fail.** A test that has never failed proves nothing
 ([Proving a test can fail](../testing/index.md#proving-a-test-can-fail)).
 Break the rule the test is for: make `tally_keep()` write at once, by
-adding `tally_write(d);` after `d->changed = true;`. Then:
+adding `tally_write(d);` after `d->changed = true;`. Then (lines left
+out):
 
 ```text
 [ RUN      ] test_tally_add
@@ -985,7 +991,7 @@ adding `tally_write(d);` after `d->changed = true;`. Then:
 ```
 
 The first failure is the one: the file was there (`0`) when the test
-expected none (`-ENOENT`). The next tests fail at their setup because the
+expected none (`-ENOENT`). The next tests fail as they start because the
 failed one left its loop half torn down
 ([Testing](../testing/index.md#proving-a-test-can-fail)). Put the line
 back.

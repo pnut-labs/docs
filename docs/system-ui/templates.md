@@ -162,7 +162,8 @@ Rows of a list, six to a page, the focused row inverted
   `initials`), a title and a detail of up to 48 bytes each, a value at the
   right (text of up to 16 bytes, or `at`, a time in UTC seconds the
   system UI formats), `unread` (the title bold), a trailer (a chevron, a
-  switch's On or Off, an arrow in or out).
+  switch's On or Off, an arrow in or out). The value is drawn small, in
+  Plex Mono bold at 10 px; the title in Sans at 14.
 - **A row of its own action** (`acts`, Clock's timers; or a **box**,
   Reminders' ticks): Enter and the middle softkey run its action, sent as
   **Middle** with the row; E and a tap open it (**Row opened**). A box
@@ -176,6 +177,11 @@ Rows of a list, six to a page, the focused row inverted
 - **Update:** a row, replaced by its id.
 - **Refused:** a row id of 0, more rows than `count`, a focus not among
   the rows given.
+- **No rows:** a List of none is shown, but E, Enter and the primary
+  action send nothing. For "nothing yet", show an [Empty](#empty), whose
+  Enter sends **Middle**. A Show replaces the app's screen whatever its
+  template, so one screen id can be an Empty, then a List: Notes' list is
+  an Empty with no notes, and a List once there is one.
 - **Middle label:** *Open*.
 - Tests: `test_ui_app`, `test_ui_applist`, `test_ui_rowact`; screens
   `app-list*.png`.

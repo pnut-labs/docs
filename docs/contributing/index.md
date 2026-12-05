@@ -64,7 +64,8 @@ has the rules:
 
 - A small fix is a pull request. Anything larger starts as an issue, and
   a change to what a part is meant to do starts as an RFC.
-- Made-up data only, everywhere: code, tests, logs, pictures, messages.
+- Made-up data only, everywhere: code, tests, logs, pictures, commit
+  messages, issues and pull requests.
 - The change comes with its tests, passes `make style` and `make test`,
   keeps its screens with `make screens`, and translates its strings.
 - A change of behaviour comes with its page here, in a pull request to
@@ -88,7 +89,8 @@ it, and says which tool helped.
   has what to read, the repository's map, the commands, the conventions
   and the hard rules; the docs repository has its own.
 - This site is listed for language models in
-  [llms.txt](../llms.txt): every page, with a line on what it holds.
+  [llms.txt](../llms.txt): every page of the menu, with a line on what
+  it holds.
 - The rules hold for what the agent writes as for what you write:
   made-up data, tests that are seen to fail, nothing sent or dialled from
   a real phone.

@@ -39,6 +39,13 @@ The **id** is a reverse-DNS name: lower-case letters, digits, hyphens and
 underscores, at least two labels, up to 63 bytes. It names the service,
 the manifest, the gettext domain and the app's folder.
 
+Nothing lists the app's folder. `src/apps/Make.defs` includes every
+`src/apps/*/Make.defs`; as NuttX is configured, nuttx-apps'
+`tools/mkkconfig.sh` writes `src/apps/Kconfig` with every
+`src/apps/*/Kconfig` in it, under the Apps menu. At each build of a
+target, `tools/stage-etc.sh` encodes every `src/apps/*/manifest.toml`
+into `/etc/apps/`, whether the app's option is on or not.
+
 ### The manifest
 
 ```toml
@@ -63,6 +70,84 @@ message's sizes: up to 32 templates, a name of up to 32 bytes, an icon
 name of up to 16. A Show of a template the manifest does not list is refused
 (`NOT_LISTED`). Channels are for posting notifications
 ([Notifications](../subsystems/notifications.md#who-may-post)).
+
+The **icon** is the name of a file in
+[`src/ui/theme/icons`](https://github.com/pnut-labs/pnut-os/tree/master/src/ui/theme/icons),
+without `.svg` (`notes`, `tick`, `twofold`): an app picks one of them.
+Nothing checks the name; one not in the set draws no icon. A new icon is
+a change to the system UI, not to the app: icons are numbered in the
+order of their files, so a new one moves the code points of those after
+it ([Theme](../system-ui/theme.md)).
+
+To check a manifest by hand, after `make gen`, into a folder that
+exists:
+
+```sh
+mkdir -p build/check
+PYTHONPATH=build/gen/py tools/app-manifest build/gen/descriptors.pb \
+  src/apps/<name>/manifest.toml build/check
+```
+
+It writes `build/check/<id>.manifest`, or names the field that is wrong.
+`make test` encodes Messages' manifest alone: a new app's is checked only
+by a build of a target (`make <target>`), or by hand
+([pnut-os issue 210](https://github.com/pnut-labs/pnut-os/issues/210)).
+
+### Its tile
+
+A tile is a row of a table in `src/ui/apps.c`, in the order shown:
+`g_menu` (Menu), `g_shortcuts` (Home), or a folder's, `g_tools` (Tools)
+or `g_games` (Games). Its icon is `UI_ICON_<NAME>`, from the same set as
+the manifest's.
+
+`test_menu_order` in `tests/unit/test_ui_screens.c` pins each table, and
+the screens' tests keep pictures of each:
+
+| Table | `test_menu_order` checks | A new tile there changes | Its pictures |
+|---|---|---|---|
+| `g_menu` | the count (19), each page's names in order (`page1`, `page2`), Tools and Games by their places (17, 18) | the count; its page's list, its size and its loop; the folders' places if it goes before them | `menu-1.png`, `menu-2.png`, `pl-menu-1.png`, `fr-menu-1.png` |
+| `g_tools` | the count (4) and every name in order (`tools`) | its name in `tools` at its place; 4 made 5 in the list's size, the count and the loop | `folder-tools.png`, `pl-folder-tools.png`, `fr-folder-tools.png` |
+| `g_games` | the first two names, by index; no count | after Twofold, nothing fails: add a check of its name, by its index; before, the names after it move | `folder-games.png` |
+| `g_shortcuts` | the count (6) and every name in order (`shortcuts`) | its name in `shortcuts`; 6 made 7 in the list's size, the count and the loop | `home.png`, `pl-home.png`, `fr-home.png` |
+
+A new tile changes the pictures that show its table. `make screens`
+writes them again; look at them, and commit them with the change: the
+pull request shows them.
+
+The tile's name, `N_("…")` in `src/ui/apps.c`, is a string of the
+system UI's domain, `pnut-ui`, not the app's: `make po` adds it to
+`po/pnut-ui/pl.po` and `fr.po`, and it is translated there.
+
+### Its strings
+
+Every string an app shows is translated in every catalogue, Polish and
+French today: `make test` fails on one left out. The app's own are in
+its domain ([Adding a domain](../system-ui/languages.md#adding-a-domain));
+each new one goes in as [Adding a string](../system-ui/languages.md#adding-a-string)
+says. The app defines the marks in its own header, as Twofold's
+`foldapp.h` does:
+
+```c
+#include <pnut/language.h>
+#include <pnut/module.h>
+
+#ifdef CONFIG_LIBC_LOCALE_GETTEXT   /* The configuration: pnut/module.h's */
+#  include <libintl.h>
+#endif
+
+#ifndef _                         /* The system UI's tests have theirs */
+#  ifdef CONFIG_LIBC_LOCALE_GETTEXT
+#    define _(s)        gettext(s)
+#  else
+#    define _(s)        (s)
+#  endif
+#  define NG_(s, p, n)  pnut_language_ngettext(s, p, n)
+#endif
+```
+
+`NG_()` is a plural, translated in the program's domain; without gettext
+(the unit tests) it gives the English
+([Marking strings](../system-ui/languages.md#marking-strings)).
 
 ## The session
 
@@ -121,12 +206,22 @@ Files run one worker.
 ## Testing an app
 
 - **Its logic:** `tests/unit/test_<app>app.c` runs the app against a fake
-  system UI and fake services, without drawing (`test_foldapp.c`).
+  system UI and fake services, without drawing (`test_foldapp.c`). The
+  app's Leave ends the test's loop
+  ([Testing](../testing/index.md#unit-tests-and-fakes)).
 - **Its screens:** `tests/unit/test_ui_<app>.c` builds them with the
-  app's own code and sends them from a fake app (`fake_app.h`) to the real
-  system UI, drawing into memory, and keeps them as images in
+  app's own code and sends them from a fake app (`fake_app.h`,
+  [its helpers](../testing/index.md#the-screens-tests-helpers)) to the
+  real system UI, drawing into memory, and keeps them as images in
   `tests/screens` ([Testing](../testing/index.md#screens));
   `test_ui_twofold` also runs the app itself, started as Menu starts it.
+- **Its screens test's name** goes on the `SCREEN_TESTS` lines of
+  `tests/unit/Makefile`. `make test` runs every `test_*.c` and compares
+  what it draws, but `make screens` runs only the tests named there:
+  without the name, none of the test's images is kept, and `make test`
+  fails with `<name>: no image kept`.
+- Every app's sources but `main.c` are compiled into every unit test:
+  [Testing](../testing/index.md#how-the-unit-tests-are-built).
 - **On the phone:** open it from its tile; a program of the developer's
   shell (`uidemo`) can show any template with made-up content
   ([Templates](../system-ui/templates.md#trying-them-uidemo)).
