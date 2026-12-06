@@ -162,7 +162,9 @@ Volume is a level the owner steps in place, below Now:
 
 - With it focused, **A** and **D** step it down and up (a key held, one
   step); a tap on the left or right half of its bar does the same. The
-  system UI draws each step at once and sends it to the app.
+  system UI draws each step at once and sends it to the app. It is heard
+  0.5 to 0.7 s later, behind Audio's buffers, as is a Stop, and the old
+  station's end when another is played.
 - The app asks Audio for each step with **SetMediaVolume**, one request
   at a time: a step made meanwhile is asked for once Audio answers.
 - The level shows what Audio's topic says, unless the owner's step is on

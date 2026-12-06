@@ -88,8 +88,9 @@ The volumes are Audio's settings (owner `audio`, see
 
 - In the mixer, 10 is 0 dB and each step down is 3 dB less; 0 is
   silent. The default, 6, is 12 dB below full.
-- A change of a setting takes effect at once, on a stream playing from
-  the mixer's next fill.
+- A change of a setting takes effect in the mixer at once, on a stream
+  playing from its next fill; it is heard behind the output's buffers
+  (see [The output](#the-output)).
 - The system UI has no Sound screen yet. Set them with
   `settings set audio volume.ring 5`, the media volume with
   `audio volume <n>`, or with the Radio app's Volume level.
@@ -100,7 +101,8 @@ An app's volume control (the Radio app's Volume level) sets the media
 volume with **SetMediaVolume**:
 
 - 0 to 10; above 10 is taken as 10.
-- It takes effect at once, and the answer gives the volume now in
+- It takes effect in the mixer at once (heard behind the output's
+  buffers), and the answer gives the volume now in
   effect; the topic's `volume_media` says it too, so another app's
   control follows.
 - It is written to the setting `volume.media`, as if set in Settings.
@@ -161,7 +163,8 @@ thread calls it with a buffer to fill.
 - The high-pass: two first-order sections, 12 dB an octave below
   `CONFIG_PNUT_AUDIO_HIGHPASS` (300 Hz; 0 to 2000, 0 for none). What the
   speaker cannot play would only be heard as distortion.
-- The output is stereo, both channels the same.
+- The output is mono, as RFC 0032 has for the first device: a stereo
+  sound plays as its two channels averaged, (L + R) / 2.
 - It mixes 256 frames at a time under its lock, so Audio's loop never
   waits long for it.
 - A stream comes resampled already, into a ring its decoder fills and the
@@ -178,17 +181,25 @@ with a speaker or without one; without one, Play is refused
 (*Unavailable*, `NO_SPEAKER`).
 
 - A thread of its own (`audio`, SCHED_FIFO, nine below its highest
-  priority) feeds NuttX's audio driver **four buffers of 1024 frames**,
-  21 ms each: a sound starts at most 85 ms after it is asked for.
+  priority) feeds NuttX's audio driver **four buffers of 8184 frames**,
+  170 ms each (16 368 bytes).
+- A sound asked for while the output is stopped **starts at once**: its
+  buffers are filled before the start. One asked for while the output
+  runs, during a sound or the hold after it, **waits behind the buffers
+  queued, 0.5 to 0.7 s**, and so do a Stop and a volume change.
+- A sound's end (its handle among the ended, the uses published) is told
+  as it is mixed, up to 0.7 s before the speaker goes quiet.
 - The device is opened once, with its buffers, and kept. It is
-  **reserved only while sounds play** and for **2 s** of silence after:
-  reserved, set to 48 kHz stereo, 16 bits, the buffers filled and queued,
+  **reserved only while sounds play** and for **2 s** of silence after,
+  counted as it is mixed (about 1.5 s of it heard before the stop):
+  reserved, set to 48 kHz mono, 16 bits, the buffers filled and queued,
   started, the driver's volume set to its 0 dB (the volume is the
   mixer's); each buffer that comes back is filled and queued again; after
   2 s of silence it stops, waits for its buffers and is released.
 - When the output stops, Audio logs at debug how fast the buffers came
-  back: `Played <n> buffers, <us> us apart`. 1024 frames at 48 kHz are
-  21 333 µs; on the phone they came 21 378 µs apart over a 22 s session.
+  back: `Played <n> buffers, <us> us apart`. 8184 frames at 48 kHz are
+  170 500 µs. (With the earlier buffers of 1024 frames, 21 333 µs, they
+  came 21 378 µs apart over a 22 s session on the phone.)
 
 When the output fails, every sound ends, the stream fails (*no
 speaker*), the topic says so, and Audio logs a warning (`The speaker
@@ -198,7 +209,7 @@ failed`). It fails when:
   buffer;
 - the driver ends by itself;
 - buffers come back much faster than they play: each 16 are timed, and
-  16 back in less than half their time (about 171 ms) stop the output;
+  16 back in less than half their time (about 1.36 s) stop the output;
 - a stop's buffers are not all back within 2 s. The output is then
   **broken**: the buffers the driver keeps are neither queued nor freed,
   and every later start fails until the media program starts again.
@@ -210,13 +221,41 @@ failed`). It fails when:
     sound keep a run of short sounds from switching it on and off each
     time.
 
-!!! info "Why four small buffers"
-    The driver's own default, 8 of 8192 bytes, would start a sound up to
-    340 ms after it is asked for.
+!!! info "Why buffers of 170 ms"
+    How well the speaker plays follows how many buffers a second the
+    ESP32-S3's I2S driver is handed, not the rate: each hand-off
+    glitches, since the driver starts each buffer's transfer afresh. In
+    buffers of 1024 stereo frames (21 ms, 47 a second) every sound was
+    distorted at every volume; in these, under 6 a second, the Radio was
+    heard clean (2026-12-05). 16 368 bytes is within the most the driver
+    takes, its 4 DMA descriptors (`CONFIG_I2S_DMADESC_NUM`) of 4095
+    bytes, 16 380; the build checks it. RFC 0032 starts with 20 ms
+    periods; 170 ms is the first device's, and its cost is the delay
+    above. The I2S driver's copies of the two buffers in flight take
+    32 KB of the kernel's heap; the four buffers, 64 KB of the media
+    program's. Chaining the driver's DMA descriptors would remove the
+    glitch: not yet tried
+    ([pnut-os#211](https://github.com/pnut-labs/pnut-os/issues/211)).
 
-!!! info "Why stereo"
-    Mono plays twice as fast on this I2S driver. The speaker is one, so
-    both channels carry the same samples.
+!!! info "Why mono"
+    The speaker is one, and the ES8311 has one output. Audio once sent
+    stereo, both channels the same, since mono seemed to play twice as
+    fast on this I2S driver; in the listening tests of 2026-12-05 mono
+    played at its rate.
+
+!!! warning "Trap: a fade at each start, a pop at each end"
+    The ES8311 driver turned the DAC's soft volume ramp on at each start
+    (`REG37` 0x48), and every stream faded in from near silence: a key's
+    click was lost, and a notification its first chime. The board's
+    driver switched the amplifier off only at the release or the last
+    close, after the codec had powered its output down, and the
+    amplifier played that step as a pop. The NuttX fork
+    ([#70](https://github.com/pnut-labs/nuttx/pull/70)) starts the DAC
+    with no ramp, as Espressif's own driver does, and switches the
+    amplifier off before the codec stops or shuts down, and on at a
+    start. A stream that ends on a final buffer with no stop (nxplayer's)
+    can still pop; Audio always stops first. Checked on the phone by its
+    registers; not yet listened to.
 
 !!! warning "Trap: a failing I2S looks like played buffers"
     When the kernel's internal heap is short, the I2S driver cannot
@@ -280,13 +319,17 @@ about **230 KB** while it plays:
 - The **decoder** (`audio-mp3`, a 24 KB stack, SCHED_FIFO at 110,
   `CONFIG_PNUT_AUDIO_STREAM_PRIORITY`) decodes with minimp3, layer III
   only, a frame whenever the mixer's ring has room for one, resampled to
-  48 kHz stereo into a ring of **0.5 s** (24 000 frames, 96 KB). It tops
+  48 kHz mono, a stereo stream's channels averaged, into a ring of
+  **1 s** (48 000 frames, 96 KB). It tops
   its 16 KB input up only once half of it is free. It decodes in bursts
   of 20 ms, 100 ms while its ring is less than half full, then pauses
   5 ms; while it waits, it looks again every 40 ms.
 - It **plays once about 2 s are buffered** (or the 64 KB ring is full,
-  or the server is done) **and 200 ms of it is decoded**; after running
-  dry, the same again.
+  or the server is done) **and 0.85 s of it is decoded**: 40 920 frames,
+  the output's four buffers, which it fills before it starts, and one
+  more for the first that comes back. A stream whose server is done
+  plays with less, if that is all there is. After running dry, the
+  same again.
 - Its **bitrate**, on the topic, is as decoded, on average: 0 until a
   frame is. To reckon how long the MP3 waiting lasts before then, a
   server's `icy-br` between 8 and 320 kbps stands in for it, else
@@ -308,9 +351,18 @@ about **230 KB** while it plays:
 !!! info "Why the decoder is above the programs"
     At 110 it is above the programs (100), so that a busy one, the system
     UI drawing, does not keep it from decoding on time; it is below the
-    output's thread. The 0.5 s ring rides out the decoder kept from
-    running for a few hundred milliseconds, by a flash write elsewhere or
-    a busier thread above it.
+    output's thread. Once it has filled, the 1 s ring rides out the
+    decoder kept from running for about 0.7 s, by a flash write elsewhere
+    or a busier thread above it. Right after a start it may hold one
+    buffer only, 170 ms.
+
+!!! warning "Trap: a start smaller than the output's buffers"
+    The output fills all four of its buffers before it starts, 32 736
+    frames at once. With a ring of 0.5 s and 200 ms decoded at the
+    start, a stream started from silence ran dry at once. Hence the
+    start at five buffers, and the build's check that the decoder can
+    reach it (`STREAM_PCM_READY` in `src/media/stream.h`, checked in
+    `stream.c`).
 
 !!! info "Why the top-up waits for half the input"
     A top-up moves the bytes the decoder holds to the start of its input.
@@ -493,7 +545,7 @@ client reach 127.0.0.1. Without it they fail on the public-only rule.
 - **PlayStream and SetMediaVolume**, and the stream's fields and
   `volume_media` on the topic, go beyond the RFC, which does not describe
   them yet.
-- **Stereo**, both channels the same, where the RFC has mono: see
+- **Buffers of 170 ms**, where the RFC starts with 20 ms periods: see
   [The output](#the-output).
 - **The amplifier:** the RFC has Board list the amplifier's rail and
   Audio switch it. On the T-Deck Max the board's audio driver switches it

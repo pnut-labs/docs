@@ -121,9 +121,11 @@ described on the board's page in the NuttX fork:
 
 ## Audio
 
-!!! warning "Mono plays twice as fast"
-    On this board's I2S driver a mono stream plays at twice its speed.
-    Audio sends stereo, both channels the same (see
+!!! warning "Each buffer handed to the I2S glitches"
+    On the ESP32-S3's I2S driver each buffer handed over is heard as a
+    small glitch. In buffers of 21 ms every sound was distorted. Audio
+    hands over 170 ms at a time, under 6 buffers a second, and a sound
+    then waits up to 0.7 s behind them (see
     [Audio](subsystems/audio.md#the-output)).
 
 !!! warning "A failing I2S looks like played buffers"
