@@ -57,6 +57,7 @@ commands are built.
 | Command | Does | Built with |
 |---|---|---|
 | [`adbkeys`](#adbkeys) | the computers adb lets in | adbd's key check (`CONFIG_ADBD_AUTH_PUBKEY`) |
+| [`audio`](#audio) | what plays, a built-in sound, a stream, the media volume | the media program |
 | [`alarm`](#alarm) | Time's alarms: listed, set, removed, stopped, snoozed, tried | always |
 | [`contacts`](#contacts) | the address book and the call history | the data program |
 | [`haptics`](#haptics) | the vibration motor | always |
@@ -114,6 +115,25 @@ Any app's alarms. When: `HH:MM`, a wall time in the phone's zone;
 `+<s>`, a timer; `@<utc>`, an instant. `stop` ends a ring or a snooze,
 or all of them. `test` sets the Clock app's alarm 9999 to ring in 10
 seconds, or the seconds given. See [Time](../subsystems/time.md).
+
+### audio
+
+```text
+Usage: audio
+       audio play <sound> [<use>] [loop]
+       audio stream <http://url> [<use>]
+       audio stop <handle>
+       audio volume <0-10>
+  sounds: ls /usr/share/sounds (click error notification ring alarm)
+  uses: media interface notification ring alarm (a stream: media)
+  a stream replaces the one playing; audio says how it goes
+  volume: the media volume, as an app sets it; prints the volume in effect
+  volumes, 0-10: settings set audio volume.ring|volume.media <n>
+```
+
+What plays, a built-in sound played (its handle printed) and stopped, a
+stream of MP3 played from an `http://` URL at a public address, and the
+media volume set as an app sets it. See [Audio](../subsystems/audio.md#the-shell).
 
 ### contacts
 
@@ -260,8 +280,8 @@ Usage: radiobench list
   n: a station's number in list; url: an http:// stream, a local one too
 ```
 
-The Radio app's network and MP3 decoder, measured before its screens and
-before Audio has an output. `list` gives the Radio Browser directory's
+The [Radio app](../apps/radio.md)'s network and MP3 decoder, measured
+without its screens and without Audio's output. `list` gives the Radio Browser directory's
 most voted stations, `search` those whose name has the words. `play`
 fetches a station of `list` (its number) or a stream's `http://` URL and
 decodes it for 20 s or the seconds given, its samples thrown away; once a

@@ -9,8 +9,8 @@ behind, and stops it ([App hosting](../system-ui/apps.md)). The built-in
 apps are in [`src/apps/`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps):
 [Messages](messages.md), [Phone](phone.md) (with [Contacts](contacts.md)),
 [Calendar](calendar.md), [Reminders](reminders.md), [Notes](notes.md),
-[Clock](clock.md), [Files](files.md), [Calculator](calculator.md) and
-[Twofold](twofold.md), each with a page here. Twofold
+[Clock](clock.md), [Files](files.md), [Calculator](calculator.md),
+[Twofold](twofold.md) and [Radio](radio.md), each with a page here. Twofold
 ([`src/apps/twofold/`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps/twofold))
 is the smallest; `uidemo`
 ([`src/commands/uidemo.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/commands/uidemo.c))

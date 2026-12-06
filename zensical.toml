@@ -46,6 +46,7 @@ nav = [
     { "Location" = "subsystems/location.md" },
     { "Motion" = "subsystems/motion.md" },
     { "Haptics" = "subsystems/haptics.md" },
+    { "Audio" = "subsystems/audio.md" },
     { "Storage (cards)" = "subsystems/storage-cards.md" },
     { "Firmware updates" = "subsystems/updates.md" },
   ] },
@@ -70,6 +71,7 @@ nav = [
     { "Files" = "apps/files.md" },
     { "Calculator" = "apps/calculator.md" },
     { "Twofold" = "apps/twofold.md" },
+    { "Radio" = "apps/radio.md" },
   ] },
   { "Interfaces" = [
   # interfaces: begin (tools/proto_pages.py)

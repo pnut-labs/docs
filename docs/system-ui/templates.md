@@ -215,8 +215,9 @@ its right.
 - An Update of the item draws it as given: an app that corrects the level
   sends it as it stands after every step it has read, or it undoes the
   steps since. The same level again draws nothing.
-- No app uses a level yet. `uidemo detail` has one, a volume of 6 out of
-  10, and prints each step.
+- The [Radio app](../apps/radio.md)'s Playing screen has one, its
+  Volume. `uidemo detail` has one too, a volume of 6 out of 10, and
+  prints each step.
 
 !!! info "Why a held key is one step"
     Held keys repeat 20 times a second: each repeat would be sent faster
