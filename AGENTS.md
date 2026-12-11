@@ -5,6 +5,22 @@ The rules for contributing are pnut-os's
 [CONTRIBUTING.md](https://github.com/pnut-labs/pnut-os/blob/master/CONTRIBUTING.md);
 they hold here too, and for what an agent writes.
 
+## Start here
+
+1. This file, then [`docs/writing.md`](docs/writing.md): the
+   conventions, and what never goes on the site.
+2. pnut-os's [AGENTS.md](https://github.com/pnut-labs/pnut-os/blob/master/AGENTS.md)
+   and CONTRIBUTING.md: the rules for both repositories.
+3. The page you change, then what it describes on pnut-os's `master`:
+   the code, its tests, and its RFC in
+   [pnut-labs/design](https://github.com/pnut-labs/design).
+4. Build the site once before you change anything ([Building](#building)).
+
+Ask the person you work for before you move, split or merge pages,
+change the menu's sections, or describe what is not on pnut-os's
+`master` yet. Pages describe `master`, and a pnut-os pull request merges
+before its pull request here (`docs/writing.md`, Conventions).
+
 ## What this repository is
 
 The source of <https://pnut-labs.github.io/docs/>, the developer
