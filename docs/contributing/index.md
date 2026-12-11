@@ -41,6 +41,7 @@ the work.
 | **Fix a bug** | an [issue](https://github.com/pnut-labs/pnut-os/issues); a fix comes with a test that fails without it ([Testing](../testing/index.md)) |
 | **Improve these docs** | [Writing these docs](../writing.md); the source is [pnut-labs/docs](https://github.com/pnut-labs/docs). An Interfaces page is changed by its `.proto` comment in pnut-os |
 | **Translate** | [Languages](../system-ui/languages.md): a string in every catalogue, or a new language |
+| **Add a font** | [Fonts](../system-ui/fonts.md): preparing a font and adding it as a font pack. A new font starts as an issue, and its licence is checked first ([AGENTS.md](https://github.com/pnut-labs/pnut-os/blob/master/AGENTS.md#fonts)) |
 | **Write an app** | [Your first app](../apps/tutorial/index.md), then [Writing an app](../apps/index.md). An app for the tree starts as an issue |
 | **Work on a service** | its page under Subsystems and its RFC; a new service or interface starts as an RFC |
 | **Shape the design** | the RFCs in [pnut-labs/design](https://github.com/pnut-labs/design): read them, comment on a pull request there, or propose one from its template |

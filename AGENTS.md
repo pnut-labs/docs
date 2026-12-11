@@ -121,6 +121,19 @@ the files back with `tools/tutorial_files.py put ../pnut-os`, name the
 new commit on the index (What you need) and on `whole.md`, and put the
 checkout back as it was.
 
+## The Fonts page
+
+`docs/system-ui/fonts.md` is the tutorial for preparing a font and
+adding it to pnut-os as a font pack; pnut-os's AGENTS.md (Fonts) holds
+the rules and points to it. The page follows pnut-os's
+`src/ui/theme/fonts/README.md`, `tools/mkfont.py`, `UI_FONTS` in its
+top-level `Makefile`, `src/ui/theme.c` and `theme.h`, Settings › Font
+(`src/ui/scr_font.c`), how names and an app's text are shown
+(`src/ui/describe.c`), and the tests `test_ui_theme`, `test_ui_lang` and
+`test_ui_describe`. A pnut-os pull request that changes them comes with
+a pull request here that changes the page, and `docs/system-ui/theme.md`
+where it says the same.
+
 ## Before a pull request
 
 - `zensical build --clean --strict` passes with no warnings: it checks
