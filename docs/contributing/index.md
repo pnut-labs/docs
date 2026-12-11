@@ -63,8 +63,10 @@ computer: the system UI's tests draw every screen as a picture
 In short; [CONTRIBUTING.md](https://github.com/pnut-labs/pnut-os/blob/master/CONTRIBUTING.md)
 has the rules:
 
-- A small fix is a pull request. Anything larger starts as an issue, and
-  a change to what a part is meant to do starts as an RFC.
+- A small fix is a pull request. Anything larger starts as an issue,
+  which is enough for a change within an accepted RFC. A new service, a
+  new or changed interface, a new setting the owner sees, or a change to
+  what a part is meant to do, needs an RFC or an amendment first.
 - Made-up data only, everywhere: code, tests, logs, pictures, commit
   messages, issues and pull requests.
 - The change comes with its tests, passes `make style` and `make test`,
@@ -74,7 +76,9 @@ has the rules:
 - CI must pass. A pull request is squash-merged: its title and
   description become the commit.
 
-pnut-os is under Apache-2.0; what you contribute is too. Report a
+pnut-os is under Apache-2.0; what you contribute is too, and a file
+from elsewhere comes under a licence compatible with it, as
+CONTRIBUTING.md lists. Report a
 security problem privately, as
 [SECURITY.md](https://github.com/pnut-labs/pnut-os/blob/master/SECURITY.md)
 says, never in an issue.
@@ -83,7 +87,10 @@ says, never in an issue.
 
 AI-assisted work is welcome, on the terms CONTRIBUTING.md gives: the
 person who opens the pull request has read every line and answers for
-it, and says which tool helped.
+it, and each commit made with a tool ends with an
+`Assisted-by: <tool>:<model>` trailer. Translations an agent wrote are
+welcome too: the pull request says they are machine-written, so that a
+native speaker can check them.
 
 - Point the agent at `AGENTS.md`: pnut-os's
   ([AGENTS.md](https://github.com/pnut-labs/pnut-os/blob/master/AGENTS.md))
