@@ -21,10 +21,10 @@ the last page ([The files, whole](whole.md)).
 
 - A clone of pnut-os and the tools of [Building](../../getting-started/building.md):
   `make test` must pass before you start.
-- The same pnut-os, for the page to hold to the letter: it was built and
+- The same pnut-os, for the pages to hold to the letter: they were
   tested on master at
-  [`4d77ac35ce`](https://github.com/pnut-labs/pnut-os/commit/4d77ac35ce756725b2476473b87f34f6b4d78a1c).
-  A later master may have moved a name it uses; [Writing an app](../index.md)
+  [`eab20c2fc6`](https://github.com/pnut-labs/pnut-os/commit/eab20c2fc63ee4fbaf266356aac1dbeb54b55319).
+  A later master may have moved a name they use; [Writing an app](../index.md)
   follows master.
 - No phone. The tutorial checks everything on the computer.
 

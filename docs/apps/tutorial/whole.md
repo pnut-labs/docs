@@ -1,12 +1,15 @@
 # The files, whole
 
-Tally's new files, as they were built and tested on pnut-os at
-[`4d77ac35ce`](https://github.com/pnut-labs/pnut-os/commit/4d77ac35ce756725b2476473b87f34f6b4d78a1c):
-`make test` passed with them, and `make tdeck-max` built them into the
-phone's image; they have not been run on a phone. The changes to files the
-system has are in Part 4 ([Into the system](system.md#into-the-system),
-[Its strings](system.md#its-strings)) and Part 5
-([The screens test](tests.md#the-screens-test)).
+Tally's new files, as they were tested on pnut-os at
+[`eab20c2fc6`](https://github.com/pnut-labs/pnut-os/commit/eab20c2fc63ee4fbaf266356aac1dbeb54b55319).
+With the changes Part 4 makes to the system's own files
+([Into the system](system.md#into-the-system),
+[Its strings](system.md#its-strings)) and Part 5's
+([The screens test](tests.md#the-screens-test)), `make screens` drew
+the pictures these pages show, and `make test` passed. `make tdeck-max`
+built them into the phone's image on
+[`4d77ac35ce`](https://github.com/pnut-labs/pnut-os/commit/4d77ac35ce756725b2476473b87f34f6b4d78a1c),
+the master they were written on. They have not been run on a phone.
 The page shows the `Kconfig`'s tabs as spaces: Kconfig takes either,
 and NuttX's own files indent with tabs.
 
