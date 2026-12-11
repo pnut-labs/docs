@@ -22,8 +22,8 @@ build/unit/test_fold
 ```
 
 It needs what `make test` makes first. `make gen minimp3` is enough for
-a test of the programs' code (every test compiles the Radio library,
-which reads minimp3); the system UI's tests (`test_ui_*`) need LVGL and
+a test of the programs' code (every test compiles libpnut's MP3
+decoder, which reads minimp3); the system UI's tests (`test_ui_*`) need LVGL and
 the fonts and icons too, and `test_ui_langs` and `test_daynames` the
 packs: after one `make test`, all of it is there.
 

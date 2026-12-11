@@ -105,7 +105,7 @@ the screens' tests keep pictures of each:
 
 | Table | `test_menu_order` checks | A new tile there changes | Its pictures |
 |---|---|---|---|
-| `g_menu` | the count (19), each page's names in order (`page1`, `page2`), Tools and Games by their places (17, 18) | the count; its page's list, its size and its loop; the folders' places if it goes before them | `menu-1.png`, `menu-2.png`, `pl-menu-1.png`, `fr-menu-1.png` |
+| `g_menu` | the count (20), each page's names in order (`page1`, `page2`), Tools and Games by their places (18, 19) | the count; its page's list, its size and its loop; the folders' places if it goes before them | `menu-1.png`, `menu-2.png`, `pl-menu-1.png`, `fr-menu-1.png` |
 | `g_tools` | the count (4) and every name in order (`tools`) | its name in `tools` at its place; 4 made 5 in the list's size, the count and the loop | `folder-tools.png`, `pl-folder-tools.png`, `fr-folder-tools.png` |
 | `g_games` | the first two names, by index; no count | after Twofold, nothing fails: add a check of its name, by its index; before, the names after it move | `folder-games.png` |
 | `g_shortcuts` | the count (6) and every name in order (`shortcuts`) | its name in `shortcuts`; 6 made 7 in the list's size, the count and the loop | `home.png`, `pl-home.png`, `fr-home.png` |

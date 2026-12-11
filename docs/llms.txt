@@ -1,6 +1,6 @@
 # pnut-os
 
-> pnut-os is a phone operating system on Apache NuttX for the LilyGo T-Deck Max (an ESP32-S3, a 240 × 320 e-paper panel at one bit, a keyboard, an LTE modem, Wi-Fi, LoRa, GNSS and motion sensors). Its programs are NuttX tasks, each running services on one event loop, talking over local sockets with interfaces written in .proto files. Apps are native programs that describe their screens in the system UI's templates and never draw. This site is the developer documentation: how it is built and tested, its interfaces, why things are as they are, and the traps found on the way. Pages describe the master branch of https://github.com/pnut-labs/pnut-os; the design decisions are the RFCs in https://github.com/pnut-labs/design.
+> pnut-os is a phone operating system on Apache NuttX for the LilyGo T-Deck Max (an ESP32-S3, a 240 × 320 e-paper panel at one bit, a keyboard, an LTE modem, Wi-Fi, LoRa, GNSS, motion sensors and a speaker). Its programs are NuttX tasks, each running services on one event loop, talking over local sockets with interfaces written in .proto files. Apps are native programs that describe their screens in the system UI's templates and never draw. This site is the developer documentation: how it is built and tested, its interfaces, why things are as they are, and the traps found on the way. Pages describe the master branch of https://github.com/pnut-labs/pnut-os; the design decisions are the RFCs in https://github.com/pnut-labs/design.
 
 ## Start
 
@@ -25,6 +25,7 @@
 - [Files](https://pnut-labs.github.io/docs/apps/files/): the SD card's folders and files, rename, delete, text read
 - [Calculator](https://pnut-labs.github.io/docs/apps/calculator/): one Readout screen, sums calculated as typed
 - [Twofold](https://pnut-labs.github.io/docs/apps/twofold/): a number puzzle on the Grid template, the smallest built-in app
+- [Radio](https://pnut-labs.github.io/docs/apps/radio/): internet radio from a station directory, a remote for Audio, which plays the stream
 
 ## Interfaces
 
@@ -47,6 +48,7 @@
 - [Location](https://pnut-labs.github.io/docs/subsystems/location/): the GNSS receiver over UBX
 - [Motion](https://pnut-labs.github.io/docs/subsystems/motion/): the sensor hub's virtual sensors: still or moving, steps, gestures
 - [Haptics](https://pnut-labs.github.io/docs/subsystems/haptics/): the vibration motor, its effects and patterns
+- [Audio](https://pnut-labs.github.io/docs/subsystems/audio/): the speaker: built-in sounds, a stream of MP3 from the network, the volumes
 - [Storage (cards)](https://pnut-labs.github.io/docs/subsystems/storage-cards/): the SD card in each slot, mounted at /media/sd<n>, FAT only, never formatted
 - [Firmware updates](https://pnut-labs.github.io/docs/subsystems/updates/): the two slots, a trial, the confirmation
 
