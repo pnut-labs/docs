@@ -9,8 +9,9 @@ The page is docs/apps/tutorial/whole.md, the tutorial's "The files,
 whole", unless another is named.  "get" writes each file the page gives
 whole to <out dir>/<its path>: copied into a pnut-os checkout, with the
 changes the tutorial's Part 4 and Part 5 make to the system's own files,
-they are the tutorial's app, for make test and make tdeck-max.  "put" writes those files into the page from
-a tree where they passed, replacing everything after the marker comment.
+they are the tutorial's app, for make test and make tdeck-max.  "put"
+writes those files into the page from a tree where they passed,
+replacing everything after the marker comment.
 """
 
 import os

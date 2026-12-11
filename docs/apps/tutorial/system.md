@@ -79,6 +79,9 @@ The app translates in its own domain, its id
    without them, and a plural needs them.
 3. Translate every string, in both. `make test` fails on one left out
    ([Adding a string](../../system-ui/languages.md#adding-a-string)).
+   An agent may write the translations; the pull request then says they
+   are machine-written, so that a native speaker can check them
+   (pnut-os's [CONTRIBUTING.md](https://github.com/pnut-labs/pnut-os/blob/master/CONTRIBUTING.md)).
 
 The tile's name, `N_("Tally")` in `src/ui/apps.c`, is the system UI's
 string, not the app's: `make po` adds it to `po/pnut-ui/pl.po` and

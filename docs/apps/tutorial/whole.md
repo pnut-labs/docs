@@ -11,7 +11,8 @@ built them into the phone's image on
 [`4d77ac35ce`](https://github.com/pnut-labs/pnut-os/commit/4d77ac35ce756725b2476473b87f34f6b4d78a1c),
 the master they were written on. They have not been run on a phone.
 The page shows the `Kconfig`'s tabs as spaces: Kconfig takes either,
-and NuttX's own files indent with tabs.
+and NuttX's own files indent with tabs. Put your own name in each file's
+copyright line, `Your Name` here; the SPDX line stays.
 
 <!-- whole files: written by tools/tutorial_files.py from the files that passed -->
 

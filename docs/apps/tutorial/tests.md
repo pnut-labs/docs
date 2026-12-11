@@ -111,7 +111,7 @@ The six tests:
     steps after the Leave never run.
 
 **Building and running one test.** `make test` builds and runs them
-all, which can take more than ten minutes. Once it has run (it makes the
+all, in about 20 minutes. Once it has run (it makes the
 generated code, LVGL and the fonts that the tests use), one test builds
 alone, named by its absolute path:
 

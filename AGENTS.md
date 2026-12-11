@@ -16,10 +16,11 @@ they hold here too, and for what an agent writes.
    [pnut-labs/design](https://github.com/pnut-labs/design).
 4. Build the site once before you change anything ([Building](#building)).
 
-Ask the person you work for before you move, split or merge pages,
-change the menu's sections, or describe what is not on pnut-os's
-`master` yet. Pages describe `master`, and a pnut-os pull request merges
-before its pull request here (`docs/writing.md`, Conventions).
+Ask the person you work for before you settle a choice the pages and
+RFCs leave open, and before you flash a phone or run anything on one
+(the tutorial's check needs none). Pages describe pnut-os's `master`,
+and a pnut-os pull request merges before its pull request here
+(`docs/writing.md`, Conventions).
 
 ## What this repository is
 
@@ -133,3 +134,6 @@ checkout back as it was.
 - Every page of the menu is in `docs/llms.txt`, and every link there is
   a page of the menu.
 - Nothing from the list above is in the diff.
+- A contributor's commit made with an AI tool ends with
+  `Assisted-by: <tool>:<model>` (pnut-os's CONTRIBUTING.md); the
+  maintainers' own commits name the tool with `Co-Authored-By:`.
