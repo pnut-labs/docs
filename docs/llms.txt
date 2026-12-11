@@ -14,7 +14,13 @@
 ## Writing apps
 
 - [Writing an app](https://pnut-labs.github.io/docs/apps/): what an app is made of, its manifest, the session with the system UI, the 200 ms answer, testing it
-- [Your first app](https://pnut-labs.github.io/docs/apps/tutorial/): a tutorial that builds a small app, Tally, from nothing to its tests and the images of its screens
+- [Your first app](https://pnut-labs.github.io/docs/apps/tutorial/): a tutorial in five parts that builds a small app, Tally, from nothing to its tests and the images of its screens
+- [Your first app, 1: the folder, the manifest, the program](https://pnut-labs.github.io/docs/apps/tutorial/program/): the app's folder and build, its manifest, main.c, its state
+- [Your first app, 2: opening, the list, Enter](https://pnut-labs.github.io/docs/apps/tutorial/screen/): connecting to the system UI, a List, Enter adding one
+- [Your first app, 3: the counts kept, Reset, its place](https://pnut-labs.github.io/docs/apps/tutorial/keeping/): the data file, a Confirm, the resume token, leaving
+- [Your first app, 4: into the system, its strings](https://pnut-labs.github.io/docs/apps/tutorial/system/): the service, the programs' table, the tile, the option, the translations
+- [Your first app, 5: the tests](https://pnut-labs.github.io/docs/apps/tutorial/tests/): the logic test, the screens test and its pictures, make test, the phone
+- [Your first app, the files whole](https://pnut-labs.github.io/docs/apps/tutorial/whole/): every new file of the tutorial's app as it was built and tested
 - [Messages](https://pnut-labs.github.io/docs/apps/messages/): the inbox and the threads, the composer, notifications
 - [Phone](https://pnut-labs.github.io/docs/apps/phone/): Dial and Recent, calls
 - [Contacts](https://pnut-labs.github.io/docs/apps/contacts/): the contacts' list, a contact, Edit, in the Phone app

@@ -34,7 +34,7 @@ documentation of pnut-os, a phone OS on NuttX. It is built with
 | `zensical.toml` | the site's settings and its menu (`nav`) |
 | `docs/llms.txt` | the site's index for language models (llmstxt.org), copied to the site as it is |
 | `tools/proto_pages.py` | writes the Interfaces pages from pnut-os's `.proto` files |
-| `tools/tutorial_files.py` | takes the tutorial's whole files out of its page, or writes them in from a pnut-os tree |
+| `tools/tutorial_files.py` | takes the tutorial's whole files out of its last page, or writes them in from a pnut-os tree |
 | `requirements.txt` | the pinned tools: Zensical, protoc's Python, nanopb |
 | `.github/workflows/docs.yml` | the build of every pull request, and the publishing |
 
@@ -102,20 +102,23 @@ or the tests, or have those values replaced.
 
 ## The tutorial
 
-`docs/apps/tutorial.md` builds an app, Tally, and gives its files whole
-at the end, after a marker comment; it names the pnut-os commit they were
-built and tested on. Nothing checks the page when pnut-os changes. To
-check it again:
+`docs/apps/tutorial/` builds an app, Tally, in an index and five parts;
+its last page, `whole.md`, gives the app's files whole after a marker
+comment, and names the pnut-os commit they were built and tested on.
+Tally lives here only, never in the pnut-os tree. Nothing checks the
+pages when pnut-os changes. To check them again:
 
 ```sh
 .venv/bin/python tools/tutorial_files.py get ../pnut-os
 ```
 
-writes the whole files into the checkout; then make the page's changes to
-the system's own files (Into the system, Its strings, The screens test),
-and run `make test` and `make tdeck-max` there. Fix the page where they
-fail, write the files back with `tools/tutorial_files.py put ../pnut-os`,
-and name the new commit on the page.
+writes the whole files into the checkout; then make Part 4's and Part
+5's changes to the system's own files (Into the system, Its strings, The
+screens test), and run `make screens` and `make test` there, and `make
+tdeck-max` where its toolchain is. Fix the pages where they fail, write
+the files back with `tools/tutorial_files.py put ../pnut-os`, name the
+new commit on the index (What you need) and on `whole.md`, and put the
+checkout back as it was.
 
 ## Before a pull request
 

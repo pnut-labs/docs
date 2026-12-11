@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The tutorial's whole files, between its page and a pnut-os tree.
+"""The tutorial's whole files, between their page and a pnut-os tree.
 
     python tools/tutorial_files.py get <out dir> [page]
     python tools/tutorial_files.py put <pnut-os tree> [page]
 
-The page is docs/apps/tutorial.md unless another is named.  "get" writes
-each file the page gives whole (its "The files, whole" section) to
-<out dir>/<its path>: copied into a pnut-os checkout, with the changes the
-page shows to the system's own files, they are the tutorial's app, for
-make test and make tdeck-max.  "put" writes those files into the page from
+The page is docs/apps/tutorial/whole.md, the tutorial's "The files,
+whole", unless another is named.  "get" writes each file the page gives
+whole to <out dir>/<its path>: copied into a pnut-os checkout, with the
+changes the tutorial's Part 4 and Part 5 make to the system's own files,
+they are the tutorial's app, for make test and make tdeck-max.  "put" writes those files into the page from
 a tree where they passed, replacing everything after the marker comment.
 """
 
@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-PAGE = "docs/apps/tutorial.md"
+PAGE = "docs/apps/tutorial/whole.md"
 
 FILES = [
     ("src/apps/tally/Kconfig", "kconfig"),
