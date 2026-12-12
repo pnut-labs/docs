@@ -280,7 +280,7 @@ file:
 | Kind | Here | Drawn | At | Line without `--cell` |
 |---|---|---|---|---|
 | A pixel-grid TrueType font | the Pnut fonts | exactly, without hinting (`FT_LOAD_NO_HINTING`) | its own size, or twice it | its ascender and descender, and every glyph |
-| An outline font | DINish Condensed | with FreeType's auto-hinter (`FT_LOAD_FORCE_AUTOHINT`) | any size | its ascender and descender, and every glyph |
+| An outline font | DINish Condensed | with FreeType's auto-hinter (`FT_LOAD_FORCE_AUTOHINT`), or without hinting with `--unhinted` | any size | its ascender and descender, and every glyph |
 | Bitmaps drawn by hand: a BDF, or a TrueType font's strikes | ttyp0 | its own bitmaps | a size it is drawn at, only | its ink, every glyph |
 
 - **A pixel-grid font** has every point of its outlines on a pixel's
@@ -293,6 +293,14 @@ file:
   apart. Without a cell, DINish's lines come out at 18 px at 13 px, and
   21 px at 16; the build gives it Pnut's lines, 16 and 20
   ([Cells](#cells-and-the-report)).
+- **A bold at a small size** can lose its counters to the auto-hinter:
+  at 13 px it fills DINish Condensed Bold's n, u and m solid, so "Menu"
+  reads as two letters and two blots. `--unhinted` (`unhinted` in
+  `UI_FONTS`) draws the font's outlines as they are, each advance
+  rounded up to a whole pixel so that the letters keep apart; the build
+  draws DINish's bold at 13 px so.
+  `test_theme_counters` checks that n, u, m and o keep an open counter
+  in every pack's text and large.
 - **A hand-drawn font** is used only at a size it is drawn at: at
   another, FreeType would scale a TrueType font's outlines instead of
   using its bitmaps. Without a cell, ttyp0's lines are its ink: 13 px
@@ -351,6 +359,7 @@ Then, for a font of your own:
 
 ```text
 mkfont.py FONT SIZE NAME text|numerals OUT.c [--cell UP/DOWN] [--fallback FONT]
+          [--unhinted]
 ```
 
 | Argument | |
@@ -362,6 +371,7 @@ mkfont.py FONT SIZE NAME text|numerals OUT.c [--cell UP/DOWN] [--fallback FONT]
 | `OUT.c` | the C file to write |
 | `--cell UP/DOWN` | the line: `UP` pixels above the baseline, `DOWN` below |
 | `--fallback FONT` | the LVGL font that draws what this one lacks, at run time |
+| `--unhinted` | an outline font drawn without the auto-hinter ([Three kinds of font file](#three-kinds-of-font-file)) |
 
 By hand:
 
@@ -458,7 +468,8 @@ UI_FONTS  += dinish_text:DINishCondensed-Regular:13:text:cell=13/3:fallback=g_ui
 - `name` makes the C name `g_ui_<name>`, in `build/ui/<name>.c`.
 - `file` is in `src/ui/theme/fonts`, `.ttf` added unless it has a dot
   (`ttyp0-13.bdf`).
-- Each option becomes `--option`: `cell=13/3`, `fallback=g_ui_pnut_text`.
+- Each option becomes `--option`: `cell=13/3`, `fallback=g_ui_pnut_text`,
+  `unhinted`.
 - Each font takes flash: about 2 to 4 KB of bitmaps for a text font, and
   a table of 8 bytes a glyph that describes them. The text fonts built
   take 6 to 7.5 KB each in the device build.
