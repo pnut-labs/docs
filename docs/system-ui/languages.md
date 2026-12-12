@@ -40,9 +40,11 @@ Design: [RFC 0017](https://github.com/pnut-labs/design/blob/master/rfcs/0017-i18
   language installed*.
 - Up to 8 packs are listed. The one in use is always listed, in place of
   the last if there are more.
-- A tile's name (Home, Menu, a folder) takes the largest font it fits in:
-  bold 12 when focused, else 12, else 11. One too long for all three is
-  cut with an ellipsis. Translations are often longer than the English.
+- A tile's name (Menu, a folder) takes the largest font it fits in:
+  focused, the text's bold, else the text, else Small; not focused, the
+  text, else Small ([Fonts](fonts.md#shrink-to-fit)). One too long for
+  all of them is cut with an ellipsis. Translations are often longer than
+  the English.
 
 !!! info "Why a restart"
     Every program reads its language once, as its loop is made. A
@@ -186,11 +188,17 @@ singular.
     the month first needs numbered arguments turned on first.
 
 !!! warning "Trap: a letter the fonts lack is left out"
-    The text fonts hold ASCII, Latin-1, Latin Extended-A, and – — ‘ ’ ‚
-    “ ” „ • … € ← → and the narrow no-break space (U+202F, French's). A
-    letter outside them is dropped without a sign (LVGL's placeholder is
-    off). A language written with other letters needs them in the fonts
-    first (`tools/mkfont.py`).
+    The text fonts are made from 414 characters: ASCII, Latin-1, Latin
+    Extended-A, the Cyrillic of Russian, Ukrainian and Belarusian, and
+    – — ‘ ’ ‚ “ ” „ • … € ← → − and the narrow no-break space (U+202F,
+    French's). Pnut Pixel, Large and Small lack 68 of them, Œ and œ among
+    them ([Fonts](fonts.md#coverage-the-translations-and-cyrillic)). In
+    the system UI's own strings, a letter no font has is dropped without
+    a sign (LVGL's placeholder is off). An app's text shows it as its
+    bytes instead, and the low quotes and the narrow no-break space too
+    ([Fonts](fonts.md#how-a-name-is-shown)). A language written with
+    other letters needs them in the fonts first (`tools/mkfont.py`), and
+    for the apps' texts in `describe_name()`'s list too.
 
 ## Adding a string
 

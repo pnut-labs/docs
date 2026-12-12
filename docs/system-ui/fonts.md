@@ -17,12 +17,16 @@ to a pack of your own, and what to check on the way. Design:
 | A font turned into a 1-bit LVGL font | [`tools/mkfont.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/mkfont.py) |
 | The fonts built: files, sizes, cells, fallbacks | `UI_FONTS` in the top-level [`Makefile`](https://github.com/pnut-labs/pnut-os/blob/master/Makefile) |
 | The licences on the device, `/usr/share/licenses/fonts` | [`tools/stage-usr.sh`](https://github.com/pnut-labs/pnut-os/blob/master/tools/stage-usr.sh) |
-| A name shown as the pack's text draws it | `describe_name()` in [`src/ui/describe.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/describe.c) |
+| A name or an app's text, shown as every font draws it | `describe_name()` in [`src/ui/describe.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/describe.c) |
 | Tests | `test_ui_theme`, `test_ui_lang`, `test_ui_describe` |
 
-Below, `$UI_PYTHON` is the Python with the pinned packages of
-`tools/requirements.txt` ([Building](../getting-started/building.md#what-you-need)),
-and commands run from pnut-os's root.
+Commands below run from pnut-os's root. `UI_PYTHON` names the Python
+with the pinned packages of `tools/requirements.txt`, in the venv the
+[Building](../getting-started/building.md#what-you-need) page makes:
+
+```sh
+export UI_PYTHON="$HOME/.cache/pnut-ui/bin/python3"
+```
 
 ## The type system
 
@@ -34,12 +38,12 @@ Pnut Pixel:
 |---|---|---|---|---|
 | `g_ui_text` | Pnut Pixel Regular | 13 px | 16: 13, 3 | rows' titles and details, fields' values, the editor and the reader, messages and notes, the options' rows |
 | `g_ui_text_bold` | Pnut Pixel Bold | 13 px | 16: 13, 3 | the header's title, banners, softkeys, sheets' and confirms' titles, rows' values and ON/OFF; a row's title while focused or unread |
-| `g_ui_large`, `g_ui_large_bold` | Pnut Large | 16 px | 20: 15, 5 | the bold: the Readout's result, when big is too wide; the regular is built and used nowhere yet |
+| `g_ui_large`, `g_ui_large_bold` | Pnut Large | 16 px | 20: 15, 5 | the bold: the Readout's result, when big is too wide; a grid's bold cell of 3 characters; the regular is built and used nowhere yet |
 | `g_ui_small` | Pnut Small | 10 px | 13: 11, 2 | the status bar, the header's page tag, footers, stamps, rows' meta, options' key letters, initials, a conversation's senders, the month's initials and day numbers; headings in capitals, 1 px apart (`theme_caps()`) |
-| `g_ui_num_s` | Pnut Numerals S | 19 px | 19: 16, 3 | the PIN's dots, the dialled number |
+| `g_ui_num_s` | Pnut Numerals S | 19 px | 19: 16, 3 | the PIN's dots, the dialled number, a grid's bold cell of 1 or 2 of their characters |
 | `g_ui_num_m` | Pnut Numerals M | 32 px | 32: 28, 4 | Home's clock, the time picker |
 | `g_ui_num_l` | Pnut Numerals L | 55 px | 55: 48, 7 | an alarm ringing |
-| `g_ui_big` | Pnut Pixel Bold, each pixel doubled | 26 px | 32: 26, 6 | the Number field, the time picker's colon, the Readout's result, a code or a number too long for Numerals S, a grid's bold cells, the boot picture's word |
+| `g_ui_big` | Pnut Pixel Bold, each pixel doubled | 26 px | 32: 26, 6 | the Number field, the time picker's colon, the Readout's result, a code or a number too long for Numerals S, the boot picture's word |
 
 The Numerals hold digits and the few signs of a clock, a PIN and a number,
 no letters. The icons are fonts of their own (11 to 20 px,
@@ -55,7 +59,9 @@ no letters. The icons are fonts of their own (11 to 20 px,
     An LVGL label clips its glyphs to its line. A browser does not, so a
     board can show an accent that the phone would cut. Each Pnut face's
     line is its whole **cell**, every glyph inside it but seven of Small's
-    ([Traps](#traps)).
+    ([Traps](#traps)). The other packs' fonts are put on Pnut's lines,
+    16 px for the text and 20 for large, so a screen's rows are as high in
+    every pack ([Cells](#cells-and-the-report)).
 
 ### Shrink to fit
 
@@ -64,8 +70,8 @@ first:
 
 | Where | Tries | Too long for all |
 |---|---|---|
-| A tile's name (Home, Menu, a folder) | focused: text bold, text, Small; else text, Small | cut with an ellipsis |
-| A grid's bold cell | big, text bold, Small | cut at the cell's sides |
+| A tile's name (Menu, a folder) | focused: text bold, text, Small; else text, Small | cut with an ellipsis |
+| A grid's bold cell | Numerals S (2 characters at most, all theirs), large bold (3 at most), text bold, Small | cut at the cell's sides |
 | A grid's plain cell | text, Small | cut at the cell's sides |
 | The Readout's result | big, large bold, text bold | its end after an ellipsis |
 | The dialler's typed line | Numerals S while they draw all of it and it fits, else big | its end after an ellipsis |
@@ -73,7 +79,12 @@ first:
 A tile's fonts are chosen once, from its name as given. A name that fits
 the text but not its bold stays regular when focused (Polish
 "Przypomnienia"). A grid's cell takes the largest font whose line and text
-fit inside its outline.
+fit inside its outline. In a bold cell, the Numerals S and large bold
+also count characters, as the Game-2048 board draws its tiles: 2 to 64 in
+the Numerals S, 128 and 512 in large bold, 1024 in the text's bold
+(`tests/screens/app-grid-2048.png`). Fit alone would choose otherwise: in
+Twofold's 52 px cell, 46 px wide inside its outline, "128" in the
+Numerals S is 36 px.
 
 ## Font packs and Settings › Font
 
@@ -84,6 +95,8 @@ fit inside its outline.
 | ttyp0 | `ttyp0` | ttyp0, 13 px; bold 15 px | Pnut Large, 16 px | *13 px, bold 15* |
 
 - Small, the Numerals and big are Pnut's in every pack.
+- Every pack's text and bold are on Pnut Pixel's 16 px line, and its
+  large on Pnut Large's 20 px line ([Cells](#cells-and-the-report)).
 - What a pack's font lacks, the Pnut face of its role draws
   ([the fallback](#the-fallback-between-faces)).
 - A pack is a row of `g_theme_packs` in `theme.c`, a pointer for every
@@ -94,10 +107,12 @@ fit inside its outline.
 - **Settings** has a **Font** row, its line the name of the pack in use.
   The design puts it under Display, which is not built yet.
 - **The Font screen** lists the packs, Pnut Pixel first. Each row is
-  54 px high: the pack's name in its own text, bold for the pack in use,
-  whose mark at the left is filled; what it draws, in Small; a sample in
-  its own text, "Zażółć · Їжак · 14:07". Focused, a row is inverted and
-  keeps its fonts. Softkeys: *Select* in the middle, *Back*.
+  54 px high, or more if its lines need it, and holds three lines, 2 px
+  apart: the pack's name, in the UI's text as every row's title, bold for
+  the pack in use, whose mark at the left is filled; what the pack draws,
+  in Small; a sample in the pack's own text, "Zażółć · Їжак · 14:07".
+  Focused, a row is inverted and keeps its fonts. Softkeys: *Select* in
+  the middle, *Back*.
 - A pack's name is never translated; the line under it is.
 - Choosing the pack in use does nothing. Choosing another opens the
   options: *Restart with ttyp0* (the pack's name) or *Cancel*.
@@ -201,25 +216,31 @@ is built.
 
 What the languages need:
 
-- **Polish**: every letter is in every text font.
+- **Polish**: every letter is in every text font. The apps' catalogues
+  open a quote with „ (U+201E), which every Pnut face draws; in an app's
+  text it shows as its bytes ([Traps](#traps)).
 - **French**: everything but Œ and œ is in Pnut. The one word with œ
   is the Phone app's "Nœud LoRa", a Detail item's label. It is an app's
-  text, so under Pnut Pixel its œ shows as bytes; under DINish Condensed
-  or ttyp0 it passes, but the label is drawn in Small, Pnut's in every
-  pack, and loses it ([Traps](#traps)). French also puts a narrow
-  no-break space before a colon, and the catalogues do: every Pnut face
-  draws it, and DINish takes it from Pnut.
+  text, and Small lacks œ, so its œ shows as bytes in every pack
+  ([How a name is shown](#how-a-name-is-shown)). French also puts a
+  narrow no-break space (U+202F) before a colon or a question mark, and
+  inside « », and the catalogues do. In the system UI's own strings
+  every Pnut face draws it, and DINish takes it from Pnut. In an app's
+  text it shows as its bytes, in every pack ([Traps](#traps)).
 - **Cyrillic**: no language pack uses it yet; Settings › Font's sample
   does ("Їжак"). The Pnut faces, DINish and ttyp0 all have the set's
-  Cyrillic.
+  Cyrillic. In a name, a word mixing Latin and Cyrillic letters shows
+  its Cyrillic ones as bytes.
 - **Greek** is in no font's set. A Greek letter in a name shows as its
   bytes, `\xNN`.
 
 The **numerals** set is the Numerals' own 19 characters: the space,
 `+ , - . 0-9 :`, ° (U+00B0), − (U+2212) and ● (U+25CF).
 
-A character that no font of the chain draws is left out, without a box or
-a gap: LVGL's placeholder is off, on the device and in the tests. A
+In the system UI's own strings, a character that no font of the chain
+draws is left out, without a box or a gap: LVGL's placeholder is off, on
+the device and in the tests. (An app's text goes through
+`describe_name()`, which shows such a character as its bytes instead.) A
 translation is not checked against the fonts, so check a language's
 letters by hand. This lists the characters of the translations, in the
 catalogues given, that a font lacks:
@@ -269,11 +290,14 @@ file:
 - **An outline font** is fitted to whole pixels by the auto-hinter, its
   advances too. LVGL places each glyph on a whole pixel, so fractional
   advances would be rounded glyph by glyph, and the letters would drift
-  apart. DINish's lines come out at 18 px at 13 px, and 21 px at 16.
+  apart. Without a cell, DINish's lines come out at 18 px at 13 px, and
+  21 px at 16; the build gives it Pnut's lines, 16 and 20
+  ([Cells](#cells-and-the-report)).
 - **A hand-drawn font** is used only at a size it is drawn at: at
   another, FreeType would scale a TrueType font's outlines instead of
-  using its bitmaps. ttyp0's lines are its ink: 13 px for its 13 px
-  font, 15 px for its 15 px bold.
+  using its bitmaps. Without a cell, ttyp0's lines are its ink: 13 px
+  for its 13 px font, 15 px for its 15 px bold; the build puts both on
+  Pnut Pixel's 16 px line.
 
 !!! info "Why a strike is matched by its height"
     A BDF may state a 13 px font at 75 dpi as 13.5, which FreeType would
@@ -288,7 +312,7 @@ it (`grid_size()`):
 
 - **outlines only**: no bitmap strikes in the file;
 - **no curves**: every point of every outline on the curve, every segment
-  straight;
+  straight, in every glyph a character maps to;
 - **on the grid**: every point's coordinates and every advance a whole
   number of grid squares, the em divided evenly. The size is the coarsest
   such grid. The Pnut fonts use 100 units a pixel: Pnut Pixel's em is 1300
@@ -306,8 +330,9 @@ Then, for a font of your own:
    it makes, and writes "none stated" without one. The Pnut fonts give
    their licence in IDs 13 and 14 too.
 4. Name the file with a start that `LICENCES` knows, or add one there.
-5. Check that it is seen as a pixel font: ask for a size one more than
-   its own. A pixel font is refused, with the size found:
+5. Check that it is seen as a pixel font (after step 4: `mkfont.py`
+   checks the licence first): ask for a size one more than its own. A
+   pixel font is refused, with the size found:
 
     ```text
     mkfont.py: src/ui/theme/fonts/ExamplePixel-Regular.ttf is a pixel font of 13 px, drawn at 13 or 26 px only, not 14
@@ -371,7 +396,11 @@ The cells built:
 | Pnut Small | 11, 2 | 13 |
 | Numerals S, M, L | 16, 3; 28, 4; 48, 7 | 19, 32, 55 |
 | big | 26, 6 | 32 |
-| DINish Condensed, ttyp0 | none: the line holds every glyph | 18 and 21; 13 and 15 |
+| DINish Condensed and ttyp0: text and bold | 13, 3, as Pnut Pixel | 16 |
+| DINish Condensed: large and large bold | 16, 4 | 20, as Pnut Large |
+
+No glyph of DINish's or ttyp0's leaves these cells, so the build prints
+nothing for them.
 
 ### Twice the size
 
@@ -421,15 +450,18 @@ Each font is an entry of `UI_FONTS` in the top-level Makefile:
 ```make
 UI_FONTS  := pnut_text:PnutPixel-Regular:13:text:cell=13/3 \
              ...
-UI_FONTS  += dinish_text:DINishCondensed-Regular:13:text:fallback=g_ui_pnut_text \
+UI_FONTS  += dinish_text:DINishCondensed-Regular:13:text:cell=13/3:fallback=g_ui_pnut_text \
              ...
-             ttyp0_text:ttyp0-13.bdf:13:text:fallback=g_ui_pnut_text \
+             ttyp0_text:ttyp0-13.bdf:13:text:cell=13/3:fallback=g_ui_pnut_text \
 ```
 
 - `name` makes the C name `g_ui_<name>`, in `build/ui/<name>.c`.
 - `file` is in `src/ui/theme/fonts`, `.ttf` added unless it has a dot
   (`ttyp0-13.bdf`).
 - Each option becomes `--option`: `cell=13/3`, `fallback=g_ui_pnut_text`.
+- Each font takes flash: about 2 to 4 KB of bitmaps for a text font, and
+  a table of 8 bytes a glyph that describes them. The text fonts built
+  take 6 to 7.5 KB each in the device build.
 - The fonts are made in `build/ui` at build time, for `make test` and a
   target with the system UI, and never committed. They are made again
   when a font's file, the list, `mkfont.py`, `mkicons.py` or
@@ -454,23 +486,63 @@ font. `--fallback` sets it.
 - The marks' text (`g_ui_text_marks`, a detail with the lock in it) is the
   pack's text, then the 11 px icons, then the text's own fallback: one
   chain, made by `theme_init()`.
-- A name is checked against the chain. `describe_name()` shows a
-  character as it is only when the pack's text, or its fallback, draws
-  it, and as its bytes, `\xNN` each, when not. So a name can show
-  differently by pack: "cœur" as it is in DINish Condensed, as
-  `c\xc5\x93ur` in Pnut Pixel. Whatever the pack, these are always shown
-  as bytes: the backslash, controls, the no-break space, the soft hyphen,
-  the low quotes „ ‚ and the narrow no-break space, which in a name would
-  look like commas and a space.
-- The check asks the pack's text, also for an app's text drawn in Small
-  or big, which are Pnut's in every pack ([Traps](#traps)).
-- The Readout shows its lines the same way, against each line's own font.
 
 !!! info "Why a fallback, not glyphs copied in"
     Each LVGL font is made from one file, under one licence, and says so.
     Copying Pnut's arrows into ttyp0 would add glyphs to it, and its
     licence would then ask for a new name; a font made of two would carry
     two licences in one file.
+
+## How a name is shown
+
+A name from outside (a network's, an operator's) and every text an app
+gives (through `app_text()`) go through `describe_name()`. A character is
+shown as it is only when all three hold:
+
+1. **It is in the list** the code keeps, whatever the fonts have:
+   printable ASCII but the backslash; Latin-1 and Latin Extended-A but
+   the no-break space and the soft hyphen; the Cyrillic of Russian,
+   Ukrainian and Belarusian; and – — ‘ ’ “ ” • … € ← →. The minus sign,
+   the low quotes „ ‚ and the narrow no-break space are left out: in a
+   name they would look like a hyphen, commas and a space.
+2. **Every font a name may be drawn in has it**, itself or through its
+   fallback: the pack's text, bold, large and large bold, Small and big.
+   Small draws a conversation's sender and meta and a List row's value
+   and initials, among others.
+3. **It is not a Cyrillic letter in a word that has Latin ones.** A word
+   is all up to a space, so "Guest-5G" is one. "Home" with a Cyrillic о
+   shows as `H\xd0\xbeme`. Words in one script each show as they are,
+   side by side too.
+
+Any other character shows as its bytes, `\xNN` each: a byte that is not
+UTF-8, a control, an invisible or direction-changing character, another
+script (Greek, Kazakh's Ғ), an emoji.
+
+In the packs built, a name shows the same in every pack. Small and big
+are Pnut's in every pack, the Pnut faces of text and big have one set
+(`test_theme_pnut_one_set`), and every pack's font falls back to them.
+So what Small lacks is bytes in every pack: œ, which DINish Condensed
+and ttyp0 have, shows as `c\xc5\x93ur`; so does ¤, in the list but in no
+Pnut face. A new pack's characters outside the list never show in a
+name.
+
+The Readout's lines are shown another way, by `readout_text()` in
+`tpl_readout.c`: each line against its own font alone, with no list and
+no rule on words. The history is checked against Small, the keys against
+the text's bold, the typed line against its font, and the result against
+big, the first of its ladder. A character that font draws shows as it
+is, the low quotes and the narrow no-break space too. The backslash, a
+control, the no-break space, the soft hyphen and what the font lacks show
+as bytes. The Readout's rows, its small line, its hint and its tag go
+through `describe_name()`.
+
+The system UI's own strings go through neither: they are drawn as they
+are ([Coverage](#coverage-the-translations-and-cyrillic)).
+
+!!! info "Why a word in two scripts is escaped"
+    With the Cyrillic in the fonts, "Home" with a Cyrillic о, or
+    "Guest-5G" with a Cyrillic е, would look like the Latin name: one
+    network could pass for another. A word in one script cannot.
 
 ## Adding a pack, step by step
 
@@ -501,20 +573,27 @@ report:
 
 ```sh
 "$UI_PYTHON" tools/mkfont.py src/ui/theme/fonts/ExampleSans-Regular.ttf 13 \
-  g_ui_example_text text /tmp/example.c --fallback g_ui_pnut_text
+  g_ui_example_text text /tmp/example.c --cell 13/3 --fallback g_ui_pnut_text
 ```
 
-Fewer than 414 glyphs: Pnut draws the rest, but for the 68 it lacks too.
-The line: Pnut Pixel's is 16 px, the line the boards are drawn with; how
-another looks is seen on the phone ([Checking it](#checking-it)).
+- **The glyphs:** fewer than 414, and Pnut draws the rest, but for the 68
+  it lacks too.
+- **The line:** give every pack font a cell on Pnut's lines: 13/3, a
+  16 px line, for the text and its bold; 16/4 (or Pnut Large's 15/5), a
+  20 px line, for large. `test_theme_packs` fails on any other line
+  (step 9).
+- **The cell:** the report names each glyph that leaves it. Labels cut
+  such a glyph, and `test_ui_theme` fails on it.
+
+How the font looks is seen on the phone ([Checking it](#checking-it)).
 
 **5. `UI_FONTS`.** In the top-level Makefile, after the packs:
 
 ```make
-UI_FONTS  += example_text:ExampleSans-Regular:13:text:fallback=g_ui_pnut_text \
-             example_text_bold:ExampleSans-Bold:13:text:fallback=g_ui_pnut_text_bold \
-             example_large:ExampleSans-Regular:16:text:fallback=g_ui_pnut_large \
-             example_large_bold:ExampleSans-Bold:16:text:fallback=g_ui_pnut_large_bold
+UI_FONTS  += example_text:ExampleSans-Regular:13:text:cell=13/3:fallback=g_ui_pnut_text \
+             example_text_bold:ExampleSans-Bold:13:text:cell=13/3:fallback=g_ui_pnut_text_bold \
+             example_large:ExampleSans-Regular:16:text:cell=16/4:fallback=g_ui_pnut_large \
+             example_large_bold:ExampleSans-Bold:16:text:cell=16/4:fallback=g_ui_pnut_large_bold
 ```
 
 A pack that keeps Pnut Large, as ttyp0 does, leaves out the last two.
@@ -542,8 +621,9 @@ THEME_FONT(example_large_bold);
   }
 ```
 
-- **The id** is what the choice's file holds: lowercase, shorter than 16
-  bytes, no other pack's, and never changed once shipped.
+- **The id** is what the choice's file holds: shorter than 16 bytes and
+  no other pack's (`test_theme_packs` checks both), lowercase by custom
+  (nothing checks it), and never changed once shipped.
 - **The name** is shown as it is in Settings › Font, never translated, and
   not a Reserved Font Name of the font.
 - The rows' order is Settings › Font's; Pnut Pixel stays first, the
@@ -565,12 +645,26 @@ language check of `make test` fails on a string not translated
   `test_theme_packs`, the pack's id, name and pointers; in
   `test_theme_fallback`, each new font's fallback, and a glyph it lacks
   drawn from Pnut. The loops over `THEME_PACKS` check the rest of the pack
-  by themselves.
-- `tests/unit/test_ui_lang.c`: `font_list` checks `THEME_PACKS == 3` and
-  each row's line; add the new row.
+  by themselves, its lines of 16 and 20 px among them.
+- `tests/unit/test_ui_lang.c`: `font_rows()` checks `THEME_PACKS == 3`,
+  each row's fonts and the line under its name, and that the row is
+  54 px; add the new row. A row is 54 px, or as high as its lines with
+  2 px between them: the title (16), Small (13) and the sample. Without
+  its cell, a text line over 21 px makes the pack's row taller; once the
+  pack is in use, its name is in its bold too, and lines over 18 px do.
+  Either way `font_rows()` fails.
+- The pack drawn from the start: `test_font_started` (`test_ui_lang.c`)
+  starts the UI in each other pack and checks Settings › Font's rows in
+  it; `test_screens_packs` (`test_ui_screens.c`), `test_list_packs`
+  (`test_ui_app.c`) and `test_conv_packs` (`test_ui_conv.c`) draw Home,
+  Menu, Settings, a list and a conversation in it, the list's rows
+  checked at 40 px. Each names the other packs' ids itself: add the new
+  id to each.
 - `make screens` draws Settings › Font again
-  (`tests/screens/settings-font.png`, `settings-font-confirm.png`): look
-  at the pictures, then keep them.
+  (`tests/screens/settings-font.png`, `settings-font-confirm.png`) and the
+  new pack's pictures (`example-home.png`, `-menu-1`, `-settings`,
+  `-list`, `-conversation`, `-font`): look at the pictures, then keep
+  them.
 
 **10. The README.** pnut-os's own `README.md` counts the packs, in its
 `src/ui/` row.
@@ -588,6 +682,10 @@ language check of `make test` fails on a string not translated
 
 - every pack's font for every role; Small, the Numerals and big Pnut's in
   each; ids and text fonts each a pack's own;
+- every pack's text and bold on a 16 px line, its large and large bold
+  on a 20 px line;
+- the Pnut faces of text, and big, holding one set of characters, which
+  `describe_name()` relies on;
 - in every pack's text, text bold, large, large bold, Small and big: ą · •
   … ← → − × Ї ж and the narrow no-break space, through the fallback if
   need be;
@@ -603,22 +701,33 @@ language check of `make test` fails on a string not translated
 - every glyph of every pack's fonts decoded as LVGL draws it, inside its
   line.
 
-`test_ui_lang` drives Settings › Font: the three rows in their fonts, the
-offer, the restart asked, Power refusing or not there, *Cancel*, the last
-pack. `test_ui_describe` shows names under Pnut Pixel and DINish.
+`test_ui_lang` drives Settings › Font: the three rows, 54 px, their
+titles in the UI's text and their samples in each pack's, the offer, the
+restart asked, Power refusing or not there, *Cancel*, the last pack. It
+also starts the UI from a font file naming DINish Condensed, then ttyp0
+(`test_font_started`). `test_ui_describe` shows names under Pnut Pixel
+and DINish. `test_ui_grid` checks the Game-2048 board's tiles, each in
+its font (`app-grid-2048.png`).
 
-!!! warning "Trap: the pictures are all in Pnut Pixel"
-    Every screen's picture is drawn with the default pack. Only Settings
-    › Font draws the others, a row each. The rest of a new pack is seen on
-    the phone alone.
+!!! warning "Trap: most pictures are in Pnut Pixel"
+    Every screen's picture is drawn with the default pack, but for Home,
+    Menu, Settings, a list, a conversation and Settings › Font, drawn
+    again in DINish Condensed and in ttyp0 (`dinish-*.png`,
+    `ttyp0-*.png`). The rest of a pack is seen on the phone alone.
 
-**On the phone.** Choose the pack in Settings › Font and confirm; after
-the restart, look at Home and its clock, Menu and a folder (long names in
-Polish), Settings, a list with values, an options sheet, the calculator's
-Readout, a conversation, and a text with French narrow no-break spaces. In
-the shell, `ls /usr/share/licenses/fonts` lists the licences. Choosing
-Pnut Pixel again, or removing `/var/lib/ui/font`, brings the default back
-at the next start.
+**On the phone.** Choose the pack in Settings › Font and confirm. After
+the restart, look at:
+
+- Home and its clock, Menu and a folder (long names in Polish);
+- Settings, a list with values, an options sheet;
+- the calculator's Readout, a conversation;
+- the system UI in French, for the narrow no-break space: in Settings ›
+  Language, choose another language, and the offer reads *Redémarrer :*
+  and the language's name, the space before its colon; choose *Annuler*.
+
+In the shell, `ls /usr/share/licenses/fonts` lists the licences.
+Choosing Pnut Pixel again, or removing `/var/lib/ui/font`, brings the
+default back at the next start.
 
 ## Traps
 
@@ -635,10 +744,10 @@ at the next start.
     those seven and no other.
 
 !!! warning "Trap: one curve, and a pixel font is hinted"
-    A single point off its curve, in any glyph, and `mkfont.py` no longer
-    sees a pixel font: it draws it with the auto-hinter, at any size,
-    without a word. Ask for a wrong size to check ([Drawing your own
-    pixel font](#drawing-your-own-pixel-font)).
+    A single point off its curve, in any glyph a character maps to, and
+    `mkfont.py` no longer sees a pixel font: it draws it with the
+    auto-hinter, at any size, without a word. Ask for a wrong size to
+    check ([Drawing your own pixel font](#drawing-your-own-pixel-font)).
 
 !!! warning "Trap: a point on half a pixel doubles the grid"
     The size is the coarsest grid that holds every point. One point on
@@ -649,26 +758,24 @@ at the next start.
     left out: no box, no gap. The system UI's own strings, translated, are
     drawn as they are, not escaped as an app's texts are; check a
     language's letters against the fonts
-    ([Coverage](#coverage-the-translations-and-cyrillic)).
+    ([Coverage](#coverage-the-translations-and-cyrillic)). An app's
+    texts go the other way: `describe_name()` shows what is not in its
+    list as bytes, even a character every Pnut face draws.
 
-!!! warning "Trap: checked against the text, drawn in Small"
-    `describe_name()` asks the pack's text whether it draws a character,
-    but some of an app's texts are drawn in Small, Pnut's in every pack: a
-    Detail item's label, a List row's value and initials, a conversation's
-    sender and meta. Under DINish Condensed or ttyp0, a letter they have
-    and Pnut lacks passes the check, then is left out: the Phone app's
-    French "Nœud LoRa", a label in capitals, shows as "NUD LORA".
+!!! warning "Trap: an app's French and Polish show bytes"
+    The apps' French catalogues put a narrow no-break space (U+202F)
+    before a colon or a question mark, and the Polish ones open quotes
+    with „. Every Pnut face draws both, but an app's text goes through
+    `describe_name()`, whose list leaves them out: in every pack, the
+    Messages app's "Supprimer ce message ?" shows as
+    `Supprimer ce message\xe2\x80\xaf?`, and „ as `\xe2\x80\x9e`. The
+    system UI's own strings draw them.
 
 !!! warning "Trap: the Numerals have no letters"
     And no fallback. Home's clock shows "--:--" before the time is known,
     the PIN's dot is ● (U+25CF) rather than •, and the dialler draws a
     code with `*` or `#` in big. A text for a Numerals label must be made
     of their 19 characters.
-
-!!! warning "Trap: a name in two scripts passes"
-    With Cyrillic in the text set, a name mixing Latin and Cyrillic
-    letters is shown as it is, and can look like a Latin one: "Home" with
-    a Cyrillic о (U+043E). Cyrillic letters used to show as bytes.
 
 !!! warning "Trap: a dot in a font's file name"
     In `UI_FONTS`, a file with a dot in its name is taken as the whole

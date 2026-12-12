@@ -414,13 +414,17 @@ try. **Settings › Focus modes**: Do not disturb.
 
 An app's words are drawn as the templates draw them (`describe_name()`
 in `describe.c`): ASCII but the backslash, Latin-1 and Latin Extended-A
-but the no-break space and the soft hyphen, and a few marks (dashes, the
-curly quotes but the low ones, the bullet, the ellipsis, the euro sign,
-two arrows) pass as they are; any other character is shown as its bytes,
-`\xNN` each. So is a control character, an invisible or
-direction-changing one, an emoji, one of the system's icons, and also the
-low quotes („ ‚) and the narrow no-break space the language packs use:
-the text fonts carry those, but in an app's words they would look like
+but the no-break space and the soft hyphen, the Cyrillic of Russian,
+Ukrainian and Belarusian, and a few marks (dashes, the curly quotes but
+the low ones, the bullet, the ellipsis, the euro sign, two arrows) pass
+as they are, when every font the words may be drawn in has them. A word
+mixing Latin and Cyrillic letters shows its Cyrillic ones as bytes. Any
+other character is shown as its bytes, `\xNN` each
+([Fonts](../system-ui/fonts.md#how-a-name-is-shown)). So is a control
+character, an invisible or direction-changing one, an emoji, one of the
+system's icons, a letter the Pnut fonts lack (œ), and also the low
+quotes („ ‚) and the narrow no-break space the language packs use: the
+text fonts carry those, but in an app's words they would look like
 commas and a space.
 
 !!! info "Why an app's words are escaped"
