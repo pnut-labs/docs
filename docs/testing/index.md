@@ -14,6 +14,53 @@ the system UI's fonts and icons, minimp3 and the language packs
 alone, and each test is a program of its own,
 `build/unit/test_<name>`, which can be run by itself.
 
+**One test** is built by its absolute path, then run:
+
+```sh
+make -C tests/unit "$PWD/build/unit/test_fold"
+build/unit/test_fold
+```
+
+It needs what `make test` makes first. `make gen minimp3` is enough for
+a test of the programs' code (every test compiles libpnut's MP3
+decoder, which reads minimp3); the system UI's tests (`test_ui_*`) need LVGL and
+the fonts and icons too, and `test_ui_langs` and `test_daynames` the
+packs: after one `make test`, all of it is there.
+
+The simulator has no system UI: `configs/sim/fragment.config` turns on
+no `CONFIG_PNUT_UI`, so no screen is drawn and no app runs there. Without
+a phone, an app is seen through its tests: its logic against a fake
+system UI, and the [pictures](#screens) its screens test keeps.
+
+## What the tests need
+
+- **Time:** `make test` runs the tests one at a time, for about 20
+  minutes, most of it waiting on their own timers; the first build comes
+  on top. `make screens` runs for about 11 minutes.
+- **`/tmp`:** about 1 GB free, until pnut-os issue
+  [208](https://github.com/pnut-labs/pnut-os/issues/208) is fixed
+  (below).
+- **The path to the clone:** short, 70 characters at most (below).
+
+!!! warning "Trap: a small `/tmp`"
+    `test_ui_files` writes 25 files of about 28 MB each, about 730 MB,
+    in a folder under `/tmp` (`fake_app.h`'s `/tmp/pnut-app-XXXXXX`;
+    `TMPDIR` is not read), and removes them at its end. It checks none
+    of its writes: in a `/tmp` that fills, the files come out short, and
+    `make test` fails at the screens check,
+    `files-folder-paged: … pixels differ`, not with an error.
+    `make screens` would keep that wrong picture.
+
+!!! warning "Trap: a long path to the clone"
+    The tests write paths into buffers of a fixed size. From about 70
+    characters in the clone's path, the screens' tests cut the longest
+    names of the pictures they save (`save()`'s 128 bytes, in
+    `fake_app.h`): the tests pass, the screens check fails with
+    `kept, but no test draws it`, and `make screens` would remove those
+    pictures. From about 90, the tests do not compile
+    (`-Werror=format-truncation`, in `test_daynames.c`; pnut-os issue
+    [210](https://github.com/pnut-labs/pnut-os/issues/210)).
+
 ## CI
 
 `.github/workflows/build.yml` runs on every pull request and every push
@@ -44,6 +91,13 @@ system UI's tests run real LVGL on a framebuffer in memory.
     its screen went, a call with no room, a topic's last message. A real
     loop with fake services meets them; a mock of the library would not.
 
+!!! warning "Trap: Leave ends an app's logic test"
+    An app's logic test (`test_foldapp.c`) runs the app's module and the
+    test's fake system UI on one loop. The app's Leave, once the fake
+    answers it, stops that loop, as it stops the app's on the device:
+    the steps timed after a Leave never run. Check what follows a Leave
+    after `run()` returns.
+
 The shared fakes in `tests/unit`:
 
 | File | Stands for |
@@ -52,6 +106,23 @@ The shared fakes in `tests/unit`:
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
 | `fake_server.c` | an HTTP server on 127.0.0.1, for the HTTP client's and the Radio directory's tests |
 | `fake_nuttx/` | the kernel's parts the e-paper driver needs, for `test_uc8253` |
+
+### The screens tests' helpers
+
+`fake_app.h` puts the real system UI, a fake Service states and a fake
+app on one loop. Its main helpers:
+
+| Helper | Does |
+|---|---|
+| `fake_setup()`, `fake_teardown()` | cmocka's setup and teardown: a folder under `/tmp` for the run and the apps' manifests, the fakes set back; the folder removed |
+| `g_named`, `g_manifest_name`, `write_manifest(id, icon, n, templates)` | which app the test's own task is (what Service states' Who answers), and its manifest, written where the system UI reads it |
+| `struct step_s`, `run(steps, n)` | runs the loop with the steps, each `{ ms, function }` a timer from the start, `{ ms, NULL }` the end. A step due waits while an app's connection is coming up or the loop has work ready, so the steps keep their order |
+| `g_before` | a function run before the system UI starts, to add the test's own fakes or modules (the app's own, to run it) |
+| `app_connect(&g_app)`, `app_open(&g_app, id, credit)` | the fake app started as Menu starts it, connected to `ui`, and its Open |
+| `app_send_show()`, `app_send_update()`, `app_send_rows()`, `app_send_bubbles()` | the fake app's Show, Update, Rows and Bubbles |
+| `g_app.events`, `app_events_of()`, `app_inputs()`, `app_texts()` | the events the fake app was sent; how many of a kind, of an input's action, of text |
+| `key(code, special)`, `tap(x, y)` | a key pressed and let go (`special` for `KEYMAP_*`, such as `KEYMAP_ENTER`), a tap |
+| `save(name)` | the frame as it is drawn now, `build/unit/screens/<name>.pbm` |
 
 !!! warning "Trap: a topic keeps the last test's message"
     NuttX's topic gives a new reader its latest message. In the simulator
@@ -77,6 +148,10 @@ unit job went from about 38 to about 22 minutes):
   when LVGL changes.
 - Tests link lists of objects, not archives: a test that defines a
   function the sources also define fails to link.
+- Every app's sources but its `main.c` (`src/apps/*/*.c`) are among
+  them, linked into every test: a function that is not static needs a
+  name no other app uses. `main.c` is compiled only by the device's
+  build: `tdeck-max` is the one target with the system UI and the apps.
 - A test with flags of its own (`TEST_CFLAGS`) compiles every source
   itself, with them: the gettext tests (`test_ui_langs`, `test_language`,
   `test_daynames`) and `test_http` (which wraps `connect()` and
@@ -109,6 +184,35 @@ pull request shows the change as images.
   screen's picture: the build turns it into the device's
   `/etc/pnut/boot.pbm`. A font change fails the screens check until it is
   kept again.
+- `make screens` runs only the tests named on the `SCREEN_TESTS` lines of
+  `tests/unit/Makefile`. A new screens test goes there, or none of its
+  images is kept, and `make test` fails with `<name>: no image kept`.
+
+### One test's pictures
+
+A test run by itself adds its pictures to `build/unit/screens`, as
+1-bit PBM files (P4, 240 × 320), and leaves those of earlier runs there:
+only `make test` and `make screens` empty the folder first. To see one
+test's as PNG files:
+
+```sh
+rm -rf build/unit/screens
+build/unit/test_ui_twofold
+python3 tools/screens.py update build/unit/screens build/look
+```
+
+`tools/screens.py` has three commands: `check DRAWN KEPT` compares each
+`DRAWN/<name>.pbm` with `KEPT/<name>.png`, pixel for pixel, and names
+every image kept that nothing drew; `update DRAWN KEPT` writes a PNG for
+each PBM and removes every PNG in `KEPT` that none matches; `pbm PNG OUT`
+turns a PNG back into a PBM.
+
+!!! warning "Trap: `update` after one test"
+    After a test run alone, `screens.py update build/unit/screens
+    tests/screens` deletes every kept image that test did not draw. Write
+    into a folder of your own, as above, and keep images with
+    `make screens`. `check` after one test names every other image as
+    `kept, but no test draws it`: read the lines of your own test's.
 
 ## Language checks
 
@@ -145,7 +249,7 @@ rule the test is for — and see that test fail, then put it back.
 
 !!! warning "Trap: a test failing for the wrong reason"
     After a failure the loop may be left half torn down: the next tests
-    fail at their setup (`0xfffffffffffffff0 != 0`). Read the first
+    fail as they start (`0xfffffffffffffff0 != 0`). Read the first
     failure, not the count.
 
 ## On the phone
@@ -155,4 +259,5 @@ Test images and the phone's shell: [Flashing](../getting-started/flashing.md),
 never uses its owner's real data: made-up apps, made-up messages, no
 sends, no deletes. Calls are tested only against a fake modem
 (`tests/unit/test_call.c`, `test_telephony.c`): a test never dials or
-answers on the phone, and never an emergency number.
+answers on the phone, and never an emergency number. A test never
+sends a PIN not known to be right: three wrong ones block the SIM.

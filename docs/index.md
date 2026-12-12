@@ -7,6 +7,10 @@ motion sensors. This site is for people working on it: how it is built and
 tested, how its programs talk to each other, why things are the way they
 are, and the traps found on the way.
 
+New here? [How to help](contributing/index.md) says where to start, and
+[Your first app](apps/tutorial/index.md) builds a small app from nothing, with
+its tests and the pictures of its screens.
+
 ## Where things are
 
 | | |
