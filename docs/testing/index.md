@@ -36,7 +36,7 @@ system UI, and the [pictures](#screens) its screens test keeps.
 
 - **Time:** `make test` runs the tests one at a time, for about 20
   minutes, most of it waiting on their own timers; the first build comes
-  on top. `make screens` runs for about 11.
+  on top. `make screens` runs for about 11 minutes.
 - **`/tmp`:** about 1 GB free, until pnut-os issue
   [208](https://github.com/pnut-labs/pnut-os/issues/208) is fixed
   (below).

@@ -60,20 +60,25 @@ def put(tree, page=PAGE):
 
 def get(outdir, page=PAGE):
     text = open(page, encoding="utf-8").read()
-    n = 0
-    for m in BLOCK.finditer(text, text.index(MARK)):
-        path, body = m.group(1), m.group(2)
+    blocks = [(m.group(1), m.group(2))
+              for m in BLOCK.finditer(text, text.index(MARK))]
+
+    # Only the files FILES names, in its order: a path from the page is
+    # never trusted to stay under <out dir>
+    found = [path for path, _ in blocks]
+    expected = [path for path, _ in FILES]
+    if found != expected:
+        sys.exit("the page gives %s, not %s" % (found, expected))
+    for path, body in blocks:
         lines = body.split("\n")
         if any(line and not line.startswith("    ") for line in lines):
             sys.exit("%s: a line not indented in its block" % path)
+    for path, body in blocks:
         dst = os.path.join(outdir, path)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "w", encoding="utf-8") as f:
-            f.write("\n".join(line[4:] for line in lines) + "\n")
-        n += 1
-    if n != len(FILES):
-        sys.exit("%d files found, %d expected" % (n, len(FILES)))
-    print(n, "files written under", outdir)
+            f.write("\n".join(line[4:] for line in body.split("\n")) + "\n")
+    print(len(blocks), "files written under", outdir)
 
 
 if __name__ == "__main__":
