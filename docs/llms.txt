@@ -79,6 +79,7 @@
 - [Templates](https://pnut-labs.github.io/docs/system-ui/templates/): every template an app can show, what it takes, what it tells the app, its keys
 - [Languages](https://pnut-labs.github.io/docs/system-ui/languages/): gettext, the language packs, marking and translating strings
 - [Theme](https://pnut-labs.github.io/docs/system-ui/theme/): the fonts and icons, made at build time
+- [Fonts](https://pnut-labs.github.io/docs/system-ui/fonts/): preparing a font and adding it as a font pack: its source and licence checks, tools/mkfont.py, the Makefile and the theme, the tests and pictures to check
 
 ## Testing
 
