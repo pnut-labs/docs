@@ -135,8 +135,9 @@ characters the UI draws, and shown by its name in Settings › Font. Read
 its licence before anything else.
 
 1. **It may be changed and shipped.** The SIL Open Font License 1.1 (the
-   Pnut fonts, DINish) and the ttyp0 License allow both. A font whose
-   licence allows neither cannot be used.
+   Pnut fonts, DINish) and the ttyp0 License allow both. The build
+   always changes the font, so a licence that does not allow both rules
+   it out.
 2. **Reserved Font Names.** The OFL names them after the copyright line
    at the top of the licence. IBM Plex's, the fonts before Pnut, reads
    `with Reserved Font Name "Plex"`. The OFL calls a font in another
@@ -201,11 +202,13 @@ is built.
 What the languages need:
 
 - **Polish**: every letter is in every text font.
-- **French**: everything but Œ and œ is in Pnut. The Phone app's French
-  "Nœud LoRa" draws as "Nud LoRa" in Pnut Pixel, and as written in
-  DINish Condensed and ttyp0. French also puts a narrow no-break space
-  before a colon, and the catalogues do: every Pnut face draws it, and
-  DINish takes it from Pnut.
+- **French**: everything but Œ and œ is in Pnut. The one word with œ
+  is the Phone app's "Nœud LoRa", a Detail item's label. It is an app's
+  text, so under Pnut Pixel its œ shows as bytes; under DINish Condensed
+  or ttyp0 it passes, but the label is drawn in Small, Pnut's in every
+  pack, and loses it ([Traps](#traps)). French also puts a narrow
+  no-break space before a colon, and the catalogues do: every Pnut face
+  draws it, and DINish takes it from Pnut.
 - **Cyrillic**: no language pack uses it yet; Settings › Font's sample
   does ("Їжак"). The Pnut faces, DINish and ttyp0 all have the set's
   Cyrillic.
@@ -459,6 +462,8 @@ font. `--fallback` sets it.
   as bytes: the backslash, controls, the no-break space, the soft hyphen,
   the low quotes „ ‚ and the narrow no-break space, which in a name would
   look like commas and a space.
+- The check asks the pack's text, also for an app's text drawn in Small
+  or big, which are Pnut's in every pack ([Traps](#traps)).
 - The Readout shows its lines the same way, against each line's own font.
 
 !!! info "Why a fallback, not glyphs copied in"
@@ -641,9 +646,18 @@ at the next start.
 
 !!! warning "Trap: a missing letter leaves no sign"
     LVGL's placeholder is off, so a character no font of the chain has is
-    left out: the French "Nœud LoRa" draws as "Nud LoRa" in Pnut Pixel.
-    Translations are not escaped as names are; check a language's letters
-    against the fonts ([Coverage](#coverage-the-translations-and-cyrillic)).
+    left out: no box, no gap. The system UI's own strings, translated, are
+    drawn as they are, not escaped as an app's texts are; check a
+    language's letters against the fonts
+    ([Coverage](#coverage-the-translations-and-cyrillic)).
+
+!!! warning "Trap: checked against the text, drawn in Small"
+    `describe_name()` asks the pack's text whether it draws a character,
+    but some of an app's texts are drawn in Small, Pnut's in every pack: a
+    Detail item's label, a List row's value and initials, a conversation's
+    sender and meta. Under DINish Condensed or ttyp0, a letter they have
+    and Pnut lacks passes the check, then is left out: the Phone app's
+    French "Nœud LoRa", a label in capitals, shows as "NUD LORA".
 
 !!! warning "Trap: the Numerals have no letters"
     And no fallback. Home's clock shows "--:--" before the time is known,
