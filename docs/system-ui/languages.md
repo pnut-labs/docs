@@ -196,8 +196,8 @@ singular.
     them ([Fonts](fonts.md#coverage-the-translations-and-cyrillic)). In
     the system UI's own strings, a letter no font has is dropped without
     a sign (LVGL's placeholder is off). An app's text shows it as its
-    bytes instead; an app's name and the title it gives a screen show the
-    low quotes, the minus sign and the narrow no-break space as bytes too
+    bytes instead; an app's own name shows the low quotes, the minus sign
+    and the narrow no-break space as bytes too
     ([Fonts](fonts.md#how-a-name-is-shown)). A language written with
     other letters needs them in the fonts first (`tools/mkfont.py`), and
     for the apps' texts in the list in `src/ui/describe.c` too.
