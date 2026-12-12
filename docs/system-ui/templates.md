@@ -173,7 +173,8 @@ Rows of a list, six to a page, the focused row inverted
   right (text of up to 16 bytes, or `at`, a time in UTC seconds the
   system UI formats), `unread` (the title bold), a trailer (a chevron, a
   switch's On or Off, an arrow in or out). The value is drawn small, in
-  Plex Mono bold at 10 px; the title in Sans at 14.
+  Pnut Small (10 px); the title in the text (13 px), bold when focused or unread
+  ([Fonts](fonts.md)).
 - **A row of its own action** (`acts`, Clock's timers; or a **box**,
   Reminders' ticks): Enter and the middle softkey run its action, sent as
   **Middle** with the row; E and a tap open it (**Row opened**). A box
