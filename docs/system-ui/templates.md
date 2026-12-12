@@ -73,11 +73,21 @@ system UI gives its level in Welcome: **5** on master.
   (`phone`, `calendar`, `pin`…). A name not in the set draws nothing.
 
 !!! info "Why an app's text can show \xNN"
-    Every text an app gives is drawn through `describe_name()`: a
-    character the fonts lack, a control, an invisible or a
-    direction-changing one, and the backslash are drawn as their bytes,
-    `\xNN` each. No app's words can pass for another's, nor for the
-    system UI's own.
+    An app's rows, items, messages, questions, hints and headings are
+    drawn through `describe_text()`: a character outside its list or one
+    a font lacks, a control, an invisible or a direction-changing one,
+    and the backslash are drawn as their bytes, `\xNN` each
+    ([Fonts](fonts.md#how-a-name-is-shown)). So those words cannot carry
+    hidden or reordered text. The Readout checks its lines against their
+    own fonts, and the Editor cleans its text itself. An option's label
+    and the middle softkey's label are not checked yet
+    ([#229](https://github.com/pnut-labs/pnut-os/issues/229)). The app's
+    name, and the title it gives a screen's header, follow a name's
+    stricter rule (`describe_name()`), as a network's name does: the
+    narrow no-break space, „, ‚ and − show as bytes there, and so do the
+    Cyrillic letters of a word that also has Latin ones, or whose
+    Cyrillic letters are all drawn as Latin ones are ("HOME" written in
+    Cyrillic).
 
 ### Options
 
@@ -163,7 +173,8 @@ Rows of a list, six to a page, the focused row inverted
   right (text of up to 16 bytes, or `at`, a time in UTC seconds the
   system UI formats), `unread` (the title bold), a trailer (a chevron, a
   switch's On or Off, an arrow in or out). The value is drawn small, in
-  Plex Mono bold at 10 px; the title in Sans at 14.
+  Pnut Small (10 px); the title in the text (13 px), bold when focused or unread
+  ([Fonts](fonts.md)).
 - **A row of its own action** (`acts`, Clock's timers; or a **box**,
   Reminders' ticks): Enter and the middle softkey run its action, sent as
   **Middle** with the row; E and a tap open it (**Row opened**). A box
@@ -456,7 +467,7 @@ A long text, typed or read (Cat-Editor): up to **32 KB** of UTF-8.
 
 ## Readout
 
-Large monospaced lines over the app's rows and touch keys: the
+Large lines over the app's rows and touch keys: the
 calculator's (CA1) and the dialler's (PH1). From the top: the history's
 lines, the typed line, a large line with a small one under it, the rows,
 the hint, the touch keys four to a row.
@@ -492,9 +503,14 @@ the hint, the touch keys four to a row.
   is Back. `group` draws a line of digits alone in threes from its start;
   it is echoed and submitted as typed. A live line is echoed at most
   every 0.5 s.
-- **Fonts:** the history, the lines and the keys use the Readout's mono
-  font (ASCII, ×, ÷, −, …); another character is drawn as its bytes. A
-  line too long shows its end after an ellipsis.
+- **Fonts,** as the Calc board draws them: the history in Small; a small
+  typed line and the keys in the text's bold; the large line in big, then
+  large's bold, then the text's bold when too wide. The dialler's typed
+  line is in the Numerals S while they draw all of it and it fits, else
+  in big. Each line is checked against its own font, the result against
+  big: a character it lacks is drawn as its bytes
+  ([Fonts](fonts.md#how-a-name-is-shown)). A line too long shows its end
+  after an ellipsis.
 - **Update:** the whole Readout but the typed line, the focus kept on the
   row of the same id (`readout`); or the typed line alone (`typed`,
   cleared once submitted, a result carried on).
@@ -553,7 +569,8 @@ cells are the app's: the system UI moves nothing on its own.
 - **A cell:** up to **4** characters, in a style: empty (a thin outline,
   nothing in it), plain (a thin outline, its text), bold (a thick outline,
   its text bold), inverted (black, its text bold in white). Up to 64
-  cells, row by row; those not given are empty.
+  cells, row by row; those not given are empty. A cell's text is in the
+  largest font that fits it ([Fonts](fonts.md#shrink-to-fit)).
 - **Moves:** W, A, S and D (Find held too) and a swipe across the board
   are each a move, sent as **Move** with its direction. A key held is one
   move, its repeats none. A touch that moves **24 px** or more is a swipe;
@@ -572,7 +589,7 @@ cells are the app's: the system UI moves nothing on its own.
   Grid as a sheet.
 - **Middle label:** *Select* (Twofold names it *Undo*).
 - No uidemo shape: open Twofold (Menu › Games). Tests: `test_ui_grid`,
-  `test_ui_twofold`; screens `app-grid-4.png`, `-5`, `-8`.
+  `test_ui_twofold`; screens `app-grid-4.png`, `-5`, `-8`, `-2048`.
 
 !!! warning "Trap: a held key played many moves"
     Held keys repeat after half a second, 20 times a second, and the Grid

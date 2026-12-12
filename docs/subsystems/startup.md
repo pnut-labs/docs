@@ -133,9 +133,10 @@ given.
 - It is not a service: NxInit never restarts it, and Service states never
   sees it.
 
-The picture: white, "pnut" in IBM Plex Mono Bold at 58 px, centred, its
-middle 24 px above the screen's; under it three bullets (U+2022) in
-Plex Sans 14.
+The picture: white, "pnut" in big (Pnut Pixel Bold, each pixel doubled,
+26 px), centred, its middle 24 px above the screen's; under it three
+bullets (U+2022) in the text, Pnut Pixel at 13 px
+([Fonts](../system-ui/fonts.md)).
 
 !!! info "Why a boot screen"
     E-paper keeps its picture without power. After a reset the glass went
