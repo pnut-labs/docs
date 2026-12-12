@@ -80,7 +80,7 @@ system UI gives its level in Welcome: **5** on master.
     ([Fonts](fonts.md#how-a-name-is-shown)). So those words cannot carry
     hidden or reordered text. The Readout checks its lines against their
     own fonts, and the Editor cleans its text itself. An option's label
-    and the middle softkey's are not checked yet
+    and the middle softkey's label are not checked yet
     ([#229](https://github.com/pnut-labs/pnut-os/issues/229)). The app's
     name, and the title it gives a screen's header, follow a name's
     stricter rule (`describe_name()`), as a network's name does: the
