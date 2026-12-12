@@ -512,7 +512,7 @@ font. `--fallback` sets it.
 
 What comes from outside is shown by one of two rules. **A name** goes
 through `describe_name()`: a network's, an operator's, an app's own name
-(the system UI's templates call it as `app_name()`). **An app's text**
+(the system UI's own screens that show it call it as `app_name()`). **An app's text**
 goes through `describe_text()`: the titles it gives its screens, its
 rows, messages, notifications, questions and hints (the templates call
 it as `app_text()`). A title often holds the owner's own words, a
@@ -809,11 +809,13 @@ default back at the next start.
 
 !!! warning "Trap: an app's name is a name"
     The app's own name, from its manifest, goes through `describe_name()`,
-    as a network's name does: in the notification permission question,
-    Settings › Notifications, the notification centre's headings and the
-    opening screen, a name with a narrow no-break space or „ shows them as
-    bytes, and so does a word in it made only of Cyrillic twins. Its
-    screens' titles show the same words as they are.
+    as a network's name does, wherever the system UI shows it: the
+    notification permission question, Settings › Notifications, the
+    notification centre (its headings and its "Couldn't open" line), and
+    the screens while it opens (Opening, Waiting, "isn't responding",
+    "Couldn't open"). A name with a narrow no-break space or „ shows them
+    as bytes there, and so does a word in it made only of Cyrillic twins.
+    Its screens' titles show the same words as they are.
 
 !!! warning "Trap: the Numerals have no letters"
     And no fallback. Home's clock shows "--:--" before the time is known,

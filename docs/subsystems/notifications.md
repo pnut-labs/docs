@@ -423,8 +423,9 @@ character is shown as its bytes, `\xNN` each
 ([Fonts](../system-ui/fonts.md#how-a-name-is-shown)): a control
 character, an invisible or direction-changing one, an emoji, one of the
 system's icons, a letter the Pnut fonts lack (œ). The app's name, in the
-notification centre and in Settings › Notifications, is shown as a network's
-name is (`describe_name()`): there the low quotes, the minus sign and the
+question that asks to notify, in the notification centre and in
+Settings › Notifications, is shown as a network's name is
+(`describe_name()`): there the low quotes, the minus sign and the
 narrow no-break space show as bytes, and so do the Cyrillic letters of a
 word that also has Latin ones, or whose Cyrillic letters are all drawn
 as Latin ones are.
