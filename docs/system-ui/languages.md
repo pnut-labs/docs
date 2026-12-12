@@ -164,7 +164,8 @@ singular.
 
 - The system UI's strings are all in `src/ui/text.h`, as `UI_T_*`. An
   app defines the marks in its own header, translating in its own domain;
-  without gettext (the unit tests) each gives the English.
+  without gettext (the unit tests) each gives the English. Twofold's, with
+  its `NG_()`, are in [Writing an app](../apps/index.md#its-strings).
 - The system UI's translators and `pnut_language_ngettext()` carry
   `format_like` (GCC's `format_arg`): the compiler checks a format's
   arguments against the English.
@@ -221,6 +222,19 @@ singular.
 Changing an English text makes it a new string: its translations must
 follow, or the check fails.
 
+**Every form of a plural** takes the English's printf arguments, the
+singular's: a Polish or French "one item" keeps its number (`%lu`), or
+the check fails with *arguments differ from the English's*.
+
+!!! warning "Trap: a translation longer than its field"
+    An app's text goes into a field of its message, whose size is in
+    bytes (`max_size` in `proto/pnut/ui.proto`, its NUL included): the
+    middle softkey's label (`middle`) and a Confirm's answer (`confirm`)
+    hold 16 bytes, a title 48. A letter outside ASCII takes two bytes or
+    more. The app copies its text in with `strlcpy()` or `snprintf()`,
+    which cut what is longer, and nothing checks a translation's length,
+    nor draws an app's screens in another language: count the bytes.
+
 `tools/i18n.py compile` leaves out a string without a translation, or
 with a wrong one, so the English shows; the check fails on both anyway.
 
@@ -247,7 +261,17 @@ An app translates in its own domain, its id:
    (`org.pnut.messages:src/apps/messages,src/data/messages.c`).
 2. Call `textdomain(<id>)` in the app's `main()`, before
    `pnut_loop_create()`, as the apps do.
-3. `make po` writes its catalogues; translate them.
+3. `make po` writes its catalogues, with no `Language:` and no
+   `Plural-Forms:` lines in their headers. Add them, as the other
+   catalogues of each language have them (`po/org.pnut.twofold/pl.po`),
+   then run `make po` again: it gives each plural the number of forms
+   the header names, three in Polish.
+4. Translate them.
+
+!!! warning "Trap: a plural short of a form"
+    Without the second `make po`, a Polish plural has two forms where its
+    header names three. `tools/i18n.py check` passes it, and
+    `make packs` leaves it out of the pack: the English shows.
 
 ## Tests
 

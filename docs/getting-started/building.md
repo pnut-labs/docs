@@ -8,6 +8,12 @@ pnut-os builds NuttX with pnut-os's own programs in it, for three targets:
 | `qemu` | the ESP32-S3 in Espressif's QEMU, `esp32s3-devkit:qemu_debug` |
 | `tdeck-max` | the LilyGo T-Deck Max, `lilygo-tdeck-max:full` |
 
+The system UI and the apps are built for `tdeck-max` alone: the
+`configs/<target>/fragment.config` of `sim` and of `qemu` turn on no
+`CONFIG_PNUT_UI`, so they draw no screen and run no app. Without a
+phone, an app is seen through its tests, and the pictures its screens
+test keeps ([Testing](../testing/index.md#screens)).
+
 ## The tree
 
 ```sh
@@ -28,7 +34,7 @@ they differ.
 | `sim` | gcc, zlib's headers |
 | `qemu`, `tdeck-max` | Espressif's `xtensa-esp-elf` **14.2**, esptool, Espressif's QEMU |
 | `tdeck-max` | the network while it builds (the IMU's firmware, MCUboot's sources, at pinned commits), CMake, MCUboot's `imgtool` |
-| `make test` | cmocka and libsodium; the network, for LVGL 9.2.2 (checked against its checksum) |
+| `make test` | cmocka and libsodium; the network once, for nanopb, LVGL 9.2.2 and minimp3, each checked against its checksum |
 | `make test`, `tdeck-max` | the system UI's fonts and icons: freetype-py and PyMuPDF, as pinned in `tools/requirements.txt`, in the Python that `UI_PYTHON` names (`PYTHON` by default) |
 
 On Debian: `apt install kconfig-frontends python3-kconfiglib

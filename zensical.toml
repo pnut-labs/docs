@@ -62,6 +62,15 @@ nav = [
   ] },
   { "Apps" = [
     { "Writing an app" = "apps/index.md" },
+    { "Your first app" = [
+      "apps/tutorial/index.md",
+      { "1. The folder, the manifest, the program" = "apps/tutorial/program.md" },
+      { "2. Opening, the list, Enter" = "apps/tutorial/screen.md" },
+      { "3. The counts kept, Reset, its place" = "apps/tutorial/keeping.md" },
+      { "4. Into the system, its strings" = "apps/tutorial/system.md" },
+      { "5. The tests" = "apps/tutorial/tests.md" },
+      { "The files, whole" = "apps/tutorial/whole.md" },
+    ] },
     { "Messages" = "apps/messages.md" },
     { "Phone" = "apps/phone.md" },
     { "Contacts" = "apps/contacts.md" },
@@ -81,7 +90,10 @@ nav = [
   ] },
   { "Testing" = "testing/index.md" },
   { "Device and tooling traps" = "traps.md" },
-  { "Writing these docs" = "writing.md" },
+  { "Contributing" = [
+    { "How to help" = "contributing/index.md" },
+    { "Writing these docs" = "writing.md" },
+  ] },
 ]
 
 [project.theme]

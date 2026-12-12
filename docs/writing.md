@@ -6,23 +6,28 @@ under `docs/` and published to GitHub Pages from `master`.
 ## Building it
 
 From the repository's root, with Python 3.11 or later (the workflow uses
-3.13):
+3.13) and a checkout of pnut-os beside this one:
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-git clone https://github.com/pnut-labs/pnut-os ../pnut-os   # once
-.venv/bin/python tools/proto_pages.py ../pnut-os            # Interfaces
-.venv/bin/zensical serve                                    # http://localhost:8000
+git clone https://github.com/pnut-labs/pnut-os ../pnut-os    # once
+.venv/bin/python tools/proto_pages.py ../pnut-os docs zensical.toml
+.venv/bin/zensical build --clean --strict
+git restore zensical.toml
 ```
 
-`zensical build --clean` writes the site to `site/`, which is not kept in
-git, nor are the generated `docs/interfaces/` pages. Without the
-`tools/proto_pages.py` step the Interfaces section is empty. That step also
-writes the section's navigation into `zensical.toml`, which git keeps with
-the Overview entry alone: do not commit those lines, or the pull
-request's check fails (`git restore zensical.toml` takes them out, with
-any change of your own to the file).
+`zensical serve` shows the site at <http://localhost:8000> while you
+write. `zensical build --clean --strict` writes the site to `site/`,
+which is not kept in git, nor are the generated `docs/interfaces/` pages;
+`--strict` fails the build on a warning, a broken link between pages
+among them. Without the `tools/proto_pages.py` step the Interfaces
+section is empty. That step also writes the section's navigation into
+`zensical.toml`, which git keeps with the Overview entry alone: do not
+commit those lines, or the pull request's check fails.
+`git restore zensical.toml` takes them out, with any change of your own
+to the file: if you changed `zensical.toml` yourself (the menu), commit
+that change first, then build, then restore.
 
 ## The Interfaces pages
 
@@ -74,12 +79,19 @@ turn it on again, open the repository's *Actions* tab, choose the
 
 ## What never goes here
 
-The site is public. Never write a phone number, an IMEI or an ICCID, a
-PIN, a Wi-Fi network's name or passphrase from a real place, a person's
-name or a message's text, a position, a key, or a private URL. Screens
-shown here come from the tests' made-up content, never from a phone in
-use.
-The same holds for anything pasted: log lines, shell and adb sessions,
-modem answers and scan results come from the simulator or the tests, or
-have those values replaced with made-up ones. It holds for the comments in
-pnut-os's `.proto` files too: they are published here as they are written.
+The site is public. Never write, in a page, an example or pasted output:
+
+- a phone number, an IMEI, an ICCID or a PIN;
+- a real Wi-Fi network's name or passphrase;
+- a real person's name, a message's text, a position;
+- a key, a token, an email address, a private URL (an agent's session
+  link among them);
+- a path from your own computer (a home folder).
+
+Examples use made-up data: app ids under `org.example`, made-up names.
+Screens shown here come from the tests' made-up content, never from a
+phone in use. The same holds for anything pasted: log lines, shell and
+adb sessions, modem answers and scan results come from the simulator or
+the tests, or have those values replaced with made-up ones. It holds for
+the comments in pnut-os's `.proto` files too: they are published here as
+they are written.
