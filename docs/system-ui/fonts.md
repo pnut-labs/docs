@@ -218,8 +218,8 @@ What the languages need:
 
 - **Polish**: every letter is in every text font. The apps' catalogues
   open a quote with „ (U+201E), which every Pnut face draws. An app's
-  text shows it; a name, and the title an app gives a screen, show it as
-  its bytes ([Traps](#traps)).
+  text shows it, its screens' titles too; a name shows it as its bytes
+  ([How a name is shown](#how-a-name-is-shown)).
 - **French**: everything but Œ and œ is in Pnut. The one word with œ,
   the Phone app's "Nœud LoRa" (a Detail item's label), is written "Noeud
   LoRa" until the Pnut faces draw œ: as an app's text, drawn in Small,
@@ -228,8 +228,8 @@ What the languages need:
   narrow no-break space (U+202F) before a colon or a question mark, and
   inside « », and the catalogues do. Every Pnut face draws it, and
   DINish takes it from Pnut. The system UI's own strings and an app's
-  text show it; a name, and the title an app gives a screen, show it as
-  its bytes ([Traps](#traps)).
+  text show it, its screens' titles too; a name shows it as its bytes
+  ([How a name is shown](#how-a-name-is-shown)).
 - **Cyrillic**: no language pack uses it yet; Settings › Font's sample
   does ("Їжак"). The Pnut faces, DINish and ttyp0 all have the set's
   Cyrillic. In a name, a word mixing Latin and Cyrillic letters, or one
@@ -511,11 +511,13 @@ font. `--fallback` sets it.
 ## How a name is shown
 
 What comes from outside is shown by one of two rules. **A name** goes
-through `describe_name()`: a network's, an operator's, an app's own name,
-and the title an app gives a screen's header (the system UI's templates
-call it as `app_name()`). **An app's other text** goes through
-`describe_text()`: its rows, messages, notifications, questions and hints
-(the templates call it as `app_text()`).
+through `describe_name()`: a network's, an operator's, an app's own name
+(the system UI's templates call it as `app_name()`). **An app's text**
+goes through `describe_text()`: the titles it gives its screens, its
+rows, messages, notifications, questions and hints (the templates call
+it as `app_text()`). A title often holds the owner's own words, a
+contact's name or a note's first line, and an app could title a screen
+"Settings" in plain Latin anyway, so a title is text.
 A name's character is shown as it is only when all three hold:
 
 1. **It is in the list** the code keeps, whatever the fonts have:
@@ -805,13 +807,13 @@ default back at the next start.
     texts go the other way: `describe_text()` shows what is not in its
     list as bytes, even a character every Pnut face draws.
 
-!!! warning "Trap: a screen's title is a name"
-    The title an app gives a screen's header, and the app's own name, go
-    through `describe_name()`, as a network's name does. A French title
-    with a narrow no-break space before its colon shows
-    `\xe2\x80\xaf` there, „ shows as `\xe2\x80\x9e`, and a title word
-    made only of Cyrillic twins shows as bytes. The same words in a row,
-    a question or a message show as they are.
+!!! warning "Trap: an app's name is a name"
+    The app's own name, from its manifest, goes through `describe_name()`,
+    as a network's name does: in the notification permission question,
+    Settings › Notifications, the notification centre's headings and the
+    opening screen, a name with a narrow no-break space or „ shows them as
+    bytes, and so does a word in it made only of Cyrillic twins. Its
+    screens' titles show the same words as they are.
 
 !!! warning "Trap: the Numerals have no letters"
     And no fallback. Home's clock shows "--:--" before the time is known,
