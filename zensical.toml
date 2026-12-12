@@ -58,6 +58,7 @@ nav = [
     { "Templates" = "system-ui/templates.md" },
     { "Languages" = "system-ui/languages.md" },
     { "Theme" = "system-ui/theme.md" },
+    { "Fonts" = "system-ui/fonts.md" },
   ] },
   { "Apps" = [
     { "Writing an app" = "apps/index.md" },
