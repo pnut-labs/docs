@@ -412,20 +412,22 @@ Notifications refuses (Settings did not take it) leaves the old one, and
 a line under it says "Not saved: Settings did not take it" until the next
 try. **Settings › Focus modes**: Do not disturb.
 
-An app's words are drawn as the templates draw them (`describe_name()`
+An app's words are drawn as the templates draw them (`describe_text()`
 in `describe.c`): ASCII but the backslash, Latin-1 and Latin Extended-A
 but the no-break space and the soft hyphen, the Cyrillic of Russian,
-Ukrainian and Belarusian, and a few marks (dashes, the curly quotes but
-the low ones, the bullet, the ellipsis, the euro sign, two arrows) pass
-as they are, when every font the words may be drawn in has them. A word
-mixing Latin and Cyrillic letters shows its Cyrillic ones as bytes. Any
-other character is shown as its bytes, `\xNN` each
-([Fonts](../system-ui/fonts.md#how-a-name-is-shown)). So is a control
+Ukrainian and Belarusian, and a few marks (dashes, the curly and low
+quotes, the bullet, the ellipsis, the euro sign, the minus sign, two
+arrows, the narrow no-break space the language packs use) pass as they
+are, when every font the words may be drawn in has them. Any other
+character is shown as its bytes, `\xNN` each
+([Fonts](../system-ui/fonts.md#how-a-name-is-shown)): a control
 character, an invisible or direction-changing one, an emoji, one of the
-system's icons, a letter the Pnut fonts lack (œ), and also the low
-quotes („ ‚) and the narrow no-break space the language packs use: the
-text fonts carry those, but in an app's words they would look like
-commas and a space.
+system's icons, a letter the Pnut fonts lack (œ). The app's name, in the
+notification centre and in Settings › Notifications, is shown as a network's
+name is (`describe_name()`): there the low quotes, the minus sign and the
+narrow no-break space show as bytes, and so do the Cyrillic letters of a
+word that also has Latin ones, or whose Cyrillic letters are all drawn
+as Latin ones are.
 
 !!! info "Why an app's words are escaped"
     The lock is a glyph of the system's icons. Drawn as it came, an app's

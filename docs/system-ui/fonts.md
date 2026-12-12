@@ -17,7 +17,7 @@ to a pack of your own, and what to check on the way. Design:
 | A font turned into a 1-bit LVGL font | [`tools/mkfont.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/mkfont.py) |
 | The fonts built: files, sizes, cells, fallbacks | `UI_FONTS` in the top-level [`Makefile`](https://github.com/pnut-labs/pnut-os/blob/master/Makefile) |
 | The licences on the device, `/usr/share/licenses/fonts` | [`tools/stage-usr.sh`](https://github.com/pnut-labs/pnut-os/blob/master/tools/stage-usr.sh) |
-| A name or an app's text, shown as every font draws it | `describe_name()` in [`src/ui/describe.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/describe.c) |
+| A name or an app's text, shown as every font draws it | `describe_name()` and `describe_text()` in [`src/ui/describe.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/describe.c) |
 | Tests | `test_ui_theme`, `test_ui_lang`, `test_ui_describe` |
 
 Commands below run from pnut-os's root. `UI_PYTHON` names the Python
@@ -217,20 +217,24 @@ is built.
 What the languages need:
 
 - **Polish**: every letter is in every text font. The apps' catalogues
-  open a quote with „ (U+201E), which every Pnut face draws; in an app's
-  text it shows as its bytes ([Traps](#traps)).
-- **French**: everything but Œ and œ is in Pnut. The one word with œ
-  is the Phone app's "Nœud LoRa", a Detail item's label. It is an app's
-  text, and Small lacks œ, so its œ shows as bytes in every pack
+  open a quote with „ (U+201E), which every Pnut face draws. An app's
+  text shows it; a name, and the title an app gives a screen, show it as
+  its bytes ([Traps](#traps)).
+- **French**: everything but Œ and œ is in Pnut. The one word with œ,
+  the Phone app's "Nœud LoRa" (a Detail item's label), is written "Noeud
+  LoRa" until the Pnut faces draw œ: as an app's text, drawn in Small,
+  which lacks it, its œ would show as bytes in every pack
   ([How a name is shown](#how-a-name-is-shown)). French also puts a
   narrow no-break space (U+202F) before a colon or a question mark, and
-  inside « », and the catalogues do. In the system UI's own strings
-  every Pnut face draws it, and DINish takes it from Pnut. In an app's
-  text it shows as its bytes, in every pack ([Traps](#traps)).
+  inside « », and the catalogues do. Every Pnut face draws it, and
+  DINish takes it from Pnut. The system UI's own strings and an app's
+  text show it; a name, and the title an app gives a screen, show it as
+  its bytes ([Traps](#traps)).
 - **Cyrillic**: no language pack uses it yet; Settings › Font's sample
   does ("Їжак"). The Pnut faces, DINish and ttyp0 all have the set's
-  Cyrillic. In a name, a word mixing Latin and Cyrillic letters shows
-  its Cyrillic ones as bytes.
+  Cyrillic. In a name, a word mixing Latin and Cyrillic letters, or one
+  whose Cyrillic letters are all drawn as Latin ones are, shows its
+  Cyrillic ones as bytes.
 - **Greek** is in no font's set. A Greek letter in a name shows as its
   bytes, `\xNN`.
 
@@ -240,7 +244,7 @@ The **numerals** set is the Numerals' own 19 characters: the space,
 In the system UI's own strings, a character that no font of the chain
 draws is left out, without a box or a gap: LVGL's placeholder is off, on
 the device and in the tests. (An app's text goes through
-`describe_name()`, which shows such a character as its bytes instead.) A
+`describe_text()`, which shows such a character as its bytes instead.) A
 translation is not checked against the fonts, so check a language's
 letters by hand. This lists the characters of the translations, in the
 catalogues given, that a font lacks:
@@ -506,9 +510,13 @@ font. `--fallback` sets it.
 
 ## How a name is shown
 
-A name from outside (a network's, an operator's) and every text an app
-gives (through `app_text()`) go through `describe_name()`. A character is
-shown as it is only when all three hold:
+What comes from outside is shown by one of two rules. **A name** goes
+through `describe_name()`: a network's, an operator's, an app's own name,
+and the title an app gives a screen's header (the system UI's templates
+call it as `app_name()`). **An app's other text** goes through
+`describe_text()`: its rows, messages, notifications, questions and hints
+(the templates call it as `app_text()`).
+A name's character is shown as it is only when all three hold:
 
 1. **It is in the list** the code keeps, whatever the fonts have:
    printable ASCII but the backslash; Latin-1 and Latin Extended-A but
@@ -520,16 +528,28 @@ shown as it is only when all three hold:
    fallback: the pack's text, bold, large and large bold, Small and big.
    Small draws a conversation's sender and meta and a List row's value
    and initials, among others.
-3. **It is not a Cyrillic letter in a word that has Latin ones.** A word
-   is all up to a space, so "Guest-5G" is one. "Home" with a Cyrillic о
-   shows as `H\xd0\xbeme`. Words in one script each show as they are,
-   side by side too.
+3. **Its word could not pass for another.** A word is all up to a
+   space, so "Guest-5G" is one. Its Cyrillic letters show as bytes when
+   it also has Latin ones ("Home" with a Cyrillic о shows as
+   `H\xd0\xbeme`), or when every Cyrillic letter in it is a twin, drawn
+   as a Latin letter or a digit is: "HOME" written in Cyrillic shows as
+   `\xd0\x9d\xd0\x9e\xd0\x9c\xd0\x95`. The twins are А В Е З К М Н О Р
+   С Т Х Ё І Ї and а е о р с у х ё і ї, which a Pnut face draws pixel
+   for pixel as A B E 3 K M H O P C T X Ë I Ï and a e o p c y x ë i ï:
+   most in every face, З as 3 only in Pnut Large and its bold. The list
+   is the same in every pack. A word with one Cyrillic letter that is not
+   a twin shows as it is, and so do words in one script each, side by
+   side.
+
+An app's text keeps 1 and 2, with four more characters in its list: the
+narrow no-break space, „, ‚ and −. It has no rule on words, so
+"USB-кабель" shows as written, and so does a word of twins.
 
 Any other character shows as its bytes, `\xNN` each: a byte that is not
 UTF-8, a control, an invisible or direction-changing character, another
 script (Greek, Kazakh's Ғ), an emoji.
 
-In the packs built, a name shows the same in every pack. Small and big
+In the packs built, a name or a text shows the same in every pack. Small and big
 are Pnut's in every pack, the Pnut faces of text and big have one set
 (`test_theme_pnut_one_set`), and every pack's font falls back to them.
 So what Small lacks is bytes in every pack: œ, which DINish Condensed
@@ -545,19 +565,26 @@ big, the first of its ladder. A character that font draws shows as it
 is, the low quotes and the narrow no-break space too. The backslash, a
 control, the no-break space, the soft hyphen and what the font lacks show
 as bytes. The Readout's rows, its small line, its hint and its tag go
-through `describe_name()`.
+through `describe_text()`.
 
 The system UI's own strings go through neither: they are drawn as they
 are ([Coverage](#coverage-the-translations-and-cyrillic)).
 
-!!! info "Why a word in two scripts is escaped"
-    With the Cyrillic in the fonts, "Home" with a Cyrillic о, or
-    "Guest-5G" with a Cyrillic е, would look like the Latin name: one
-    network could pass for another. The rule catches only such mixed
-    words. A word all in Cyrillic letters that are drawn as Latin ones
-    are ("HOME" written in Cyrillic) still shows as it is, and in some
-    fonts a few allowed characters share a glyph (Õ and Ő in Pnut
-    Pixel).
+!!! info "Why a name is stricter than a text"
+    With the Cyrillic in the fonts, "Home" with a Cyrillic о, or "HOME"
+    written all in Cyrillic, would look like the Latin name: one network,
+    operator or app could pass for another. So a name is checked word by
+    word, at a cost: a real word made only of twins shows as bytes too
+    ("Море"), and so does a one-letter word ("у" in "Кафе у моря"). A
+    message passes for no one, and Russian joins Latin words to Cyrillic
+    ones ("SMS-код"), so an app's text has no rule on words.
+
+    Not every look-alike is caught. A Cyrillic letter only near a Latin
+    one shows as it is; DINish Condensed draws two more twins, г as r in
+    its bolds and п as n in its text, which are left as they are; and in
+    some fonts a few allowed characters share a glyph (Õ and Ő in Pnut
+    Pixel). `test_describe_twins` checks the twins against the fonts, so
+    a redrawn letter that makes a new one fails it.
 
 ## Adding a pack, step by step
 
@@ -700,7 +727,7 @@ language check of `make test` fails on a string not translated
 - every pack's text and bold on a 16 px line, its large and large bold
   on a 20 px line;
 - the Pnut faces of text, and big, holding one set of characters, which
-  `describe_name()` relies on;
+  `describe_name()` and `describe_text()` rely on;
 - in every pack's text, text bold, large, large bold, Small and big: ą · •
   … ← → − × Ї ж and the narrow no-break space, through the fallback if
   need be;
@@ -721,7 +748,8 @@ titles in the UI's text and their samples in each pack's, the offer, the
 restart asked, Power refusing or not there, *Cancel*, the last pack. It
 also starts the UI from a font file naming DINish Condensed, then ttyp0
 (`test_font_started`). `test_ui_describe` shows names under Pnut Pixel
-and DINish. `test_ui_grid` checks the Game-2048 board's tiles, each in
+and DINish, and an app's text; its `test_describe_twins` compares every
+pack's fonts with the list of twins. `test_ui_grid` checks the Game-2048 board's tiles, each in
 its font (`app-grid-2048.png`).
 
 !!! warning "Trap: most pictures are in Pnut Pixel"
@@ -774,17 +802,16 @@ default back at the next start.
     drawn as they are, not escaped as an app's texts are; check a
     language's letters against the fonts
     ([Coverage](#coverage-the-translations-and-cyrillic)). An app's
-    texts go the other way: `describe_name()` shows what is not in its
+    texts go the other way: `describe_text()` shows what is not in its
     list as bytes, even a character every Pnut face draws.
 
-!!! warning "Trap: an app's French and Polish show bytes"
-    The apps' French catalogues put a narrow no-break space (U+202F)
-    before a colon or a question mark, and the Polish ones open quotes
-    with „. Every Pnut face draws both, but an app's text goes through
-    `describe_name()`, whose list leaves them out: in every pack, the
-    Messages app's "Supprimer ce message ?" shows as
-    `Supprimer ce message\xe2\x80\xaf?`, and „ as `\xe2\x80\x9e`. The
-    system UI's own strings draw them.
+!!! warning "Trap: a screen's title is a name"
+    The title an app gives a screen's header, and the app's own name, go
+    through `describe_name()`, as a network's name does. A French title
+    with a narrow no-break space before its colon shows
+    `\xe2\x80\xaf` there, „ shows as `\xe2\x80\x9e`, and a title word
+    made only of Cyrillic twins shows as bytes. The same words in a row,
+    a question or a message show as they are.
 
 !!! warning "Trap: the Numerals have no letters"
     And no fallback. Home's clock shows "--:--" before the time is known,

@@ -73,14 +73,21 @@ system UI gives its level in Welcome: **5** on master.
   (`phone`, `calendar`, `pin`…). A name not in the set draws nothing.
 
 !!! info "Why an app's text can show \xNN"
-    Every text an app gives is drawn through `describe_name()`: a
-    character outside its list or one a font lacks, a control, an
-    invisible or a direction-changing one, the backslash, and the
-    Cyrillic letters of a word that has Latin ones are drawn as their
-    bytes, `\xNN` each ([Fonts](fonts.md#how-a-name-is-shown)). So an
-    app's words cannot carry hidden or reordered text, nor a word mixing
-    Latin and Cyrillic letters. Not every look-alike is caught: a word
-    all in Cyrillic letters that are drawn as Latin ones shows as it is.
+    An app's rows, items, messages, questions, hints and headings are
+    drawn through `describe_text()`: a character outside its list or one
+    a font lacks, a control, an invisible or a direction-changing one,
+    and the backslash are drawn as their bytes, `\xNN` each
+    ([Fonts](fonts.md#how-a-name-is-shown)). So those words cannot carry
+    hidden or reordered text. The Readout checks its lines against their
+    own fonts, and the Editor cleans its text itself. An option's label
+    and the middle softkey's are not checked yet
+    ([#229](https://github.com/pnut-labs/pnut-os/issues/229)). The app's
+    name, and the title it gives a screen's header, follow a name's
+    stricter rule (`describe_name()`), as a network's name does: the
+    narrow no-break space, „, ‚ and − show as bytes there, and so do the
+    Cyrillic letters of a word that also has Latin ones, or whose
+    Cyrillic letters are all drawn as Latin ones are ("HOME" written in
+    Cyrillic).
 
 ### Options
 
