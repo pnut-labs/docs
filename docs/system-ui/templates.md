@@ -77,8 +77,10 @@ system UI gives its level in Welcome: **5** on master.
     character outside its list or one a font lacks, a control, an
     invisible or a direction-changing one, the backslash, and the
     Cyrillic letters of a word that has Latin ones are drawn as their
-    bytes, `\xNN` each ([Fonts](fonts.md#how-a-name-is-shown)). No app's
-    words can pass for another's, nor for the system UI's own.
+    bytes, `\xNN` each ([Fonts](fonts.md#how-a-name-is-shown)). So an
+    app's words cannot carry hidden or reordered text, nor a word mixing
+    Latin and Cyrillic letters. Not every look-alike is caught: a word
+    all in Cyrillic letters that are drawn as Latin ones shows as it is.
 
 ### Options
 

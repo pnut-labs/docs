@@ -297,8 +297,8 @@ file:
   at 13 px it fills DINish Condensed Bold's n, u and m solid, so "Menu"
   reads as two letters and two blots. `--unhinted` (`unhinted` in
   `UI_FONTS`) draws the font's outlines as they are, each advance
-  rounded up to a whole pixel so that the letters keep apart; the build
-  draws DINish's bold at 13 px so.
+  rounded up to a whole pixel (rounded to the nearest, many letters ran
+  into the next); the build draws DINish's bold at 13 px so.
   `test_theme_counters` checks that n, u, m and o keep an open counter
   in every pack's text and large.
 - **A hand-drawn font** is used only at a size it is drawn at: at
@@ -553,7 +553,11 @@ are ([Coverage](#coverage-the-translations-and-cyrillic)).
 !!! info "Why a word in two scripts is escaped"
     With the Cyrillic in the fonts, "Home" with a Cyrillic о, or
     "Guest-5G" with a Cyrillic е, would look like the Latin name: one
-    network could pass for another. A word in one script cannot.
+    network could pass for another. The rule catches only such mixed
+    words. A word all in Cyrillic letters that are drawn as Latin ones
+    are ("HOME" written in Cyrillic) still shows as it is, and in some
+    fonts a few allowed characters share a glyph (Õ and Ő in Pnut
+    Pixel).
 
 ## Adding a pack, step by step
 
