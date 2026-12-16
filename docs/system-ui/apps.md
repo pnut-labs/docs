@@ -159,7 +159,8 @@ opened, one stopping.
 
 - **Home** (Alt and Backspace held, outside a text field) keeps the open
   app warm and sends it **Hidden**. Over the SIM PIN or a ringing alarm,
-  Home does nothing.
+  Home does nothing, nor over a call under way
+  ([Calls on screen](calls.md)).
 - **Another app opened** keeps the open one warm, Hidden too. **One app is
   kept warm:** when another goes warm, the one open longest ago is told
   to stop.

@@ -10,6 +10,10 @@ in [Topics and settings](../architecture/topics-settings.md).
   system UI may (RFC 0012).
 - An owner's file is loaded on a worker, so a large owner does not hold
   the system program's loop.
+- One program may hold 4 connections to Settings
+  (`PNUT_SETTINGS_PERCALLER`), where other services allow 2: the system
+  UI holds three while a settings screen is open
+  ([Connections](../architecture/ipc.md#connections)).
 
 Interface: [Settings](../interfaces/settings.md). Code:
 `src/system/settings.c`, `settings_store.c`.

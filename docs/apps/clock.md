@@ -128,8 +128,15 @@ ring nobody answers after 10 minutes: snoozed if it may be, else missed.
   it again in a minute (three times at most); any other key or tap stops
   it.
 
+A call's screen goes over it
+([Calls on screen](../system-ui/calls.md#over-every-screen)): an alarm
+that goes off during a call waits beneath the call's screen, and shows
+once it goes. A call that rings here answers the alarm shown as any key
+would: an alarm snoozed while a snooze is left, a timer stopped.
+
 The screen takes no key until the glass has shown it for half a second,
-nor does the screen beneath once it goes.
+nor a key pressed before it came, nor does the screen beneath once it
+goes.
 
 ## Its notifications
 

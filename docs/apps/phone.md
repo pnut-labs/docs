@@ -54,7 +54,12 @@ digit; the line takes digits, `*`, `#` and `+`. Under the line:
 
 Enter, or the middle softkey (its icon a phone), calls the row focused:
 the Call row the number as submitted, a contact's row the number it
-shows. Telephony places the call; there is no call screen yet.
+shows. Telephony places the call.
+
+The call itself is never the app's screen: the system UI shows it, from
+Telephony's call topic, on its own full screen, where it is answered or
+ended, muted, held, and tones are sent
+([Calls on screen](../system-ui/calls.md)).
 
 The Call row says why no call can be made, from Telephony's state topic,
 and Enter then does nothing:

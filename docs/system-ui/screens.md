@@ -22,6 +22,16 @@ taps, what it does when a status changes, its leave. `ui_push()` and
 `ui_pop()` move the stack; a screen coming back on top is told every
 status again.
 
+At the top of the stack go the system UI's own screens of **layer 5**
+([RFC 0037](https://github.com/pnut-labs/design/blob/master/rfcs/0037-apps-and-the-system-ui.md)):
+the SIM PIN, an alarm ringing (`ring.c`,
+[Clock](../apps/clock.md#when-it-rings)) and a call
+([Calls on screen](calls.md)). The ringing screen and a call's are
+**full** screens: they take every key, Home's too, and a call's goes over
+the ringing screen. A screen that comes while one of layer 5 is on top
+(an app's first screen, its opening, the SIM PIN) goes beneath all of
+them (`ui_under()`).
+
 Every screen has the **header** (the signal and battery meters, Wi-Fi's
 icon, the time) and the **softkeys** at its foot (options, the primary
 action, back), from `blocks.c`. Lists are `list.c`: rows of 40 px, a

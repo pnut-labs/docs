@@ -52,6 +52,7 @@ nav = [
   ] },
   { "System UI" = [
     { "Screens and the stack" = "system-ui/screens.md" },
+    { "Calls on screen" = "system-ui/calls.md" },
     { "Keys and input" = "system-ui/input.md" },
     { "E-paper redraw rules" = "system-ui/epaper.md" },
     { "App hosting" = "system-ui/apps.md" },

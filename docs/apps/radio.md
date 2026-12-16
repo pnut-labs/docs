@@ -343,3 +343,7 @@ Every station in the tests is made up; nothing reaches the internet.
 - A list shown again with its focus past its 20th row starts at the top:
   a Show carries the first 20 rows only, and the system UI refuses a
   focus on a row it does not hold.
+- During a call Audio mutes the stream
+  ([Calls: Route](../subsystems/audio.md#calls-route)): it goes on,
+  silent, keeping its place, and Playing still says Playing. The app does
+  not read the topic's `routed`.

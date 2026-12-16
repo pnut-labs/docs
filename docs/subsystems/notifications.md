@@ -181,7 +181,9 @@ Each channel has a level, the manifest's or the owner's:
 
 The level is Quiet at most for an app allowed quietly, and Silent under
 **Do not disturb** (`notifications.dnd`, Settings › Focus modes; no
-exceptions yet). It is decided when the notification is posted (or
+exceptions yet). Under it a call rings silently too: the call's screen
+reads `dnd` from Notifications' topic, and plays no sound and starts no vibration
+([The ring](../system-ui/calls.md#the-ring)). It is decided when the notification is posted (or
 replaced by a post not marked quiet) and kept: one that came under Do not
 disturb stays Silent, in the centre only, after it ends. While the owner
 types, a post keeps its level, but nothing vibrates, then or after; the
@@ -447,9 +449,10 @@ as Latin ones are.
 
 !!! warning "Trap: the UI's descriptors"
     The system UI's loop watches a fixed number of descriptors, `UI_FDS`
-    in `src/ui/main.c`: 19 of its own (Notifications' client and topic
-    among them), one for each connection the apps' service takes
-    (`CONFIG_PNUT_LIB_CONNS`, 8 by default) and 2 to spare, 29 in all.
+    in `src/ui/main.c`: 29 of its own (Notifications' client and topic
+    among them, and the call screen's 7), one for each connection the
+    apps' service takes (`CONFIG_PNUT_LIB_CONNS`, 8 by default) and 2 to
+    spare, 39 in all.
     Past that a watch fails (`-EBUSY`): an app's connection is closed as
     it is accepted, logging nothing, and the app tries again later. A
     client or topic added to the system UI goes into that count (see
