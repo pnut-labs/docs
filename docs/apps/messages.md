@@ -78,7 +78,9 @@ The **composer** at the foot sends by SMS to the thread's peer:
   middle softkey) or Enter sends what is typed, never an empty text. Its
   bubble is added and the field cleared. One send is out at a time; a
   refusal says "Not sent" under the field, no answer in time "Not
-  confirmed";
+  confirmed". It sends only on a submit a person's own key or tap made
+  (`by_hand`): submitted from the developer shell's keys, nothing is
+  sent and the field keeps its text;
 - what is typed is kept for its thread, from the composer's live echoes:
   given back whenever that thread is shown again (after the centre, the
   SIM PIN, Home and back, or a notification of it), until it is sent,

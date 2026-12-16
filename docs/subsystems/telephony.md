@@ -143,6 +143,27 @@ Service states' Who names each caller (see [Service states](service-states.md)).
 Others are told *Denied* (`DENIED`); a caller Service states cannot tell
 now, *Unavailable*. Four requests may wait for Who at once.
 
+**The AT command passed through** (Command, the shell's `telephony at`)
+only reads, for every caller
+([RFC 0030](https://github.com/pnut-labs/design/blob/master/rfcs/0030-telephony.md)).
+Once an omitted `AT` is added and the case ignored, it passes only `AT`,
+`ATI`, `AT+<NAME>?`, `AT+<NAME>=?` (not `AT+COPS=?`), and `AT+CSQ`,
+`AT+CLCC`, `AT+SPIC`, `AT+CEER`, `AT+CGMR`, `AT+CGMI`, `AT+CGMM`.
+`<NAME>` is a letter, then 1 to 15 letters or digits. Anything else is
+refused *Invalid* and the line is wiped unlogged, so no script can dial,
+answer, hang up, hold, send tones or send an SMS through it. Some names
+never pass, in any form:
+
+- the phone's and the SIM's identities: `SIMEI`, `CGSN`, `CIMI`, `CNUM`,
+  `ICCID`, `CICCID`, `CCID`;
+- the network's supplementary services, whose queries go out to the
+  network: `CLIR`, `CLIP`, `COLP`, `COLR`, `CUSD`, `CLCK`.
+
+`AT+COPS=?` is left out because a network scan holds the modem's one
+queue of commands for minutes, ahead of an emergency call. Telephony's
+own commands are not affected. Every name with special handling is in
+one table in `telephony.c`, `g_tel_passes`.
+
 ## Emergency numbers
 
 Telephony knows no emergency numbers, and refuses no number for the
@@ -199,7 +220,9 @@ done, as `AT+CPIN` does; the request's `tones` are marked sensitive
   `test_telephony_emergency`, `test_telephony_data_call`): the calls
   through the interface with a fake Service states and a fake modem, who
   may, a number reaching the modem whatever the SIM's state, and mobile
-  data giving way.
+  data giving way. `test_telephony_command_reads` and
+  `test_telephony_command_refused`: the lines the pass-through takes and
+  refuses, and that a refused one never reaches the modem.
 
 Every call test runs on a fake modem with made-up numbers. On the phone,
 nothing is dialled or answered by a test, and an emergency number is

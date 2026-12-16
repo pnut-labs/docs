@@ -94,6 +94,15 @@ The app treats **112** and **911** as emergency numbers
   with the number in the line, its Call row saying "Couldn't call" and
   why ("In a call", "Try again", or the state).
 
+**Only by hand.** The app places a call, any number, only on an event a
+person's own key or tap made (`by_hand`,
+[Keys from the shell](../system-ui/input.md#keys-from-the-shell)). From
+the developer shell's keys, a number submitted, 112 held, a Confirm, a
+Recent row or a contact's number calls no one, and the app logs "call
+refused: not by hand" at info, with no number. An emergency number is
+refused before anything is latched, so no call under way is hung up for
+it.
+
 !!! info "Why held, not tapped"
     One key pressed must not reach the emergency services. A row of
     Recent or a contact has no line to hold Enter in, so it asks first
