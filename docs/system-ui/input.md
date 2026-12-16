@@ -87,8 +87,8 @@ mark stays with it through a hold, its repeats and a short press sent
 when it is let go. Each source keeps its own Shift, Alt and Find, and its
 own held key: a Find the shell leaves down never turns the owner's next
 E into the primary action. A key of the shell's never ends a key the
-owner holds. The owner's key ends whatever the shell holds or repeats,
-and nothing more is sent for it.
+owner holds. Any key the owner presses, a modifier included, ends
+whatever the shell holds or repeats, and nothing more is sent for it.
 
 A screen reads the mark with `input_injected()` while a key is handed
 out. The events an app gets say it as `by_hand` (below).
