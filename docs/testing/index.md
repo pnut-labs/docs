@@ -258,6 +258,7 @@ Test images and the phone's shell: [Flashing](../getting-started/flashing.md),
 [The shell over serial](../getting-started/shell.md). A test on the phone
 never uses its owner's real data: made-up apps, made-up messages, no
 sends, no deletes. Calls are tested only against a fake modem
-(`tests/unit/test_call.c`, `test_telephony.c`): a test never dials or
+(`tests/unit/test_call.c`, `test_telephony.c`), and the call screen
+against a fake Telephony (`test_ui_callscr.c`): a test never dials or
 answers on the phone, and never an emergency number. A test never
 sends a PIN not known to be right: three wrong ones block the SIM.

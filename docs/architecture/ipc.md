@@ -51,7 +51,20 @@ for the answers it owes; one more than 8 waiting is answered busy.
 A client reconnects by itself when the connection is lost, waiting
 100 ms at first and up to 5 s, and tells its state handler each time.
 A service accepts 2 connections from one program at most (known by its
-pid), so one program cannot take every connection.
+pid), so one program cannot take every connection; one more is closed as
+soon as it is accepted, and its client tries again later. A service may
+allow more with `pnut_service_percaller()`, set before it accepts a
+connection. Settings allows 4 (`PNUT_SETTINGS_PERCALLER`): the system UI
+holds three at once while a settings screen is open (its log levels' link,
+the [call screen](../system-ui/calls.md)'s watch of the call volume and
+the screen's own watch), and one more lets a client reconnect before
+Settings has seen its old connection close.
+
+A service is told that a caller's connection went only through a stream.
+A module that gives a caller something for as long as its connection
+lasts, without a stream, asks `pnut_endpoint_open()` from time to time
+with the endpoint the request came from: Audio does so for a call's
+[Route](../subsystems/audio.md#calls-route).
 
 ## Streams and credit
 

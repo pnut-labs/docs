@@ -25,8 +25,9 @@ neighbours' network names, real messages, contacts and positions.
 
 A command typed in a **developer's shell** may do what the system UI may
 ([RFC 0012](https://github.com/pnut-labs/design/blob/master/rfcs/0012-developer-access.md)):
-read and change every setting, but never learn a secret's value. The
-developer's shells are NxInit's services `console` and `adbd`
+read and change every setting, but never learn a secret's value.
+Telephony's Hold, which puts a call on hold, is not the shell's: only
+the system UI may. The developer's shells are NxInit's services `console` and `adbd`
 (`CONFIG_PNUT_SETTINGS_SHELLS`); a command counts as theirs when Service
 states finds the shell among its parents.
 
@@ -39,7 +40,8 @@ built with `CONFIG_PNUT_COMMANDS`; some only with the program they talk
 to.
 
 Some act for real: `messages send` sends, `radio send` transmits,
-`telephony pin` hands the SIM a code, and `telephony at` reaches the
+`telephony pin` hands the SIM a code, `telephony answer` and
+`telephony hangup` answer and end a call, and `telephony at` reaches the
 modem, with commands that only read. `contacts`, `messages` and `location`
 print the owner's data. On a phone in use, keep to made-up data and to
 commands that only read.
@@ -72,7 +74,7 @@ commands are built.
 | [`radiobench`](#radiobench) | the Radio app's network and decoder, measured | the Radio app's library |
 | [`screen`](#screen) | the framebuffer as a picture | the system UI |
 | [`settings`](#settings) | any program's settings | always |
-| [`telephony`](#telephony) | the modem, the SIM's PIN, an AT command | always |
+| [`telephony`](#telephony) | the modem, the SIM's PIN, an AT command, a call answered or ended | always |
 | [`uidemo`](#uidemo) | an app showing one of the system UI's templates | the system UI |
 | [`wifi`](#wifi) | Wi-Fi's state, a scan, a network joined and left | always |
 
@@ -187,8 +189,12 @@ says so.
 
 A key from the shell never places a call, sends an SMS or sends the
 SIM's PIN: Phone, Messages and the SIM PIN screen act only on a
-person's own key or tap. The shell's own `telephony pin`,
-`telephony puk` and `messages send` stay, as commands a developer types.
+person's own key or tap. Nor does it answer a call, send a tone, or mute
+or hold one; it may end or decline one
+([Calls on screen](../system-ui/calls.md#keys-from-the-developers-shell)).
+The shell's own `telephony pin`,
+`telephony puk`, `telephony answer`, `telephony hangup` and
+`messages send` stay, as commands a developer types.
 
 ### location
 
@@ -333,7 +339,15 @@ usage: telephony                     the state
        telephony pin <PIN>           the SIM's PIN
        telephony puk <PUK> <PIN>     its PUK, and a new PIN
        telephony at <command> [<ms>] one AT command
+       telephony answer              answer the call ringing here
+       telephony hangup              hang up, or decline, the call
 ```
+
+`answer` and `hangup` act for real, on the call under way (id 0):
+`answer` takes the call ringing here, `hangup` ends the call, or declines
+one ringing here. Each prints `The modem took it: the call topic says
+what follows`, or Telephony's refusal, such as no call. The shell never
+dials, and Hold is the system UI's alone.
 
 `at` passes one AT command through and prints its answer, waiting 10 s,
 or the milliseconds given (1 to 180000). Only commands that read pass:

@@ -2,20 +2,17 @@
 
 Audio, in the media program beside [Haptics](haptics.md), plays sound on
 the speaker: the built-in sounds by name, and one stream of MP3 from the
-network, mixed together, each by its **use**. It keeps the volumes.
+network, mixed together, each by its **use**. It keeps the volumes, and
+gives the speaker to the modem for a call (**Route**).
 Design: [RFC 0032](https://github.com/pnut-labs/design/blob/master/rfcs/0032-audio.md);
-the interface: [Audio](../interfaces/audio.md).
-
-This page goes beyond RFC 0032 in two places: streams (**PlayStream**)
-and the media volume an app sets (**SetMediaVolume**) are built, but the
-RFC does not describe them yet. See also
+the interface: [Audio](../interfaces/audio.md). See also
 [Where it differs from RFC 0032](#where-it-differs-from-rfc-0032).
 
 | Part | Code |
 |---|---|
-| The service: calls, topic, volumes, built-in sounds | [`src/media/audio.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/audio.c) |
+| The service: calls, topic, volumes, built-in sounds, a call's route | [`src/media/audio.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/audio.c) |
 | The mixer | [`src/media/mixer.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/mixer.c) |
-| The output, on NuttX's audio driver | [`src/media/output.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/output.c) |
+| The output, on NuttX's audio driver; the call's switches written | [`src/media/output.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/output.c) |
 | WAV files | [`src/media/wav.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/wav.c) |
 | A stream: its reader and decoder threads | [`src/media/stream.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/media/stream.c) |
 | libpnut's MP3 decoder (minimp3) and HTTP client | [`src/lib/mp3.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/mp3.c), [`src/lib/http.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/http.c) |
@@ -31,19 +28,23 @@ RFC does not describe them yet. See also
 | **Stop** (2) | a sound, or the stream, by its handle |
 | **PlayStream** (3) | an `http://` URL of MP3, with its use; answered with a handle at once, before it connects |
 | **SetMediaVolume** (4) | the media volume, 0 to 10; answered with the volume now in effect |
+| **Route** (5) | the speaker to the modem for a call, and back; Telephony's alone ([Calls: Route](#calls-route)) |
 
-- The `audio` topic says which uses play, how the stream goes, and the
-  media volume ([What the topic says](#what-the-topic-says)).
+- The `audio` topic says which uses play, how the stream goes, the
+  media volume, and whether a call has the speaker
+  ([What the topic says](#what-the-topic-says)).
 - So far Audio's callers are the [Radio app](../apps/radio.md) (a
-  station's stream, the media volume) and the shell's `audio`. Nothing
-  else plays a sound yet: an alarm or a timer ringing only vibrates, and
-  so does a notification that alerts.
+  station's stream, the media volume), [Telephony](telephony.md)
+  (Route), the system UI's call screen (the `ring` of a call ringing
+  here, played again every 2.5 s) and the shell's `audio`. Nothing else
+  plays a sound yet: an alarm or a timer ringing only vibrates, and so
+  does a notification that alerts.
 - Not built yet: a file handed over to play, the **Output** and **Input**
-  streams of RFC 0032 (the microphone), **Route** (the speaker to the
-  modem for a call), Opus. MP3 plays in streams only.
-- A caller is not checked yet: any caller may stop any handle or set the
-  media volume, and nothing ties a sound to its caller. A looping sound
-  plays until someone stops its handle, even after its caller has gone.
+  streams of RFC 0032 (the microphone), Opus. MP3 plays in streams only.
+- Route's caller is checked; no other caller is yet. Any caller may stop
+  any handle or set the media volume, and nothing ties a sound to its
+  caller. A looping sound plays until someone stops its handle, even
+  after its caller has gone.
 
 What Play and Stop refuse:
 
@@ -73,7 +74,8 @@ the lower ones are heard:
   keeps its place in time.
 - The topic's `uses` has a bit for each use playing (`1 << use`, media
   being 0). A stream's use counts once it plays, silent or not.
-- There is no call use yet: calls wait for Route.
+- There is no call use. While a call has the speaker
+  ([Calls: Route](#calls-route)), every use is muted, the alarm too.
 
 ## Volumes
 
@@ -84,16 +86,22 @@ The volumes are Audio's settings (owner `audio`, see
 |---|---|
 | `volume.ring` | ring, alarm (never below 1), notification and interface |
 | `volume.media` | media; also what SetMediaVolume sets |
-| `volume.call` | calls: not used yet |
+| `volume.call` | calls: the modem's speaker gain, which Telephony sets; never a level of the mixer |
 
 - In the mixer, 10 is 0 dB and each step down is 3 dB less; 0 is
   silent. The default, 6, is 12 dB below full.
 - A change of a setting takes effect in the mixer at once, on a stream
   playing from its next fill; it is heard behind the output's buffers
   (see [The output](#the-output)).
+- Audio makes no use of `volume.call`. [Telephony](telephony.md) reads
+  it, and gives the modem its speaker gain with `AT+COUTGAIN`, 0 to 7:
+  the volume × 7 / 10, rounded, so the default 6 gives 4, the modem's
+  own. It sets it as a call takes the speaker, and again when the
+  setting changes during the call.
 - The system UI has no Sound screen yet. Set them with
   `settings set audio volume.ring 5`, the media volume with
-  `audio volume <n>`, or with the Radio app's Volume level.
+  `audio volume <n>`, or with the Radio app's Volume level, and the call
+  volume, during a call, with the call screen's Volume tile.
 
 ## SetMediaVolume
 
@@ -114,6 +122,88 @@ volume with **SetMediaVolume**:
 - If Settings does not keep a write, the volume goes back to the
   setting's, and any volume set meanwhile with it (logged as a warning).
 - Any caller may set it, for now.
+
+## Calls: Route
+
+A call is heard through the modem. On the T-Deck Max a switch on the
+board, in front of the speaker's amplifier, gives the amplifier either
+the codec's output or the modem's, never both. The modem has its own
+microphone: Audio records nothing for a call.
+
+[Telephony](telephony.md) asks for the speaker with **Route**, `modem`
+true, when it dials and when a call is answered, and gives it back,
+`modem` false, when the call ends. While a call has the speaker:
+
+- the switch goes to the modem (`/dev/audio_sel` on the T-Deck Max), and
+  the amplifier is held on (`/dev/amp_en`);
+- every use is muted in the mixer, the alarm too. What plays is still
+  read at the output's pace: a stream keeps its place in time, and is
+  heard again once the route is given back. A Play meanwhile is taken,
+  and plays silent;
+- the topic's `routed` is true. Its `uses` still has a bit for each use
+  playing, muted or not.
+
+Given back, the switch goes to the codec, and Audio sets the amplifier
+as the output has it: on while the codec's output is reserved, else
+off. A Route that asks for what already is answers OK, and changes only
+the connection Audio watches (below): the one it came on.
+
+Audio does not keep the chip out of light sleep for a call: Telephony
+holds it awake, with `/dev/awake` on the T-Deck Max.
+
+### Telephony's alone
+
+Audio asks [Service states](service-states.md)' **Who** which program
+sent the Route, from the caller's pid. What Route answers:
+
+| Answer | When |
+|---|---|
+| OK | Telephony's; also when it asks for what already is |
+| *Denied* | any other program, the system UI among them, or the shell; also a Who that fails in a way not under *Unavailable* (`for Telephony alone`) |
+| *Unavailable* | Service states cannot be reached, or does not answer in time (`who calls cannot be told now`) |
+| *Busy* | two Route requests already wait for Service states' answer |
+
+### Given back by itself
+
+The route is given back when Telephony's connection to Audio goes, so
+that a Telephony that crashes cannot leave the speaker the modem's.
+
+- Only a stream is told when its connection closes, and Route has none.
+  While routed, Audio looks at the connection Route came on once a
+  second (`AUDIO_ROUTE_MS`), with libpnut's `pnut_endpoint_open()`:
+  true while that connection is open and is the same one, not a later
+  connection in its place. The speaker comes back up to 1 s after the
+  connection went.
+- A connection that has gone already when Route is answered gives the
+  route back at once.
+- The media program stopping gives it back too.
+- If Audio cannot have a timer for the look, a connection that goes is
+  not noticed: the route is kept until given back (logged as a warning).
+
+!!! info "Why the amplifier is switched on again after each release"
+    The board's audio driver switches the amplifier off as the codec's
+    output stops, and again as it is released (see
+    [The output](#the-output)), call or not, and the call's sound would
+    go with it. So while routed, the output's thread switches the
+    amplifier on again at once, right after each release. It does so
+    under Audio's lock, held across the driver's call: Route's switches
+    are never written between the two. Should that write fail, Audio
+    logs it as a warning. Nothing switches it on at the stop, which waits
+    until the codec has played every buffer queued, about half a second:
+    during a call the output still stops after a sound, the ring among
+    them, about 2 s after the call is answered, and the other end is not
+    heard for that half second.
+
+!!! info "Why the switch goes to the codec at Audio's start"
+    The board's lines keep their state. A media program that ended while
+    a call had the speaker, without giving it back (a crash), left the
+    switch at the modem. So as Audio starts it sets the switch to the
+    codec. The amplifier it leaves to the driver.
+
+A target without the two lines (`CONFIG_PNUT_AUDIO_SEL` or
+`CONFIG_PNUT_AUDIO_AMP` empty, see [Configuration](#configuration))
+still serves Route: it mutes what plays and says `routed`, and logs once
+that it only mutes.
 
 ## The built-in sounds
 
@@ -158,7 +248,8 @@ thread calls it with a buffer to fill.
 - Up to **4** sounds at once, and the stream. A Play with four playing is
   refused (*Busy*, `FULL`).
 - Each sound is resampled to **48 kHz** by linear interpolation, scaled by
-  its use's volume, muted or ducked under a higher use, summed with the
+  its use's volume, muted or ducked under a higher use (or muted
+  whatever its use, while a call has the speaker), summed with the
   others, high-passed, and clipped to 16 bits.
 - The high-pass: two first-order sections, 12 dB an octave below
   `CONFIG_PNUT_AUDIO_HIGHPASS` (300 Hz; 0 to 2000, 0 for none). What the
@@ -219,7 +310,8 @@ failed`). It fails when:
     amplifier on and the chip out of light sleep (see
     [Power management](../architecture/power.md)). The 2 s after the last
     sound keep a run of short sounds from switching it on and off each
-    time.
+    time. During a call Audio holds the amplifier on itself, without
+    the codec (see [Calls: Route](#calls-route)).
 
 !!! info "Why buffers of 170 ms"
     How well the speaker plays follows how many buffers a second the
@@ -445,6 +537,7 @@ The [Radio app](../apps/radio.md#playing) puts each in plain words.
 | `stream_buffered_ms` | what waits to be played, MP3 and decoded, to a tenth of a second |
 | `stream_underruns` | the times the mixer found its ring dry while it played (not at its end) |
 | `volume_media` | the media volume in effect |
+| `routed` | the speaker is the modem's, for a call ([Calls: Route](#calls-route)) |
 
 - Published when anything in it changes. While a stream goes, its
   figures are looked at once a second and at each change of its state.
@@ -464,6 +557,14 @@ its bitrate), buffers (with its underruns), failed (with its reason),
 stopped. A stream's URL and the media volume set are logged at debug
 only.
 
+A call's route, at info: `The speaker is the modem's, for a call: what
+plays muted`, `The speaker given back`, and `Telephony's connection
+went: the speaker given back`. On a target without the switches, once:
+`No switches for a call's audio: Route only mutes what plays`. As
+warnings: a switch not written (`<device> not set: <error>`),
+`No timer for the route: kept until given back: <error>`, and, at
+start, `No Service states: <error>; Route refused`.
+
 ## The shell
 
 ```text
@@ -478,6 +579,8 @@ audio volume <0-10>                    the media volume, as an app sets it; prin
   `notification` their own, `click` and `error` interface, any other
   media. A stream's use is media unless given.
 - The volumes are settings: `settings set audio volume.ring 5`.
+- `audio` does not say whether a call has the speaker, and the shell
+  cannot route it: Route is Telephony's alone.
 - Each waits 3 s for Audio: `Audio does not answer (is the media program
   running?)`.
 
@@ -499,11 +602,19 @@ nsh> audio stop 7
 |---|---|---|
 | `CONFIG_PNUT_AUDIO` | y | Audio in the media program (needs NuttX's `AUDIO`) |
 | `CONFIG_PNUT_AUDIO_DEVICE` | empty | the speaker's device, Board not asked |
+| `CONFIG_PNUT_AUDIO_SEL` | empty | the switch in front of the amplifier, a GPIO device: 1 the modem's audio, 0 the codec's |
+| `CONFIG_PNUT_AUDIO_AMP` | empty | the amplifier's switch, a GPIO device, held on for a call |
 | `CONFIG_PNUT_AUDIO_SOUNDS` | `/usr/share/sounds` | the built-in sounds' directory |
 | `CONFIG_PNUT_AUDIO_HIGHPASS` | 300 | the speaker's high-pass, Hz; 0 for none |
 | `CONFIG_PNUT_AUDIO_STREAM` | y | PlayStream (needs TCP and name lookups; brings libpnut's MP3 decoder) |
 | `CONFIG_PNUT_AUDIO_STREAM_PRIORITY` | 110 | the decoder thread's priority |
 | `CONFIG_PNUT_USR`, `CONFIG_PNUT_USR_DEVNO` | y, 3 | `/usr`, and the RAM disk it is mounted from |
+
+With `CONFIG_PNUT_AUDIO_SEL` or `CONFIG_PNUT_AUDIO_AMP` empty, Route
+only mutes what plays. The T-Deck Max's
+[`fragment.config`](https://github.com/pnut-labs/pnut-os/blob/master/configs/tdeck-max/fragment.config)
+sets them to `/dev/audio_sel` and `/dev/amp_en`, two lines of its XL9555
+I/O expander. Audio opens the device at each write and closes it after.
 
 The top-level Makefile fetches minimp3 (`make minimp3`), pinned, for a
 target with streams or the Radio app.
@@ -517,8 +628,14 @@ target with streams or the Radio app.
   output and sounds written by the test; the test mixes as the output's
   thread would: play and the topic (`test_audio_plays`), the errors and
   the four-sound limit, the volumes and the alarm's floor, no speaker;
-  the media volume (`test_audio_media_volume`), refused, and without
-  Settings; streams from a server of the test's own on 127.0.0.1 serving
+  a call's route (`test_audio_route`), with a fake Service states and
+  the switches written to fake lines: the switch set to the codec at
+  start, Route refused to the system UI and the shell, Telephony's
+  muting every use, the alarm too, the amplifier switched on again after
+  a release, the route given back as asked and once Telephony's
+  connection closes (within 5 s); the media volume
+  (`test_audio_media_volume`), refused, and without Settings; streams
+  from a server of the test's own on 127.0.0.1 serving
   silent MP3 frames: refused (`test_audio_stream_refused`), playing,
   replaced, the speaker failing, no speaker; streams whose names are
   looked up for ever, stopped and replaced without the loop waiting
@@ -542,17 +659,27 @@ client reach 127.0.0.1. Without it they fail on the public-only rule.
 
 ## Where it differs from RFC 0032
 
-- **PlayStream and SetMediaVolume**, and the stream's fields and
-  `volume_media` on the topic, go beyond the RFC, which does not describe
-  them yet.
 - **Buffers of 170 ms**, where the RFC starts with 20 ms periods: see
   [The output](#the-output).
-- **The amplifier:** the RFC has Board list the amplifier's rail and
-  Audio switch it. On the T-Deck Max the board's audio driver switches it
+- **A stream's decoded ring** holds 1 s, where the RFC has half a
+  second: see [The reader and the decoder](#the-reader-and-the-decoder).
+- **The amplifier:** the RFC has Audio switch it, powered only while
+  something plays. On the T-Deck Max the board's audio driver switches it
   while the codec is reserved, so Audio holds the reservation only while
-  playing.
-- **Decoding** runs on the stream's own threads, not the media program's
-  worker: the media program's loop has none.
-- **Not yet:** the call use and Route, Output, Input, a file handed
-  over, Opus; the topic does not say a stream is muted, nor that the
-  microphone records; callers are not checked.
+  playing. Audio switches it itself only for a call.
+- **The switch and the amplifier's line** are named by the build's
+  options (`CONFIG_PNUT_AUDIO_SEL`, `CONFIG_PNUT_AUDIO_AMP`), not by
+  Board's description, and a target without them still has Audio, its
+  Route muting only. The RFC has Board list them, and no Audio without
+  them.
+- **No call use:** the RFC lists one, at the call volume. A call is
+  Route instead, which mutes every use, and the topic says it with
+  `routed`, not with a bit of `uses`. The call volume is the modem's
+  speaker gain, which Telephony sets, as the RFC has it.
+- **No worker:** the RFC decodes on the media program's worker; the
+  media program has none. The built-in sounds are read whole at start,
+  and a stream is decoded on its own thread.
+- **Not yet:** Output, Input, a file handed over, Opus; the topic does
+  not say a stream is muted (during a call only `routed` says that
+  everything is), nor that the microphone records; no caller but
+  Route's is checked.

@@ -54,7 +54,7 @@
 - [Location](https://pnut-labs.github.io/docs/subsystems/location/): the GNSS receiver over UBX
 - [Motion](https://pnut-labs.github.io/docs/subsystems/motion/): the sensor hub's virtual sensors: still or moving, steps, gestures
 - [Haptics](https://pnut-labs.github.io/docs/subsystems/haptics/): the vibration motor, its effects and patterns
-- [Audio](https://pnut-labs.github.io/docs/subsystems/audio/): the speaker: built-in sounds, a stream of MP3 from the network, the volumes
+- [Audio](https://pnut-labs.github.io/docs/subsystems/audio/): the speaker: built-in sounds, a stream of MP3 from the network, the volumes, the speaker given to the modem for a call
 - [Storage (cards)](https://pnut-labs.github.io/docs/subsystems/storage-cards/): the SD card in each slot, mounted at /media/sd<n>, FAT only, never formatted
 - [Firmware updates](https://pnut-labs.github.io/docs/subsystems/updates/): the two slots, a trial, the confirmation
 
@@ -73,6 +73,7 @@
 ## System UI
 
 - [Screens and the stack](https://pnut-labs.github.io/docs/system-ui/screens/): the ui program on LVGL at one bit, its screens as a stack
+- [Calls on screen](https://pnut-labs.github.io/docs/system-ui/calls/): the system UI's full screen for a call: answer, decline and end, Mute, Hold, the call volume, the keypad's tones, the ring, Call ended, keys from the shell
 - [Keys and input](https://pnut-labs.github.io/docs/system-ui/input/): the keys, repeats and holds, typed text, touch
 - [E-paper redraw rules](https://pnut-labs.github.io/docs/system-ui/epaper/): when the panel is redrawn, partial and full refreshes
 - [App hosting](https://pnut-labs.github.io/docs/system-ui/apps/): who an app is, the pnut.Ui interface, the life cycle, answers owed, failures, limits

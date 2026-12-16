@@ -279,7 +279,7 @@ An app translates in its own domain, its id:
 |---|---|
 | `test_language` | the language chosen and applied, the packs listed, the check of a pack, plurals as they are used |
 | `test_ui_lang` | Settings › Language: the offer, the restart, Power refusing or not answering, cancelling, no pack, several packs |
-| `test_ui_langs` | the system UI drawn in each pack's language from the packs `make packs` builds: Home, Menu, a folder, Settings, the Language offer, an alarm ringing; plurals and dates; a pack refused |
+| `test_ui_langs` | the system UI drawn in each pack's language from the packs `make packs` builds: Home, Menu, a folder, Settings, the Language offer, an alarm ringing, a call's screens ([Calls on screen](calls.md#languages)); plurals and dates; a pack refused |
 | `test_daynames` | the days' and months' names in English and in each pack's language |
 | `tests/tools/test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
 

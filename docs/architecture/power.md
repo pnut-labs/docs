@@ -24,7 +24,8 @@ ESP32-S3 light-sleeps until the scheduler's next timer.
 - an I2C transfer, an SPI DMA transfer;
 - console input, for 6 s;
 - `/dev/awake` while it is open, for a program that needs the device
-  awake.
+  awake: Telephony holds it from a call's ring or dial to its end
+  ([A call's sound](../subsystems/telephony.md#a-calls-sound)).
 
 The named holds show in `/proc/pm/wakelock0` on the device. Wake
 sources: the keyboard, the touch layer while it is open, LoRa's DIO1, the

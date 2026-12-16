@@ -11,7 +11,7 @@ what the owner did ([Templates](templates.md)).
 | Key | Outside a text field |
 |---|---|
 | W, S, A, D | up, down, left, right |
-| E, Enter | the primary action (Open, Select); on a List's row of its own action, Enter runs the action and E opens the row |
+| E, Enter | the primary action (Open, Select); on a List's row of its own action, Enter runs the action and E opens the row; on a call's screen, E flips a tile and Enter answers or opens the keypad |
 | Q, Backspace | back |
 | Alt + Backspace | held 0.5 s, **Home** (never the app's); let go sooner, back |
 | Alt + Enter | the screen's options |
@@ -62,6 +62,7 @@ sooner.
 | Alt + Backspace | a Readout's line | 0.5 s: Home | the line cleared |
 | Enter, F2 | a Readout's line | 0.5 s: the line submitted marked `held` | the line submitted |
 | Enter, F2 | the alarm ringing screen | 1 s: Stop | as any other key on that screen |
+| Enter, F2 | a call's screen ([Calls on screen](calls.md#keys-and-taps)) | 1 s: as let go sooner | answers a call ringing here; once answered, opens the keypad, and F2 hides it. Over the keypad Enter has no hold: it hides the keypad as it is pressed |
 
 Another key pressed while a hold waits drops it, but Enter or F2 in a
 Readout's line: it was tapped, and is sent first, so a sum's Enter typed
