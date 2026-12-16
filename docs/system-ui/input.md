@@ -73,6 +73,26 @@ over by the next key is not lost.
     Input reads what the keyboards hold: a key already let go was tapped.
     A tap on Enter in Dial never calls an emergency number as held.
 
+## Keys from the shell
+
+The developer shell's `keys` command
+([The shell](../getting-started/shell.md#keys)) writes to a device of its
+own, the uinput keyboard (`/dev/ukeyboard`, named by
+`CONFIG_PNUT_UI_KEYS_DEVICE`). The keyboard, the function keys and the
+touch layer take no writes: the image leaves `CONFIG_INPUT_INJECT` off,
+so no task can make a key look like the owner's.
+
+Input marks every key from the virtual keyboard as the shell's, and the
+mark stays with it through a hold, its repeats and a short press sent
+when it is let go. Each source keeps its own Shift, Alt and Find, and its
+own held key: a Find the shell leaves down never turns the owner's next
+E into the primary action. A key of the shell's never ends a key the
+owner holds. Any key the owner presses, a modifier included, ends
+whatever the shell holds or repeats, and nothing more is sent for it.
+
+A screen reads the mark with `input_injected()` while a key is handed
+out. The events an app gets say it as `by_hand` (below).
+
 ## Typed text and apps
 
 An app never sees keys typed: the field is the system UI's, and the app
@@ -89,6 +109,15 @@ is sent the text as a **Text** event (up to 480 bytes), with these marks:
 no row). An Editor's text is not sent this way: it goes up as **Edited**
 and is read back in chunks ([Editor](templates.md#editor)). Typed text is
 never logged, and the fields' buffers are wiped when they close.
+
+**`by_hand`.** A Text event and an Input event (a row opened, an
+option, a Confirm) say whether a person's own key or tap made them:
+true only while the system UI handles a key of a real keyboard, a tap,
+or a finger on the glass. A key from the shell gives false, and so does
+an event sent with nothing in hand, such as an echo from a timer. A
+field left unset reads false, so anything that misses the mark fails
+closed. Phone places no call, Messages sends no SMS, and the SIM PIN
+screen sends no code without it.
 
 ## Touch
 

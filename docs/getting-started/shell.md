@@ -39,7 +39,8 @@ built with `CONFIG_PNUT_COMMANDS`; some only with the program they talk
 to.
 
 Some act for real: `messages send` sends, `radio send` transmits,
-`telephony at` reaches the modem. `contacts`, `messages` and `location`
+`telephony pin` hands the SIM a code, and `telephony at` reaches the
+modem, with commands that only read. `contacts`, `messages` and `location`
 print the owner's data. On a phone in use, keep to made-up data and to
 commands that only read.
 
@@ -170,18 +171,24 @@ With no arguments, what plays. An effect plays as its own use by default
 ### keys
 
 ```text
-usage: keys [-d <device>] <key>...
+usage: keys <key>...
   a character; enter bs space find f1 f2 f3;
   alt+<key> shift+<key> find+<key>; hold+<either>;
   text <word>
 ```
 
-Keys are written to the keyboard's device (`/dev/kbd0` by default) as its
-driver reports them, and Input reads them as the driver's
-([Keys and input](../system-ui/input.md)). `hold+` holds a key or a chord
-for 0.6 s (`hold+alt+bs`: Home); `text <word>` types the word's
-characters. The image needs `CONFIG_INPUT_INJECT`, as the T-Deck Max's
-has.
+Keys are written to the shell's virtual keyboard, the uinput keyboard
+(`/dev/ukeyboard`), one event at a time. Input marks each as the shell's
+([Keys from the shell](../system-ui/input.md#keys-from-the-shell)).
+`hold+` holds a key or a chord for 0.6 s (`hold+alt+bs`: Home);
+`text <word>` types the word's characters. The image needs
+`CONFIG_UINPUT_KEYBOARD`, as the T-Deck Max's has; without it, `keys`
+says so.
+
+A key from the shell never places a call, sends an SMS or sends the
+SIM's PIN: Phone, Messages and the SIM PIN screen act only on a
+person's own key or tap. The shell's own `telephony pin`,
+`telephony puk` and `messages send` stay, as commands a developer types.
 
 ### location
 
@@ -329,7 +336,12 @@ usage: telephony                     the state
 ```
 
 `at` passes one AT command through and prints its answer, waiting 10 s,
-or the milliseconds given (1 to 180000). See
+or the milliseconds given (1 to 180000). Only commands that read pass:
+`AT` and `ATI`; `AT+<NAME>?` and `AT+<NAME>=?`, but not `AT+COPS=?`; and
+`AT+CSQ`, `AT+CLCC`, `AT+SPIC`, `AT+CEER`, `AT+CGMR`, `AT+CGMI` and
+`AT+CGMM`. Anything else is refused *Invalid*: a set form, a dial, a
+second command after `;`, a space. The phone's and the SIM's identities
+and the network's supplementary services never pass, in any form. See
 [Telephony](../subsystems/telephony.md) and the modem's traps in
 [Device and tooling traps](../traps.md).
 
