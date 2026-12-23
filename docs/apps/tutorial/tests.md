@@ -312,7 +312,7 @@ a test image of its own, and put master back on the phone afterwards
   ([Notifications](../../subsystems/notifications.md#who-may-post)).
 - **Slow work.** A file larger than a few bytes, a folder listed: a job
   on a worker thread, with a Busy meanwhile
-  ([The event loop](../../architecture/loop.md#the-budget)); Notes and Files
+  ([Jobs](../../architecture/loop.md#jobs)); Notes and Files
   do so ([Notes](../notes.md), [Files](../files.md)).
 - **Send it.** An app for everyone starts as an issue in pnut-os: say
   what it is for, and wait for an answer before you write much more; the

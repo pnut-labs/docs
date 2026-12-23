@@ -184,15 +184,20 @@ says. The app defines the marks in its own header, as Twofold's
    shows is seen: Messages, hidden, shows a message arriving in the open
    thread without marking it read, and marks it on Shown.
 7. **Stop:** save, give the token, and Leave, all within 3 s; past that
-   the task is stopped. An app that crashes three times in a row is
-   disabled until the owner tries it again.
+   the task is stopped. A background job is told to stop first, or the save
+   waits behind it
+   ([Telling it to stop](../architecture/loop.md#telling-it-to-stop)). An
+   app that crashes three times in a row is disabled until the owner tries
+   it again.
 8. **The connection gone** (the system UI restarted): stop the loop.
 
 The apps' contract is to answer an event that needs a new screen within
 **200 ms**, so that the answer is drawn with the owner's key. Slow work
 (a file read or written, a folder listed) goes to a job on a worker
-thread ([The event loop](../architecture/loop.md#the-budget)): Notes and
-Files run one worker.
+thread ([Jobs](../architecture/loop.md#jobs)): Notes and Files run one
+worker. Work that computes for long, a game's search for a move, goes to a
+[background job](../architecture/loop.md#background-jobs), which keys and the
+screen never wait for.
 
 !!! warning "Trap: a flash write on every move"
     A flash write holds the whole phone while it lasts. Twofold first

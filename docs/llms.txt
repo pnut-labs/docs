@@ -60,8 +60,8 @@
 
 ## Architecture
 
-- [Programs and modules](https://pnut-labs.github.io/docs/architecture/programs/): the programs NxInit starts, each running services as modules of one loop
-- [The event loop](https://pnut-labs.github.io/docs/architecture/loop/): one loop a program, sized when made, its budget, jobs on workers
+- [Programs and modules](https://pnut-labs.github.io/docs/architecture/programs/): the programs NxInit starts, each running services as modules of one loop; the priorities they and NuttX's threads run at
+- [The event loop](https://pnut-labs.github.io/docs/architecture/loop/): one loop a program, sized when made, its budget, jobs on workers, and background jobs for work that computes for long: an example, their rules, telling them to stop, testing them
 - [IPC: services, clients, streams](https://pnut-labs.github.io/docs/architecture/ipc/): services on local sockets, calls, streams and credit
 - [Topics and settings](https://pnut-labs.github.io/docs/architecture/topics-settings/): uORB topics, and how programs declare and read settings
 - [Generated code](https://pnut-labs.github.io/docs/architecture/generated/): the code made from each interface's .proto file
