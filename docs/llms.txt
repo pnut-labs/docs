@@ -70,6 +70,7 @@
 - [Power management](https://pnut-labs.github.io/docs/architecture/power/): light sleep on NuttX's power management, who holds the device awake
 - [Memory](https://pnut-labs.github.io/docs/architecture/memory/): internal RAM and PSRAM, statics, stacks, the ram-check
 - [Reading JSON](https://pnut-labs.github.io/docs/architecture/json/): pnut/json.h, a reader fed as a reply comes: paths, limits, an example
+- [Fetching over HTTP](https://pnut-labs.github.io/docs/architecture/fetch/): pnut/fetch.h, one download into memory or a file: the deadline, the size, the hosts, the app's own check, every error, testing it
 
 ## System UI
 

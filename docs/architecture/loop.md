@@ -34,7 +34,8 @@ on that program waits meanwhile — the system UI's keys, a service's other
 callers. Slow work (a file rewritten, a modem's long answer) goes to a
 **job** on a worker thread (`pnut_job_submit()`): it gets a copy of its
 input, calls none of the library's functions, and its result comes back to
-the loop.
+the loop. A download has a helper that does this for you:
+[Fetching over HTTP](fetch.md).
 
 !!! warning "Trap: file reads per draw"
     Reading a small file from the flash is not free: the system UI once

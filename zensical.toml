@@ -30,6 +30,7 @@ nav = [
     { "Power management" = "architecture/power.md" },
     { "Memory" = "architecture/memory.md" },
     { "Reading JSON" = "architecture/json.md" },
+    { "Fetching over HTTP" = "architecture/fetch.md" },
   ] },
   { "Subsystems" = [
     { "Start-up" = "subsystems/startup.md" },

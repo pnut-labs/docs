@@ -93,7 +93,7 @@ The shared fakes in `tests/unit`:
 |---|---|
 | `fake_app.h` | an app of the system UI's tests: the test's own task, with its manifest, drawing into a frame in memory |
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
-| `fake_server.c` | an HTTP server on 127.0.0.1, for the HTTP client's and the Radio directory's tests |
+| `fake_server.c` | an HTTP server on 127.0.0.1, for the tests of the HTTP client, of the fetch helper and of what downloads through them ([an example](../architecture/fetch.md#testing-code-that-uses-it)) |
 | `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
 | `fake_nuttx/` | the kernel's parts the e-paper driver needs, for `test_uc8253` |
 
@@ -117,7 +117,9 @@ in front of the calls that read it or sleep. A test does nothing for it.
   ([issue 255](https://github.com/pnut-labs/pnut-os/issues/255)): run one
   again by itself before believing it.
 
-The simulator's tests keep NuttX's clock.
+A test that times how long its loop is held needs the computer's clock as
+it is: `test_fetch` sets `CLOCK_LIBS` empty for itself in
+`tests/unit/Makefile`. The simulator's tests keep NuttX's clock.
 
 ### The screens tests' helpers
 
@@ -166,8 +168,9 @@ unit job went from about 38 to about 22 minutes):
   build: `tdeck-max` is the one target with the system UI and the apps.
 - A test with flags of its own (`TEST_CFLAGS`) compiles every source
   itself, with them: the gettext tests (`test_ui_langs`, `test_language`,
-  `test_daynames`) and `test_http` (which wraps `connect()` and
-  `getaddrinfo()`). A test's own extra files go in `TEST_SRCS`.
+  `test_daynames`), and `test_http` and `test_fetch` (which wrap
+  `connect()` and `getaddrinfo()`) among them. A test's own extra files
+  go in `TEST_SRCS`.
 - The tests run one at a time, which is now most of the unit job's time.
 
 !!! warning "Trap: a test's flags in its target's CFLAGS"
