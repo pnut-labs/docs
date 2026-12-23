@@ -29,6 +29,7 @@ nav = [
     { "Storage layout" = "architecture/storage.md" },
     { "Power management" = "architecture/power.md" },
     { "Memory" = "architecture/memory.md" },
+    { "Reading JSON" = "architecture/json.md" },
   ] },
   { "Subsystems" = [
     { "Start-up" = "subsystems/startup.md" },
