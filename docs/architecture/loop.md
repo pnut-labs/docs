@@ -58,8 +58,10 @@ Both take the same arguments: `run(arg)` runs on the worker, then
 
 - **`arg` is the job's own:** a copy of its input, and room for its
   result; never a module's state. Until `done`, the loop leaves it alone.
-- **`run` calls none of libpnut's functions,** and ends in bounded time:
-  no read without a timeout.
+- **`run` calls none of libpnut's functions,** except those whose header
+  gives them to a worker, as the HTTP client's (`pnut/http.h`) and the JSON
+  reader's (`pnut/json.h`). It ends in bounded time: no read without a
+  timeout.
 - **Jobs run in the order they were queued.** With one worker, the
   default, each waits for those before it.
 - **A job holds one of the loop's `jobs` until its `done`,** which may
@@ -197,8 +199,8 @@ at once, since `primes_stop()` sets the flag.
 ### The rules
 
 - **The cancel flag is an `atomic_bool`** (C11), the app's own: the loop sets
-  it while the worker reads it. A plain or `volatile` one is not enough. The job reads it every
-  few milliseconds of its work.
+  it while the worker reads it, so a plain or `volatile` one is not enough.
+  The job reads it every few milliseconds of its work.
 - **The job only computes,** in memory the loop gave it. It calls neither
   `malloc()` nor `free()`, takes no lock that the loop takes (`printf()`'s
   and the log's among them), and reads or writes files in short pieces, if
@@ -300,7 +302,7 @@ static void save_done(FAR struct pnut_loop_s *loop, FAR void *arg)
     `pnut_job_hurry()` raises nothing: an app that forgets it still passes.
     So check the count too: with `pnut_internal.h` included,
     `loop->hurries` is 1 once the app has taken the Stop, before the loop is
-    destroyed.
+    destroyed (2 if one of its modules saved in `finish`).
 
 A warning in the log, `A background job's priority was not set`, with an
 error's number, means that the job ran beside the programs, or that its

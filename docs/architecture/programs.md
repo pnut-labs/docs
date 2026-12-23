@@ -51,7 +51,7 @@ those of one priority take turns. The main ones on the T-Deck Max:
 | 246 | Audio's output, which feeds the speaker |
 | 224 | NuttX's high-priority work queue |
 | 120 | Wi-Fi's network device (`CONFIG_ESPRESSIF_WIFI_NETDEV_PRIORITY`) |
-| 110 | the decoder of a stream Audio plays (`CONFIG_PNUT_AUDIO_STREAM_PRIORITY`) |
+| 110 | the decoder of a stream Audio plays (`CONFIG_PNUT_AUDIO_STREAM_PRIORITY`); the GNSS receiver's driver thread |
 | **100** | every program and its workers; NuttX's low-priority work queue; the e-paper driver's thread |
 | 50 | a [background job](loop.md#background-jobs), while a worker runs it (`CONFIG_PNUT_LIB_BACKGROUND_PRIORITY`) |
 | 0 | the idle task |
