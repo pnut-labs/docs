@@ -36,7 +36,7 @@ owner did:
 | Brings it | Never brings it |
 |---|---|
 | a move; a cell or a date chosen | a step of the cursor or the focus |
-| an option, a view, the middle key | a level's step, a switch, a chart's window moved |
+| an option, a view, the middle key | a level's step, a switch |
 | a row opened | a change the app makes by itself, such as the other side's move |
 | a value or a text submitted | an answer that changes nothing on the screen |
 | | anything while a field with the keys holds text |
