@@ -37,19 +37,8 @@ system UI, and the [pictures](#screens) its screens test keeps.
 - **Time:** `make test` runs the tests one at a time, for about 20
   minutes, most of it waiting on their own timers; the first build comes
   on top. `make screens` runs for about 11 minutes.
-- **`/tmp`:** about 1 GB free, until pnut-os issue
-  [208](https://github.com/pnut-labs/pnut-os/issues/208) is fixed
-  (below).
+- **`/tmp`:** about 100 MB free.
 - **The path to the clone:** short, 70 characters at most (below).
-
-!!! warning "Trap: a small `/tmp`"
-    `test_ui_files` writes 25 files of about 28 MB each, about 730 MB,
-    in a folder under `/tmp` (`fake_app.h`'s `/tmp/pnut-app-XXXXXX`;
-    `TMPDIR` is not read), and removes them at its end. It checks none
-    of its writes: in a `/tmp` that fills, the files come out short, and
-    `make test` fails at the screens check,
-    `files-folder-paged: … pixels differ`, not with an error.
-    `make screens` would keep that wrong picture.
 
 !!! warning "Trap: a long path to the clone"
     The tests write paths into buffers of a fixed size. From about 70
@@ -103,9 +92,33 @@ The shared fakes in `tests/unit`:
 | File | Stands for |
 |---|---|
 | `fake_app.h` | an app of the system UI's tests: the test's own task, with its manifest, drawing into a frame in memory |
+| `fake_charts.h` | the headlines and charts of made-up apps, a forecast's and a battery's, for the tests that show them |
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
 | `fake_server.c` | an HTTP server on 127.0.0.1, for the HTTP client's and the Radio directory's tests |
+| `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
 | `fake_nuttx/` | the kernel's parts the e-paper driver needs, for `test_uc8253` |
+
+### The tests' clock
+
+A test runs its steps at set times. A busy computer may stop it for a
+second; every step that fell due meanwhile would then run at once, ahead
+of the answers it waits for. So the tests' monotonic clock is the
+computer's, less such pauses: the linker's `--wrap` puts
+[`fake_clock.c`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_clock.c)
+in front of the calls that read it or sleep. A test does nothing for it.
+
+- **A pause** is more than 100 ms in which a loop's thread did not read
+  the clock, or woke that late from a wait or a sleep.
+- **Each is printed**, as time "not counted". On an idle computer that line
+  means a handler that worked that long, or a test's setup. The loop's own
+  warning about a slow handler does not come then: this line stands for it.
+- **Shorter pauses are not taken out.** Leave more than a few tens of
+  milliseconds between a step and the deadline it follows. A few tests
+  still fail on a very busy computer
+  ([issue 255](https://github.com/pnut-labs/pnut-os/issues/255)): run one
+  again by itself before believing it.
+
+The simulator's tests keep NuttX's clock.
 
 ### The screens tests' helpers
 

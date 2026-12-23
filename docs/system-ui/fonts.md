@@ -38,12 +38,12 @@ Pnut Pixel:
 |---|---|---|---|---|
 | `g_ui_text` | Pnut Pixel Regular | 13 px | 16: 13, 3 | rows' titles and details, fields' values, the editor and the reader, messages and notes, the options' rows |
 | `g_ui_text_bold` | Pnut Pixel Bold | 13 px | 16: 13, 3 | the header's title, banners, softkeys, sheets' and confirms' titles, rows' values and ON/OFF; a row's title while focused or unread |
-| `g_ui_large`, `g_ui_large_bold` | Pnut Large | 16 px | 20: 15, 5 | the bold: the Readout's result, when big is too wide; a grid's bold cell of 3 characters; the regular is built and used nowhere yet |
-| `g_ui_small` | Pnut Small | 10 px | 13: 11, 2 | the status bar, the header's page tag, footers, stamps, rows' meta, options' key letters, initials, a conversation's senders, the month's initials and day numbers; headings in capitals, 1 px apart (`theme_caps()`) |
+| `g_ui_large`, `g_ui_large_bold` | Pnut Large | 16 px | 20: 15, 5 | the bold: the Readout's result and a headline's value, when big is too wide; a grid's bold cell of 3 characters; the regular is built and used nowhere yet |
+| `g_ui_small` | Pnut Small | 10 px | 13: 11, 2 | the status bar, the header's page tag, footers, stamps, rows' meta, options' key letters, initials, a conversation's senders, the month's initials and day numbers; a chart's days, times and words; headings in capitals, 1 px apart (`theme_caps()`) |
 | `g_ui_num_s` | Pnut Numerals S | 19 px | 19: 16, 3 | the PIN's dots, the dialled number, a grid's bold cell of 1 or 2 of their characters |
-| `g_ui_num_m` | Pnut Numerals M | 32 px | 32: 28, 4 | Home's clock, the time picker |
+| `g_ui_num_m` | Pnut Numerals M | 32 px | 32: 28, 4 | Home's clock, the time picker, a headline's value |
 | `g_ui_num_l` | Pnut Numerals L | 55 px | 55: 48, 7 | an alarm ringing |
-| `g_ui_big` | Pnut Pixel Bold, each pixel doubled | 26 px | 32: 26, 6 | the Number field, the time picker's colon, the Readout's result, a code or a number too long for Numerals S, the boot picture's word |
+| `g_ui_big` | Pnut Pixel Bold, each pixel doubled | 26 px | 32: 26, 6 | the Number field, the time picker's colon, the Readout's result, a headline's value with letters or a %, a code or a number too long for Numerals S, the boot picture's word |
 
 The Numerals hold digits and the few signs of a clock, a PIN and a number,
 no letters. The icons are fonts of their own (11 to 20 px,
@@ -74,6 +74,7 @@ first:
 | A grid's bold cell | Numerals S (2 characters at most, all theirs), large bold (3 at most), text bold, Small | cut at the cell's sides |
 | A grid's plain cell | text, Small | cut at the cell's sides |
 | The Readout's result | big, large bold, text bold | its end after an ellipsis |
+| A headline's value | Numerals M, big, large bold, text bold: the first that draws all of it and has room | cut with an ellipsis |
 | The dialler's typed line | Numerals S while they draw all of it and it fits, else big | its end after an ellipsis |
 
 A tile's fonts are chosen once, from its name as given. A name that fits

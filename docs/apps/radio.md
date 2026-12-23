@@ -17,7 +17,7 @@ interface are also named Radio.
 |---|---|
 | Connections, topics, events, the worker, playing and stopping | [`netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_app.c) |
 | The screens | [`netradio_show.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_show.c) |
-| The directory's client, and its JSON reader | [`netradio_dir.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_dir.c), [`netradio_json.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_json.c) |
+| The directory's client, on libpnut's [JSON reader](../architecture/json.md) | [`netradio_dir.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_dir.c) |
 | Stations' words as the fonts draw them | [`netradio_name.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_name.c) |
 | Its files | [`netradio_store.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_store.c) |
 | The program, its manifest | [`main.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/main.c), [`manifest.toml`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/manifest.toml) |
