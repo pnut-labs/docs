@@ -77,7 +77,7 @@ without `.svg` (`notes`, `tick`, `twofold`): an app picks one of them.
 Nothing checks the name; one not in the set draws no icon. A new icon is
 a change to the system UI, not to the app: icons are numbered in the
 order of their files, so a new one moves the code points of those after
-it ([Theme](../system-ui/theme.md)).
+it ([Theme](../system-ui/theme.md#icons)).
 
 To check a manifest by hand, after `make gen`, into a folder that
 exists:

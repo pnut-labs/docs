@@ -70,7 +70,9 @@ system UI gives its level in Welcome: **5** on master.
   given is refused.
 - **Icons** are named from the system's set: the file names in
   [`src/ui/theme/icons`](https://github.com/pnut-labs/pnut-os/tree/master/src/ui/theme/icons)
-  (`phone`, `calendar`, `pin`…). A name not in the set draws nothing.
+  (`phone`, `calendar`, `pin`…). A name not in the set draws nothing:
+  Welcome's `icon_set` says which icons the system UI knows
+  ([Theme](theme.md#icons)).
 
 !!! info "Why an app's text can show \xNN"
     An app's titles, rows, items, messages, questions, hints and headings
