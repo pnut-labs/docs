@@ -166,8 +166,9 @@ The caller gives two timeouts to `pnut_http_init()`:
 - `read_ms`, for each wait for the server to take or give a byte.
 
 `pnut_http_deadline()` sets an end to it all, so many milliseconds from
-now: every wait then ends by it, whatever the two timeouts say, and each
-call after it is `-ETIMEDOUT`.
+now: every wait then ends by it, whatever the two timeouts say, and one
+that would start after it is `-ETIMEDOUT`. It holds until another is set;
+0 is none.
 
 The name lookup has none of these: `getaddrinfo()` gives up after NuttX's
 own timeouts, and no cancel interrupts it. The deadline is checked once it
@@ -211,9 +212,10 @@ Or the socket's own error, such as `-ECONNREFUSED` or `-ENETUNREACH`.
   [Fetching over HTTP](../architecture/fetch.md).
 - **The [Radio](../apps/radio.md) app's library**,
   [`src/apps/netradio`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps/netradio)
-  (`CONFIG_PNUT_APP_NETRADIO`, on for the T-Deck Max). Its client of the Radio Browser directory, `netradio_dir.c`,
-  keeps the default, public addresses only: even the names of the
-  directory's servers come from the network. It asks one server from the
+  (`CONFIG_PNUT_APP_NETRADIO`, on for the T-Deck Max). Its client of the
+  Radio Browser directory, `netradio_dir.c`, keeps the default, public
+  addresses only: even the names of the directory's servers come from the
+  network. It asks one server from the
   directory's own list (`NETRADIO_LOOKUP`), or a fixed one
   (`NETRADIO_FALLBACK`) when the list cannot be had. It sends the
   User-Agent `pnut-radio/0.1` and nothing about the owner, and waits 10 s

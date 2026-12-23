@@ -140,9 +140,10 @@ reason = "Fetches the tide times"
 hosts = ["example.com"]
 ```
 
-The build refuses a manifest with a host that is not a lower-case
-domain of two labels or more, or `any` alone. Nothing compares the two
-lists: keep them the same.
+Each host is a domain in lower case, of two labels at least; or the list
+is `["any"]`, and nothing else in it. The build refuses any other host, and
+a table without its reason. Nothing compares the manifest's list with the
+request's: keep them the same.
 
 ### Where the body goes
 
@@ -349,10 +350,11 @@ To the callback, in `answer->ret`:
 | `-EFBIG` | the body is over `max_size` |
 | `-EPERM` | a redirect to a host not in `hosts`; nothing was sent there |
 | `-EPROTONOSUPPORT` | a redirect to https:// |
+| `-EINVAL` | a redirect to a URL that is not http:// |
 | `-ENXIO` | the name's lookup gave no address |
-| `-EACCES` | the host has no public address |
+| `-EACCES` | the host, or a redirect's, has no public address |
 | `-ELOOP` | more than 3 redirects |
-| `-EPROTO` | the reply is not HTTP |
+| `-EPROTO` | the reply is not HTTP, its headers are over 16 KB, or its chunks are wrong |
 | `-ENAMETOOLONG` | the request is over 1 KB ([Limits](#limits)), or a redirect's URL too long |
 | `-ENOMEM` | no memory for the body |
 | the socket's, the file's | `-ECONNREFUSED`, `-ENETUNREACH`, `-ENOSPC` and others |
@@ -409,7 +411,7 @@ nothing; an app that logs its URLs does so at debug only
 | `hosts` | 8, of 63 bytes each, as in a manifest |
 | `agent` | 63 bytes |
 | `headers`, with a CR LF after each | 255 bytes in all |
-| The request as it is sent: the path, with each byte outside ASCII escaped to three, the host, the agent and the headers | under 1 KB; longer is the callback's `-ENAMETOOLONG` |
+| The request as it is sent: the path, with each space and each byte outside ASCII escaped to three, the host, the agent and the headers | under 1 KB; longer is the callback's `-ENAMETOOLONG` |
 | `path` | 123 bytes; its name, with `.new`, NuttX's `CONFIG_NAME_MAX` (64 on the T-Deck Max) |
 | Redirects | 3 |
 

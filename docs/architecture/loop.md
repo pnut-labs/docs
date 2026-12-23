@@ -33,9 +33,15 @@ A handler that runs longer than the loop's budget is logged:
 on that program waits meanwhile — the system UI's keys, a service's other
 callers. Slow work (a file rewritten, a modem's long answer) goes to a
 **job** on a worker thread (`pnut_job_submit()`): it gets a copy of its
-input, calls none of the library's functions, and its result comes back to
-the loop. A download has a helper that does this for you:
-[Fetching over HTTP](fetch.md).
+input, calls none of the library's functions but those whose header gives
+them to a worker (the HTTP client's, the JSON reader's, `pnut/file.h`'s),
+and its result comes back to the loop. A download has a helper that does
+this for you: [Fetching over HTTP](fetch.md).
+
+A program can stop with a job queued or running, and that job's `done` is
+then never called. For one whose `done` frees its memory, use
+`pnut_job_submit_drop()`: `pnut_loop_destroy()` calls its `drop` instead,
+which frees the memory and calls none of the library's functions.
 
 !!! warning "Trap: file reads per draw"
     Reading a small file from the flash is not free: the system UI once
