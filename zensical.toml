@@ -58,6 +58,7 @@ nav = [
     { "E-paper redraw rules" = "system-ui/epaper.md" },
     { "App hosting" = "system-ui/apps.md" },
     { "Templates" = "system-ui/templates.md" },
+    { "Headline, chart and tag" = "system-ui/headline-chart.md" },
     { "Languages" = "system-ui/languages.md" },
     { "Theme" = "system-ui/theme.md" },
     { "Fonts" = "system-ui/fonts.md" },

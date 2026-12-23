@@ -34,7 +34,8 @@ An app names an icon of the system's set, in at most 16 bytes; the system
 UI picks its size. Each is one SVG in
 [`src/ui/theme/icons`](https://github.com/pnut-labs/pnut-os/tree/master/src/ui/theme/icons),
 drawn by `tools/mkicons.py` at every size, without grey: 11 to 20 px for
-rows and headers, and 44 px for a big one.
+rows and headers, and 44 px for a
+[headline](headline-chart.md#the-headline).
 
 **Is an icon there?** An app may meet an older system UI, where a newer
 icon's name draws nothing. Welcome, the first event of Open's stream,

@@ -18,7 +18,7 @@ starts and stops is in [App hosting](apps.md); the messages are in the
 ## The catalogue
 
 Templates are numbered with the **catalogue level** that brought them. The
-system UI gives its level in Welcome: **5** on master.
+system UI gives its level in Welcome: **6** on master.
 
 | Template | Level | Shown as | Used by | Try it |
 |---|---|---|---|---|
@@ -41,20 +41,31 @@ system UI gives its level in Welcome: **5** on master.
 "Used by" is what the apps' code shows today; a manifest may list more
 (Messages and Phone list Busy).
 
+**Level 6** brought blocks, not templates: a Detail's
+[headline](headline-chart.md#the-headline) and its
+[chart](headline-chart.md#the-chart), and the
+[tag](headline-chart.md#the-headers-tag) in the header of any screen. No
+app uses them yet; their page has pictures and a whole example.
+
 !!! info "Why levels"
     A new template or block raises the level; a new field does not. An app
     built for a newer level than the system UI's sends a template the
     system UI cannot decode: the Show arrives with no content and is
     refused (`UNKNOWN_TEMPLATE`), so the app can fall back to an older
-    one. The Detail's [level](#a-level) and the item Update came later and
-    kept level 5. RFC 0037 does not describe the Grid yet.
+    one. A newer block inside a template it knows is skipped, and the app
+    is not told, so an app
+    [checks the level first](headline-chart.md#below-level-6). The
+    Detail's [level](#a-level) and the item Update came later than the
+    Grid and kept level 5.
 
 ## What every screen has
 
 - **The header:** the app's icon (from its manifest, never chosen per
   screen) and the screen's title, up to 48 bytes, which an Update can
-  change. A List and a read-only Editor show their page there from two
-  pages on; a Readout shows its tag.
+  change. At its right, the app's [tag](headline-chart.md#the-headers-tag)
+  if it gives one, then the page: a List's and a read-only Editor's from
+  two pages on, a chart's window, a Month's year. The title is cut with
+  an ellipsis to the room they leave.
 - **The softkeys** (F1, F2, F3, or tapped): **Options** on the left, only
   when the screen has options or views; the **primary action** in the
   middle; **Back** on the right (an Editor being typed shows Cancel). The
@@ -75,9 +86,10 @@ system UI gives its level in Welcome: **5** on master.
   ([Theme](theme.md#icons)).
 
 !!! info "Why an app's text can show \xNN"
-    An app's titles, rows, items, messages, questions, hints and headings
-    are drawn through `describe_text()`: a character outside its list or one
-    a font lacks, a control, an invisible or a direction-changing one,
+    An app's titles, tags, rows, items, messages, questions, hints and
+    headings, and the words of its headlines and charts, are drawn
+    through `describe_text()`: a character outside its list or one a font
+    lacks, a control, an invisible or a direction-changing one,
     and the backslash are drawn as their bytes, `\xNN` each
     ([Fonts](fonts.md#how-a-name-is-shown)). So those words cannot carry
     hidden or reordered text. The Readout checks its lines against their
@@ -208,12 +220,19 @@ Items of a label in capitals over a value, in a column that scrolls
   at its right saying what opening does (`icon`: a call, an email). One
   without an id is only shown.
 - **A value** is text (up to 64 bytes) or a **level**.
+- **Above the items,** a headline, a chart, or both, from catalogue
+  level 6: the one thing the screen is about, and values over time
+  ([Headline, chart and tag](headline-chart.md)). The chart takes the
+  focus, before the items.
 - **Keys:** W and S move between the items that take the focus, and
   scroll a row where none is left further; E, Enter, the primary action
   and a tap open the item focused. With no item focused, nothing opens.
-- **Update:** an item, replaced by its id (not 0), the focus kept.
-- **Refused:** two items of one id, a focus not among them, an Update of
-  an id the screen does not have, a level out of its range.
+- **Update:** an item, or the chart, replaced by its id (not 0), the
+  focus kept.
+- **Refused:** two items of one id, a focus not among them and not the
+  chart's, an Update of an id the screen does not have, a level out of
+  its range, a chart or a headline
+  [that does not hold together](headline-chart.md#refused).
 - **Middle label:** *Open*.
 
 ### A level
@@ -483,7 +502,9 @@ the hint, the touch keys four to a row.
   characters at most (0, or over 64: **64**); `live`; the result (32
   bytes) and the small line under it (`note`, 64 bytes: why there is no
   result); up to **4** rows (as a List's); a hint (96 bytes); up to **8**
-  touch keys; a tag at the header's right (16 bytes); `group`; `hold`.
+  touch keys; a tag at the header's right (16 bytes), drawn while the
+  screen has no [tag](headline-chart.md#the-headers-tag) of its own;
+  `group`; `hold`.
 - **The typed line is the system UI's.** A letter key types what is
   printed on it (the Q20's symbols: digits, `* / + - ( ) . , #`), taken
   when `accept` has it or a touch key names it as its `printed` symbol
@@ -597,8 +618,9 @@ cells are the app's: the system UI moves nothing on its own.
     first sent each repeat as a move. Twofold plays a move as it comes, so
     D held for 1.5 s played five, only the last undoable, and the
     e-paper showed only where they ended. Input now marks a held key's
-    repeats (`input_repeated()`), and the Grid and a Detail's level take
-    a held key as one press. Every other screen repeats as ever.
+    repeats (`input_repeated()`), and the Grid and a Detail's level and
+    chart take a held key as one press. Every other screen repeats as
+    ever.
 
 ## Trying them: uidemo
 
@@ -624,4 +646,5 @@ uidemo list|detail|empty|confirm|busy|conversation|form|choice|editor|reader|mon
 | `month` | a Month answered with made-up marks and events |
 
 There is no shape for the Readout or the Grid: Calculator, Dial and
-Twofold show them.
+Twofold show them. Nor is there one for a headline, a chart or the
+header's tag: [their page](headline-chart.md) shows them.

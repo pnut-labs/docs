@@ -92,6 +92,7 @@ The shared fakes in `tests/unit`:
 | File | Stands for |
 |---|---|
 | `fake_app.h` | an app of the system UI's tests: the test's own task, with its manifest, drawing into a frame in memory |
+| `fake_charts.h` | the headlines and charts of made-up apps, a forecast's and a battery's, for the tests that show them |
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
 | `fake_server.c` | an HTTP server on 127.0.0.1, for the HTTP client's and the Radio directory's tests |
 | `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
