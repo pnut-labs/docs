@@ -36,10 +36,15 @@ owner did:
 | Brings it | Never brings it |
 |---|---|
 | a move; a cell or a date chosen | a step of the cursor or the focus |
-| an option, a view, the middle key | a level's step, a switch |
+| an option, a view, the middle key | a level's step, a switch, a chart's window moved |
 | a row opened | a change the app makes by itself, such as the other side's move |
 | a value or a text submitted | an answer that changes nothing on the screen |
-| | anything while a field with the keys holds text |
+| | anything while the owner types (below) |
+
+**Typing** is a text field with the keys: a Form's row, an Editor or a
+sheet's field, even an empty one. A Conversation's composer and a
+Readout's line have the keys all the time, so there it is typing only
+while they hold typed text.
 
 **Apps do nothing for it.** There is no field to ask for a refresh, and
 an app cannot tell when one comes: another screen may not need any. The
