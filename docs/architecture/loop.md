@@ -67,9 +67,9 @@ Both take the same arguments: `run(arg)` runs on the worker, then
 - **A job holds one of the loop's `jobs` until its `done`,** which may
   queue the next one in its place. With none free, the answer is
   `-EBUSY`; in a loop with no workers, `-ENOSYS`.
-- **A program that stops** waits for the job that runs
-  (`pnut_loop_destroy()`) and drops those queued. No `done` is called any
-  more. Free what a job uses only after that.
+- **A program that stops** waits for the jobs that run, one a worker
+  (`pnut_loop_destroy()`), and drops those queued. No `done` is called
+  any more, not theirs either. Free what a job uses only after that.
 
 ## Background jobs
 
