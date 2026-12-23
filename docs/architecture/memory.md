@@ -21,15 +21,20 @@ The stacks, from the PSRAM (each program's Kconfig default, in bytes):
 | Stack | Bytes |
 |---|---|
 | `pnut_system`, `pnut_telephony`, `pnut_network`, `pnut_data`, `pnut_ui`; the Calendar and Reminders apps; a shell command | 8192 |
-| `pnut_media`, `pnut_radios`, `pnut_sensors`; the Messages, Phone, Clock, Notes, Files, Calculator and Twofold apps | 6144 |
+| `pnut_media`, `pnut_radios`, `pnut_sensors`; the Messages, Phone, Clock, Notes, Files, Calculator, Radio and Twofold apps | 6144 |
 | `pnut_boot`, for the moment it runs | 4096 |
 | a worker: libpnut's default, the radios' and the sensors' | 4096 |
 | a worker: the network's, the data program's, Notes', Files' | 6144 |
+| a worker: the Radio app's | 8192 |
 | mobile data's pppd thread | 6144 |
 
 The system UI's 8192 bytes leave room: it used 4496 at most through Home,
 Menu, its folders and a placeholder, measured on the device on
 2026-11-15, before the apps.
+
+A [job](loop.md#jobs), a background one too, runs on its worker's stack:
+a program whose jobs need more than 4096 bytes sets `stacksize` when it
+makes its loop.
 
 !!! warning "Trap: 2 KB is not enough to log"
     On the Xtensa's windowed ABI, 2048 bytes are too few for a thread
@@ -78,6 +83,9 @@ the file system's heap, uORB.
   [`src/radios/main.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/radios/main.c)).
 - **Large requests** (a UI `Show`: a List is up to 3.5 KB) live in that
   state, on the heap, as the apps and `uidemo` keep theirs.
+- **A background job allocates nothing:** the heap has one lock, which
+  every program shares. The loop allocates before it submits the job
+  ([The rules](loop.md#the-rules)).
 - **A table never written** is `const`: it stays in flash.
 - `make ram-check` before a pull request that adds a program or a large
   structure.

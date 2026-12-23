@@ -37,7 +37,30 @@ programs. A program creates its loop, adds its modules, and runs the loop;
 each module says when it can serve (`pnut_module_ready()`), and the
 program is ready once all are — NxInit is told, and Service states knows
 (RFC 0006). Stopping (`SIGTERM`) lets each module finish in order, within
-`CONFIG_PNUT_LIB_FINISH` (2 s).
+`CONFIG_PNUT_LIB_FINISH` (2 s). A program that runs a background job has to
+tell it to stop ([Telling it to stop](loop.md#telling-it-to-stop)).
+
+## Priorities
+
+Every program runs at NuttX's default priority, 100, and so do its workers.
+Of the threads that have work, the one with the highest priority runs;
+those of one priority take turns. The main ones on the T-Deck Max:
+
+| Priority | What runs there |
+|---|---|
+| 246 | Audio's output, which feeds the speaker |
+| 224 | NuttX's high-priority work queue |
+| 120 | Wi-Fi's network device (`CONFIG_ESPRESSIF_WIFI_NETDEV_PRIORITY`) |
+| 110 | the decoder of a stream Audio plays (`CONFIG_PNUT_AUDIO_STREAM_PRIORITY`) |
+| **100** | every program and its workers; NuttX's low-priority work queue; the e-paper driver's thread |
+| 50 | a [background job](loop.md#background-jobs), while a worker runs it (`CONFIG_PNUT_LIB_BACKGROUND_PRIORITY`) |
+| 0 | the idle task |
+
+A new program keeps the default (`PRIORITY = SCHED_PRIORITY_DEFAULT` in its
+`Makefile`): a background job stays out of the way of every program only
+while all of them are above it. `tests/tools/test_priorities.py` checks
+that, and that no target's fragment sets a priority under 100 for one of
+NuttX's own threads.
 
 ## Who a caller is
 
