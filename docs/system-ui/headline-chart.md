@@ -53,6 +53,10 @@ struct battery_s
   uint32_t level;                 /* The catalogue level, from Welcome */
   int32_t percent[48];            /* Every half hour, the newest last */
   int64_t newest;                 /* The newest one's time, UTC seconds */
+  int least;                      /* Of those in percent */
+  int most;
+  int screen;                     /* What used it, in percent */
+  int network;
   pnut_ui_show_request_t show;    /* 4 KB: with the state, on the heap */
 };
 
@@ -91,8 +95,8 @@ static void battery_build(FAR struct battery_s *d)
       h->lines_count = 2;
       strlcpy(h->lines[0], _("Full at 08:00 this morning"),
               sizeof(h->lines[0]));
-      strlcpy(h->lines[1], _("Screen 41 %, network 22 %"),
-              sizeof(h->lines[1]));
+      snprintf(h->lines[1], sizeof(h->lines[1]),
+               _("Screen %d %%, network %d %%"), d->screen, d->network);
 
       detail->has_chart = true;
       c->id = BATTERY_CHART;
@@ -109,7 +113,9 @@ static void battery_build(FAR struct battery_s *d)
       snprintf(text, sizeof(text), _("%d %%, about 1 day left"),
                (int)d->percent[47]);
       battery_item(detail, 0, _("Now"), text);
-      battery_item(detail, 0, _("Last 24 hours"), _("From 51 % to 100 %"));
+      snprintf(text, sizeof(text), _("From %d %% to %d %%"), d->least,
+               d->most);
+      battery_item(detail, 0, _("Last 24 hours"), text);
     }
 
   battery_item(detail, BATTERY_USES, _("Uses most"), "Example Maps");
@@ -119,6 +125,13 @@ static void battery_build(FAR struct battery_s *d)
 
 `pnut_ui_show()` then sends it, as any screen
 ([Your first app](../apps/tutorial/screen.md#the-list)).
+
+!!! warning "Trap: a % in a text to translate"
+    A text in `_()` is read as a printf format when a language pack is
+    checked ([The check of a pack](languages.md#the-check-of-a-pack)). A
+    bare `%` in it, as in "41 %, network", makes no valid format, and its
+    translation is refused. Write `%%`, and pass the text through
+    `snprintf()`, as above. The `unit` is not in `_()`, so it stays `" %"`.
 
 **A number** is a whole number and its `decimals`, up to 4: −45 with 1
 decimal is drawn "−4.5", or "−4,5" in Polish. Its unit comes right after
@@ -216,8 +229,9 @@ two windows compare.
 The chart takes the focus as an item does, and is the first to have it
 unless the Show's `focus` names an item.
 
-- **A and D** move it by a window, and so does a tap on its left or right
-  half. A key held is one move. The header says which one shows, "1/2".
+- **A and D** move it by a window, and so does a tap on the left or right
+  half of the drawing; a tap on its notes only focuses it. A key held is
+  one move. The header says which window shows, "1/2".
 - **Each move is drawn at once,** then told: **Value changed**, the
   chart's id as `row`, the window as `number`, from 1. The app need not
   answer.
@@ -286,7 +300,8 @@ stays as it was, when:
 - the window of a group of notes is 0, past the last, or another
   group's;
 - a value is past ±999,999,999, or has more than 4 decimals;
-- a time is before 1970 or after the year 9999.
+- a time is before 1970 or after the year 9999, also that of a place left
+  empty in the last window.
 
 `pnut_ui_show()` itself returns `-EINVAL` for more than 48 points.
 
