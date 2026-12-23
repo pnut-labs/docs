@@ -99,21 +99,51 @@ stream ended, its task stopped by Service states.
 
 | Field | Says |
 |---|---|
-| `level` | the system UI's catalogue level: 5 |
+| `level` | the system UI's catalogue level: 6 |
 | `display` | `EPAPER` |
 | `rows_per_page`, `rows_kept` | 20, 200 |
 | `languages`, `region`, `clock24` | for now always `en`, no region, a 24-hour clock |
+| `decimal_sign`, `units` | how the owner reads numbers: "." or ",", by the language in use; °C, m/s, metric lengths and hPa, always for now ([below](#numbers-in-your-own-text)) |
 | `reason` | `OPENED`; `RESUMED`, with `token`, its last resume token; `NOTIFIED`, with the notification's `action`, its `action_data` and `notification` |
 | `view` | the view the tile pressed names, in the app's own words (Phone's `dial` and `contacts`); empty for none and for `NOTIFIED` |
 
 A warm app brought back by a tile that names a view is sent Welcome again
-with only these fields and that view, just before Shown.
+just before Shown, with that view, and with no token and no notification.
 
 !!! warning "Trap: Welcome's languages"
     Welcome does not carry the owner's language yet. An app translates its
     own strings with gettext in its own domain.
 
 The system UI does not act on Open's `level` yet.
+
+### Numbers in your own text
+
+The system UI writes a typed number itself, a
+[headline](headline-chart.md)'s or a chart's. A number inside an app's own
+words ("Wind 4.5 m/s") is the app's to write, and Welcome says how. Keep
+the sign as Welcome comes:
+
+```c
+  strlcpy(d->sign, w->decimal_sign[0] != '\0' ? w->decimal_sign : ".",
+          sizeof(d->sign));
+```
+
+then write with it, here a speed in tenths of m/s:
+
+```c
+  snprintf(line, size, _("Wind %u%s%u m/s"), tenths / 10, d->sign,
+           tenths % 10);
+```
+
+- **The sign is a comma** in Polish and French. An older system UI gives
+  none: write ".".
+- **The units** have one value each today, all metric, so there is
+  nothing to choose yet. Others will come with the regions that use them:
+  write metric for one you do not know, or one not given.
+- **They change only with a restart** of the device, as the language and
+  the region do. The next Welcome has the new ones: do not save them.
+- **A minus** is − (U+2212) in the numbers the system UI writes. Use it
+  too, so that both look the same.
 
 ## The life cycle
 
@@ -263,11 +293,14 @@ An app's changes follow [the redraw rules](epaper.md), with these:
 ## Catalogue levels
 
 The templates and their blocks are numbered together as one **catalogue
-level**; the system UI serves level **5** and says so in Welcome. Level 1
+level**; the system UI serves level **6** and says so in Welcome. Level 1
 is List, Detail, Confirm, Empty and Busy, with the life cycle's Shown,
 Hidden and Resume; level 2 the Conversation; level 3 Form, Choice, Date,
-Time and Number; level 4 the Editor, Readout and Month; level 5 the Grid.
-The [catalogue](templates.md#the-catalogue) has them all.
+Time and Number; level 4 the Editor, Readout and Month; level 5 the Grid;
+level 6 a Detail's headline and chart, and the header's tag. The
+[catalogue](templates.md#the-catalogue) has them all, and
+[Below level 6](headline-chart.md#below-level-6) says what an app sends to
+an older system UI.
 
 ## Timings and limits
 

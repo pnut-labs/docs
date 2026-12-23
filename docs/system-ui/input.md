@@ -48,8 +48,8 @@ The steering keys (W, S, A, D), Space and Backspace repeat while held:
 after half a second, 20 times a second. A letter being typed does not.
 
 Two screens take a held key as **one press**, its repeats none: a Grid
-(each steering key is a move the app plays) and a Detail's level (each
-A or D is a step sent to the app). Input marks each repeat
+(each steering key is a move the app plays), and a Detail's level or
+chart (each A or D is a step sent to the app). Input marks each repeat
 (`input_repeated()`); every other screen repeats as ever.
 
 Some keys have a **hold**: they send nothing when pressed, then either
