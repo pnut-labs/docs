@@ -162,9 +162,10 @@ says. The app defines the marks in its own header, as Twofold's
    say. Keep its `level` if you send a
    [headline, a chart or a tag](../system-ui/headline-chart.md), and its
    [decimal sign](../system-ui/apps.md#numbers-in-your-own-text) if you
-   write numbers in your own words. A second Welcome may come later,
-   before Shown, with only a view: a warm app brought back by a tile that
-   names one.
+   write numbers in your own words. A second Welcome may come later, just
+   before Shown: a warm app brought back by a tile that names a view. It
+   has the first one's fields again, `reason` `OPENED`, that `view`, and
+   no token or notification, so its `view` is how you know it.
 3. **Show** a screen: an id the app chooses (never 0), a template, its
    content, the item focused. Keep the app's own stack of screens: the
    system UI holds only the one on top.
