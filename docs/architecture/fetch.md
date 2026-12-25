@@ -284,8 +284,9 @@ renamed over the old one. A fetch that fails removes it, and the old file
 stays as it was.
 
 NuttX's `rename()` removes the old file first. A power cut just then leaves
-the new one, whole, at `<path>.new` alone: at its start, an app that finds
-no file at the path looks there and renames it
+the new one at `<path>.new` alone. So an app that finds no file at the path
+at its start looks there, checks what it finds as it checks a reply (the
+first write of all, cut short, leaves half a file there), and renames it
 ([Traps](../traps.md)).
 
 ### The piece handler's rules

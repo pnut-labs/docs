@@ -108,9 +108,9 @@ The part of a program that listens, and says hello once:
 #include <string.h>
 
 #include <pnut/log.h>
-#include <pnut/loop.h>
 #include <pnut/module.h>
 #include <pnut/msg.h>
+#include <pnut/timer.h>
 
 #include "pnut/radio.pnut.h"
 
