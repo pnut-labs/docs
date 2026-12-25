@@ -334,7 +334,9 @@ usage: settings list <owner>
 `list` gives every key of an owner and its value, `set` takes a value as
 its type takes it, `reset` puts one key, or all, back to the default. An
 owner's settings exist once the owner has registered them; a secret's
-value is never shown. See [Settings](../subsystems/settings.md).
+value is never shown. One that `list` shows as `(secret, kept on a reset)`
+stays when the owner's settings are reset. See
+[Settings](../subsystems/settings.md).
 
 ### telephony
 

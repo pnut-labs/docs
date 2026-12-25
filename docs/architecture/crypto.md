@@ -128,9 +128,14 @@ message LocksSettings {
   option (pnut.settings) = "locks";
 
   string key_secret = 1 [(nanopb).max_size = 65,
-                         (pnut.setting) = { secret: true }];
+                         (pnut.setting) = { secret: true,
+                                            keep_on_reset: true }];
 }
 ```
+
+With `keep_on_reset`, a reset of your settings to their defaults leaves the
+secret as it is. Without it the reset removes the secret, and every key in
+the file is lost with it.
 
 ### At start
 

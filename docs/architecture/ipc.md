@@ -86,6 +86,13 @@ events, Radio's packets). The client gives **credit**, items it can take;
 the service sends no more than that, and the stream ends with `ENDED` or
 another status.
 
+A client may give a stream up before the service has answered: by a cancel,
+or because the opening timed out. libpnut then waits for the late answer and
+ends the stream at the service too. Until that answer comes, the stream
+takes one of the client's calls in flight. A service with one caller at a
+time, as Radio is, may answer a new stream with busy meanwhile, the same
+program's too: ask again a little later.
+
 ## Events
 
 A service may send an event on a connection without a call; it needs room
