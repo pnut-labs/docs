@@ -87,8 +87,12 @@ What `Post` answers:
 
 The first time an app posts, its notifications are **held** and the owner
 is asked: *Allow*, *Allow quietly* (every channel Quiet at most) or
-*Don't allow*. Built-in apps are asked too. The answer is kept in
+*Don't allow*. Built-in apps are asked too. The sheet gives the app's
+reasons, from its manifest
+([Permissions](../apps/permissions.md#the-manifest)). The answer is kept in
 Notifications' settings; it can be changed in Settings › Notifications.
+Only a person allows: a command in the developer's shell may refuse, or
+have the owner asked again.
 
 While held:
 
@@ -126,16 +130,16 @@ slots taken it is refused (*Unavailable*, `FULL`) and logged.
 In the system UI the question is a sheet over whatever is on screen:
 
 - never while the owner types; asked once the field is left;
-- never over an open Options menu; asked once it closes;
-- the letters are **Y**, **U** and **N**;
+- never over an open Options menu, nor over an app's own sheet that waits
+  for the owner; asked once it closes;
+- no answer is highlighted at first, so Enter does nothing until the owner
+  moves to one; the letters are **Y**, **U** and **N**;
 - it takes no key or tap until the glass has shown it, and for **500 ms**
   after that;
-- **Back** answers nothing: that app is asked again only once it posts
-  after the Back. Each question carries the topic's `held` at its app's
-  latest post; the system UI keeps the apps sent away (8 at most), each
-  with the topic's `held` as of the Back, asks one again once its
-  question's `held` passes that, and forgets one once it no longer waits,
-  or when Notifications or the system UI starts again;
+- **Back** answers nothing: that app is asked about again only once the owner
+  opens it, from Home, Menu or a notification, however often it posts
+  meanwhile. The system UI keeps that in memory (`perm.c`): it forgets it as
+  it starts again;
 - closed by a change of screen (Home, Alt+N, an app opening), it is asked
   again over the new screen.
 
@@ -146,8 +150,9 @@ In the system UI the question is a sheet over whatever is on screen:
 
 !!! info "Why the wait"
     The sheet comes on its own. A key pressed for the screen beneath as it
-    appears — Enter, with Allow focused — would answer it, and an app could
-    time its first post to a keypress.
+    appears, a Y being typed, would answer it, and an app could time its
+    first post to a keypress. For the same reason nothing is highlighted: an
+    Enter would allow.
 
 !!! warning "Trap: timed from the draw, not from the glass"
     The first guard ran 500 ms from when the sheet was made. The e-paper
@@ -159,14 +164,11 @@ In the system UI the question is a sheet over whatever is on screen:
     (720 ms and 1020 ms by default: the refreshes and the driver's 20 ms
     wait).
 
-!!! warning "Trap: one app remembered for all"
-    Back was first kept for one app, against the topic's `held`, which
-    moves with any app's post. With two apps waiting, Back on each brought
-    the other back without end, and any app's post asked a declined one
-    again; hence a `held` in each question. Kept against that question's
-    `held` alone, Back then did not hold for an app that posted again while
-    it was asked: its next question carried a newer `held`. Hence the
-    topic's `held` as of the Back.
+!!! warning "Trap: a Back undone by the next post"
+    Back was first kept against the app's posts: one that posted after it
+    was asked about again. So an app that posts often brought the sheet back
+    again and again. What the owner does decides now: the sheet comes back
+    once they have opened the app.
 
 ## How loud
 
@@ -408,8 +410,11 @@ be told. Options › *Clear history* asks first: *Yes, clear it* or *No,
 keep it*.
 
 **Settings › Notifications**: each app, its channels' names and the
-owner's answer; an app's permission and its channels; a channel's level,
-and Options › *Reset to the app's level*. A permission or a level
+owner's answer; an app's permission, the internet and location if its
+manifest names them ([Permissions](../apps/permissions.md)), and its
+channels; a channel's level, and Options › *Reset to the app's level*. A
+permission's row opens its sheet, the same as the app's ask brings. A
+permission or a level
 Notifications refuses (Settings did not take it) leaves the old one, and
 a line under it says "Not saved: Settings did not take it" until the next
 try. **Settings › Focus modes**: Do not disturb.
@@ -574,8 +579,8 @@ bytes, least significant first.
   damaged files, writes that fail.
 - `tests/unit/test_ui_notify.c` — banner, indicator and the question with
   a fake Notifications: gathering, the one that alerted, typing, a read
-  refused, the glass estimate, Back with two apps and after a post made
-  while asked, the guard. The test shortens the times through
+  refused, the glass estimate, Back, which holds until the app is opened
+  (`test_permission_back_*`), the guard. The test shortens the times through
   `struct ui_config_s`: `notif_gather` (500 ms instead of 5 s), `armed`,
   `glass` and `glass_full`.
 - `tests/unit/test_ui_centre.c` — the centre and the history on the fake
@@ -618,6 +623,8 @@ bytes, least significant first.
 - `tests/unit/test_ui_notif_set.c` — the settings screens with a fake
   Notifications and the real Settings: answers and levels, "Not saved",
   when they read again.
+- `tests/unit/test_ui_perm.c` — the permission sheets: when each comes and
+  waits, Back, the shell's keys, the hosts, the answers' file.
 - `tests/unit/test_messages.c` (`test_messages_notify*`) — Messages'
   posting, the re-sync and its newest 16, "Couldn't send" and the
   storage-full one, with a fake Notifications that can go away and come
@@ -652,8 +659,8 @@ error; a post held for the owner's answer prints `held: the owner is
 asked first`. `notify` alone lists what is posted, a line each (its id,
 app and channel, level and title; ongoing and private ones marked), and
 `notify history`, `clear`, `asks`, `dismiss <id>` and
-`answer <app> allow|quietly|deny|ask` call `History`, `Clear`,
-`Questions`, `Dismiss` and `Answer`.
+`answer <app> deny|ask` call `History`, `Clear`, `Questions`, `Dismiss` and
+`Answer`. None allows an app: that takes a person, on the sheet.
 
 !!! warning "Trap: double quotes in an NSH command line"
     `notify post` takes exactly four words after `post`: the title and the

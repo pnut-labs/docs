@@ -260,6 +260,16 @@ tags go through `netradio_name.c`:
   country's code and its tags (`XY · news, talk`), or without tags
   "Station · XY", or "Station".
 
+## Allowed first
+
+Radio asks the owner for the internet
+([Permissions](permissions.md)) before the first list it reads or the first
+station it plays. Any site: each station plays from a server of its own.
+Without a yes, *Popular* and *Search* show "Radio can't use the internet" and
+where to allow it, a station chosen is not played, and Playing says why;
+the favourites are listed all the same. A *Don't allow* given in Settings
+while a stream plays stops it. No answer from the system UI stops nothing.
+
 ## Wi-Fi only
 
 Radio plays over **Wi-Fi only, never over mobile data**:

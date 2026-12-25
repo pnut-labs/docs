@@ -29,8 +29,9 @@ the system UI starts it through [Service states](../subsystems/service-states.md
 when the owner opens its tile, or one of its notifications.
 
 Its **manifest** is `/etc/apps/<id>.manifest`: an encoded
-`pnut.AppManifest` with its icon, its name, the templates it may show and
-its notification channels. The build makes it from the app's
+`pnut.AppManifest` with its icon, its name, the templates it may show, its
+notification channels, the permissions it asks for and its sets of
+pictures. The build makes it from the app's
 `manifest.toml` (`tools/app-manifest`, staged by `tools/stage-etc.sh`).
 A manifest is at most **2 KB**; an id is lower-case letters, digits,
 hyphens and underscores in at least two labels parted by dots, up to **63
@@ -75,6 +76,7 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | **Text** | the open app | a chunk of an Editor's text, after its Show |
 | **ReadText** | any app connected | a chunk of the text an Editor sent up |
 | **Resume** | any app connected | the app's resume token |
+| **Ask** | any app connected; a sheet comes for the open one alone | a permission its manifest names: the owner's answer, or a sheet to come ([Permissions](../apps/permissions.md)) |
 | **Leave** | any app connected | the app is done: its screen and sheet go |
 
 | Event | When |
@@ -86,6 +88,7 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | **Edited** | an Editor's text sent up |
 | **Hidden**, **Shown** | the app went behind, and came back on top |
 | **Notified** | the owner opened one of its notifications while it runs ([Notifications](../subsystems/notifications.md#in-the-system-ui)) |
+| **Permission** | the owner's answer to Ask, or a change of it in Settings |
 | **Stop** | save and exit |
 
 Every event about a screen names it, so that an app can drop one about a

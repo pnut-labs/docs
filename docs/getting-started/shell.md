@@ -257,12 +257,15 @@ gestures as they come, for 60 s or the time given (0 for ever). See
 Usage: notify [history|clear|asks]
        notify post <app> <channel> <title> <text>
        notify dismiss <id>
-       notify answer <app> allow|quietly|deny|ask
+       notify answer <app> deny|ask
+Only the owner allows an app, on the screen.
 ```
 
 With no arguments, the notifications posted. `history` lists the
 dismissed ones; `clear` dismisses all but the ongoing ones; `asks` lists
-the apps waiting for an answer, and `answer` gives one. Do not disturb is
+the apps waiting for an answer; `answer` refuses one (`deny`), or has the
+owner asked again (`ask`). Nothing typed here allows an app
+([Permissions](../apps/permissions.md#testing)). Do not disturb is
 a setting: `settings set notifications dnd true`. See
 [Notifications](../subsystems/notifications.md).
 

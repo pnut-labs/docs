@@ -14,6 +14,7 @@
 ## Writing apps
 
 - [Writing an app](https://pnut-labs.github.io/docs/apps/): what an app is made of, its manifest, the session with the system UI, the 200 ms answer, testing it
+- [Permissions](https://pnut-labs.github.io/docs/apps/permissions/): the internet, rough location and notifications: the sheet the owner sees, the manifest's reasons and hosts, asking with appperm.h, updates, testing
 - [Your first app](https://pnut-labs.github.io/docs/apps/tutorial/): a tutorial in five parts that builds a small app, Tally, from nothing to its tests and the images of its screens
 - [Your first app, 1: the folder, the manifest, the program](https://pnut-labs.github.io/docs/apps/tutorial/program/): the app's folder and build, its manifest, main.c, its state
 - [Your first app, 2: opening, the list, Enter](https://pnut-labs.github.io/docs/apps/tutorial/screen/): connecting to the system UI, a List, Enter adding one
