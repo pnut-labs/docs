@@ -46,8 +46,8 @@ sheet's field, even an empty one. A Conversation's composer, a Readout's
 line and a Board's have the keys all the time, so there it is typing only
 while they hold typed text.
 
-**On a Board** the app's answer tells, as only it knows a move from a piece
-picked up:
+**On a Board** the app's answer decides when the full refresh comes: only
+the app knows whether a square chosen was a move or a piece picked up:
 
 - While it still marks a square picked up, a full refresh that is due waits.
   Once it marks none and a square changed, its picture or its marks, it

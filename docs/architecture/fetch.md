@@ -295,6 +295,12 @@ the old file, the folders above it made as needed; it is flushed, then
 renamed over the old one. A fetch that fails removes it, and the old file
 stays as it was.
 
+NuttX's `rename()` removes the old file first. A power cut just then leaves
+the new one at `<path>.new` alone. So an app that finds no file at the path
+at its start looks there, checks what it finds as it checks a reply (the
+first write of all, cut short, leaves half a file there), and renames it
+([Traps](../traps.md)).
+
 ### The piece handler's rules
 
 - **It runs on the worker.** It touches only memory that nothing else
@@ -346,6 +352,7 @@ From `pnut_fetch_start()`; the callback is then never called:
 | `-EBUSY` | the loop's jobs or timers are all taken |
 | `-ENOSYS` | the loop has no worker |
 | `-ENOMEM` | no memory for the fetch |
+| `eventfd()`'s | such as `-EMFILE`: too many files open |
 
 A request is not valid with no URL or one that is not http://, a method
 other than GET, no deadline or no size, a `path` that ends in `/`, a
@@ -376,7 +383,8 @@ To the callback, in `answer->ret`:
 ## The deadline and a cancel
 
 At the deadline the callback is called at once with `-ETIMEDOUT`; the
-helper does not wait for the worker. The worker stops at its next step:
+helper does not wait for the worker, but for a call of the piece handler
+under way. The worker stops at its next step:
 it connects to nothing more, reads no more and replaces no file.
 
 `pnut_fetch_cancel()` does the same, and the callback is not called. Two
