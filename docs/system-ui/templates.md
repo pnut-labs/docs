@@ -227,8 +227,8 @@ Items of a label in capitals over a value, in a column that scrolls
 - **Keys:** W and S move between the items that take the focus, and
   scroll a row where none is left further; E, Enter, the primary action
   and a tap open the item focused. With no item focused, nothing opens.
-- **Update:** an item, or the chart, replaced by its id (not 0), the
-  focus kept.
+- **Update:** an item, or the chart, replaced by its id (not 0), or
+  [the headline](headline-chart.md#changing-the-headline), the focus kept.
 - **Refused:** two items of one id, a focus not among them and not the
   chart's, an Update of an id the screen does not have, a level out of
   its range, a chart or a headline
