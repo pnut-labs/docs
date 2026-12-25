@@ -31,6 +31,7 @@ nav = [
     { "Memory" = "architecture/memory.md" },
     { "Reading JSON" = "architecture/json.md" },
     { "Fetching over HTTP" = "architecture/fetch.md" },
+    { "Cryptography and key files" = "architecture/crypto.md" },
   ] },
   { "Subsystems" = [
     { "Start-up" = "subsystems/startup.md" },

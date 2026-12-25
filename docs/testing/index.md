@@ -37,6 +37,11 @@ system UI, and the [pictures](#screens) its screens test keeps.
 - **Time:** `make test` runs the tests one at a time, for about 20
   minutes, most of it waiting on their own timers; the first build comes
   on top. `make screens` runs for about 11 minutes.
+- **Libraries:** cmocka, libsodium and Mbed TLS
+  ([Building](../getting-started/building.md#what-you-need)). libpnut's
+  [cryptography](../architecture/crypto.md) is linked into every test, so
+  without Mbed TLS none compiles: `mbedtls/aes.h: No such file or
+  directory`. `MBEDTLS_CFLAGS` and `MBEDTLS_LIBS` name one elsewhere.
 - **`/tmp`:** about 100 MB free.
 - **The path to the clone:** short, 70 characters at most (below).
 
@@ -170,8 +175,9 @@ unit job went from about 38 to about 22 minutes):
 - A test with flags of its own (`TEST_CFLAGS`) compiles every source
   itself, with them: the gettext tests (`test_ui_langs`, `test_language`,
   `test_daynames`), and `test_http` and `test_fetch` (which wrap
-  `connect()` and `getaddrinfo()`) among them. A test's own extra files
-  go in `TEST_SRCS`.
+  `connect()` and `getaddrinfo()`) and `test_keyfile` (which fails the
+  calls that write a file, each at the step it asks for) among them. A
+  test's own extra files go in `TEST_SRCS`.
 - The tests run one at a time, which is now most of the unit job's time.
 
 !!! warning "Trap: a test's flags in its target's CFLAGS"

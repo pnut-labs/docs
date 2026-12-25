@@ -71,6 +71,7 @@
 - [Memory](https://pnut-labs.github.io/docs/architecture/memory/): internal RAM and PSRAM, statics, stacks, the ram-check
 - [Reading JSON](https://pnut-labs.github.io/docs/architecture/json/): pnut/json.h, a reader fed as a reply comes: paths, limits, an example
 - [Fetching over HTTP](https://pnut-labs.github.io/docs/architecture/fetch/): pnut/fetch.h, one download into memory or a file: the deadline, the size, the hosts, the app's own check, every error, testing it
+- [Cryptography and key files](https://pnut-labs.github.io/docs/architecture/crypto/): pnut/crypto.h, AES, Ed25519, X25519, hashes and random bytes; pnut/keyfile.h, a program's keys in one sealed file; stack, heap and flash they take
 
 ## System UI
 

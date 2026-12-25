@@ -48,7 +48,7 @@ keeps every program's settings, by **owner** (a service's name) and key.
 | Settings an owner's cache holds | 256 (`PNUT_SETTINGS_CACHE_MAX`) |
 | Settings in each owner (a section of Settings) | 256 (`CONFIG_PNUT_SETTINGS_PER_OWNER`); all owners together: no limit but memory, about 240 bytes a setting |
 | Owners | 32 |
-| Secrets holding a value | 24 |
+| Secrets holding a value | 24. A program with more keys keeps them in a [sealed key file](crypto.md#keys-in-a-sealed-file), under one secret |
 
 !!! info "Why every module owns a setting"
     Each module's log level is a setting, `log.level`, of the owner named
