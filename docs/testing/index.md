@@ -98,6 +98,7 @@ The shared fakes in `tests/unit`:
 |---|---|
 | `fake_app.h` | an app of the system UI's tests: the test's own task, with its manifest, drawing into a frame in memory |
 | `fake_charts.h` | the headlines and charts of made-up apps, a forecast's and a battery's, for the tests that show them |
+| `fake_games.h`, `fake_board.h` | two made-up games, draughts and reversi, and a made-up app that plays them on a [Board](../system-ui/templates.md#board), its moves typed too |
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
 | `fake_server.c` | an HTTP server on 127.0.0.1, for the tests of the HTTP client, of the fetch helper and of what downloads through them ([an example](../architecture/fetch.md#testing-code-that-uses-it)) |
 | `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
@@ -259,6 +260,7 @@ turns a PNG back into a PBM.
 |---|---|
 | `test_app_manifest.py` | `tools/app-manifest`: a built-in app's manifest, TOML to the encoded `pnut.AppManifest` |
 | `test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
+| `test_mkpictures.py` | `tools/mkpictures.py`: a Board's pictures, from a drawing in text to the file, and checked against the manifest |
 | `test_priorities.py` | the `Makefile`s and Kconfig: every program at NuttX's default priority, a background job's below it, and the priorities a target's fragment sets for NuttX's threads no lower than the programs' ([Priorities](../architecture/programs.md#priorities)) |
 | `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, and Service states has room for them all |
 | `test_ram_statics.py` | `tools/ram_statics.py`, on maps written by the test |

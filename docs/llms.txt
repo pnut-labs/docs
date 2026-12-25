@@ -80,7 +80,7 @@
 - [Keys and input](https://pnut-labs.github.io/docs/system-ui/input/): the keys, repeats and holds, typed text, touch
 - [E-paper redraw rules](https://pnut-labs.github.io/docs/system-ui/epaper/): when the panel is redrawn, partial and full refreshes
 - [App hosting](https://pnut-labs.github.io/docs/system-ui/apps/): who an app is, the pnut.Ui interface, the life cycle, answers owed, failures, limits
-- [Templates](https://pnut-labs.github.io/docs/system-ui/templates/): every template an app can show, what it takes, what it tells the app, its keys
+- [Templates](https://pnut-labs.github.io/docs/system-ui/templates/): every template an app can show, what it takes, what it tells the app, its keys; the Board for games of pieces on squares, with the app's own pictures and typed moves; a Confirm with answers of its own
 - [Headline, chart and tag](https://pnut-labs.github.io/docs/system-ui/headline-chart/): a Detail's large value and its chart over time, each changed in place, the chart in another place's clock too, a few words or a time in any screen's header, an example, what an app sends to an older system UI
 - [Languages](https://pnut-labs.github.io/docs/system-ui/languages/): gettext, the language packs, marking and translating strings
 - [Theme](https://pnut-labs.github.io/docs/system-ui/theme/): the fonts and icons, made at build time; the weather icons, Welcome's icon_set

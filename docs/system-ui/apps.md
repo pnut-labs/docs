@@ -80,9 +80,9 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | Event | When |
 |---|---|
 | **Welcome** | first, and again before Shown when a tile names a view |
-| **Input** | the owner did something on a screen or a sheet: a row opened, an option chosen, the primary action, Back, a sheet's answer, a value set, a view chosen, a move |
+| **Input** | the owner did something on a screen or a sheet: a row opened, an option chosen, the primary action, Back, a sheet's answer, a value set, a view chosen, a move, a square chosen |
 | **Page needed** | a List wants rows, or a Conversation older bubbles or its newest back |
-| **Text** | a field's text: submitted, echoed live, or a Form's row left |
+| **Text** | a field's text: submitted, echoed live, or a Form's row left; a Board's typed move |
 | **Edited** | an Editor's text sent up |
 | **Hidden**, **Shown** | the app went behind, and came back on top |
 | **Notified** | the owner opened one of its notifications while it runs ([Notifications](../subsystems/notifications.md#in-the-system-ui)) |
@@ -99,7 +99,7 @@ stream ended, its task stopped by Service states.
 
 | Field | Says |
 |---|---|
-| `level` | the system UI's catalogue level: 6 |
+| `level` | the system UI's catalogue level: 7 |
 | `display` | `EPAPER` |
 | `rows_per_page`, `rows_kept` | 20, 200 |
 | `languages`, `region`, `clock24` | for now always `en`, no region, a 24-hour clock |
@@ -236,11 +236,19 @@ itself.
 
 ## Answers owed
 
-Some events must be answered: the **first screen** after Welcome, **Shown**,
-**Page needed** and **Back**. Each is answered by a Show that is drawn (a
-screen, or a sheet such as a Confirm), by Rows taken for the page asked, by
-Bubbles, or by Leave. A Show refused, Rows dropped and an Update answer
-nothing.
+Some events must be answered:
+
+- the **first screen** after Welcome, **Shown**, **Page needed** and
+  **Back**. Each is answered by a Show that is drawn (a screen, or a sheet
+  such as a Confirm), by Rows taken for the page asked, by Bubbles, or by
+  Leave;
+- **a move on a [Grid](templates.md#grid)**, by an Update of the grid, or a
+  Show;
+- **a square chosen, a move or a Text of a [Board](templates.md#board)'s**, by
+  an Update of the board, or a Show of it, that names its serial. A Board may
+  answer Back with an Update too, one that names none.
+
+A Show refused, Rows dropped and any other Update answer nothing.
 
 | An answer late by | The system UI |
 |---|---|
@@ -293,11 +301,12 @@ An app's changes follow [the redraw rules](epaper.md), with these:
 ## Catalogue levels
 
 The templates and their blocks are numbered together as one **catalogue
-level**; the system UI serves level **6** and says so in Welcome. Level 1
+level**; the system UI serves level **7** and says so in Welcome. Level 1
 is List, Detail, Confirm, Empty and Busy, with the life cycle's Shown,
 Hidden and Resume; level 2 the Conversation; level 3 Form, Choice, Date,
 Time and Number; level 4 the Editor, Readout and Month; level 5 the Grid;
-level 6 a Detail's headline and chart, and the header's tag. The
+level 6 a Detail's headline and chart, and the header's tag; level 7 the
+Board, and a Confirm's answers. The
 [catalogue](templates.md#the-catalogue) has them all, and
 [Below level 6](headline-chart.md#below-level-6) says what an app sends to
 an older system UI.
