@@ -51,6 +51,7 @@ Where work goes depends on what takes its time:
 |---|---|
 | ends within the budget | the handler |
 | waits: a file read or written, a folder listed, a network call | a job: `pnut_job_submit()` |
+| is a download over HTTP | a job that the [fetch helper](fetch.md) queues for you |
 | computes for long: a game's search for a move | a [background job](#background-jobs): `pnut_job_submit_background()` |
 
 Both take the same arguments: `run(arg)` runs on the worker, then
@@ -59,9 +60,9 @@ Both take the same arguments: `run(arg)` runs on the worker, then
 - **`arg` is the job's own:** a copy of its input, and room for its
   result; never a module's state. Until `done`, the loop leaves it alone.
 - **`run` calls none of libpnut's functions,** except those whose header
-  gives them to a worker, as the HTTP client's (`pnut/http.h`) and the JSON
-  reader's (`pnut/json.h`). It ends in bounded time: no read without a
-  timeout.
+  gives them to a worker, as the HTTP client's (`pnut/http.h`), the JSON
+  reader's (`pnut/json.h`) and the safe file writes (`pnut/file.h`). It ends
+  in bounded time: no read without a timeout.
 - **Jobs run in the order they were queued.** With one worker, the
   default, each waits for those before it.
 - **A job holds one of the loop's `jobs` until its `done`,** which may
@@ -69,7 +70,10 @@ Both take the same arguments: `run(arg)` runs on the worker, then
   `-EBUSY`; in a loop with no workers, `-ENOSYS`.
 - **A program that stops** waits for the jobs that run, one a worker
   (`pnut_loop_destroy()`), and drops those queued. No `done` is called
-  any more, not theirs either. Free what a job uses only after that.
+  any more, not theirs either. Free what a job uses only after that. For a
+  job whose `done` frees its memory, use `pnut_job_submit_drop()`: where
+  `done` is not called, `pnut_loop_destroy()` calls its `drop` instead, to
+  free the memory and nothing more.
 
 ## Background jobs
 

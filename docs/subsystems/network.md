@@ -1,8 +1,9 @@
 # Network and Wi-Fi
 
 The network program runs Wi-Fi and Network. Native programs fetch from
-the internet with libpnut's [HTTP client](#http-client), on threads of
-their own.
+the internet with libpnut: with its
+[fetch helper](../architecture/fetch.md), or with the
+[HTTP client](#http-client) under it, on threads of their own.
 
 ## Wi-Fi and Network
 
@@ -39,6 +40,11 @@ It is a library that a native program links, not a service: it has no
 interface, and it is not the HTTP that RFC 0015 has Network carry for
 apps.
 
+To download a reply or a file, use the
+[fetch helper](../architecture/fetch.md) on top of it, which runs it on a
+worker, with a deadline and a size. Use the client itself for a stream, a
+local address, or several requests in one job.
+
 - **One GET at a time, blocking.** Each call blocks for its timeouts at
   most, so it runs on a worker thread or a thread of its own, never on an
   event loop ([The event loop](../architecture/loop.md)).
@@ -48,12 +54,15 @@ apps.
   `ICY 200 OK`. The headers kept are `Content-Type`, `Content-Length`,
   `Transfer-Encoding`, `Location`, `icy-br` and `icy-name`.
 - **The body** is read as it comes (`pnut_http_read()`): by its length,
-  chunked, or until the server closes. A body cut short is `-EIO`.
+  chunked, or until the server closes. A body cut short is `-EIO`; one
+  with neither a length nor chunks cannot be told from a whole one.
   Answers with a status below 200, 204 or 304 have no body.
 - **What it sends:** `GET`, the path with bytes no URL may hold (a space,
   a control character, anything past ASCII) escaped and the fragment left
-  off; `Host`; the `User-Agent` its caller gives; `Accept: */*`;
-  `Connection: close`. Nothing else about the device or its owner.
+  off; `Host`; the `User-Agent` and the
+  [headers](#the-callers-hosts-and-headers) its caller gives;
+  `Accept: */*`; `Connection: close`. Nothing else about the device or its
+  owner.
 - **It logs nothing.** Its caller has the URLs, and logs them at debug if
   it wants them.
 
@@ -61,7 +70,7 @@ A URL is `http://host[:port][/path]`: a name, an IPv4 address, or an IPv6
 address in brackets; port 80 unless given. A URL with a user in it
 (`user@host`) is refused.
 
-The caller allocates the client (`struct pnut_http_s`, about 3 KB: on the
+The caller allocates the client (`struct pnut_http_s`, about 3.5 KB: on the
 heap), and keeps it from `pnut_http_init()` to `pnut_http_deinit()`.
 After `pnut_http_get()` the client holds the last answer: its status,
 type, length, ICY name and bitrate, the URL answered after redirects, and
@@ -97,10 +106,27 @@ for when it has.
     owner's network. A URL the owner types may be local; one from the
     network may not.
 
+### The caller's hosts and headers
+
+Both are fields, set after `pnut_http_init()`; what they point to stays the
+caller's.
+
+- **`hosts`, `nhosts`:** the only hosts it may reach, the URL's and each
+  redirect's. Any other is refused with `-EPERM`, before its name is
+  looked up. `NULL` is every host. The test is
+  `pnut_http_host_allowed()`: a domain covers itself and the names under
+  it, whatever the case; `any` covers every host; an address covers only
+  itself, written the same.
+- **`headers`:** lines added to the request, each ended by CR LF, sent as
+  they are: the caller checks them. They go only to the host and port of
+  the URL the caller gave. A redirect to another host or port is followed
+  without them, and so is every one after it, one back to the first
+  included.
+
 ### Redirects
 
-- Up to 3 (`PNUT_HTTP_REDIRECTS`) are followed: 301, 302, 303, 307 and
-  308. One more is `-ELOOP`.
+- Up to 3 (`PNUT_HTTP_REDIRECTS`) are followed, of the statuses 301, 302,
+  303, 307 and 308; one more is `-ELOOP`.
 - The `Location` may be absolute (`http://`), start with `//`, start from
   the root (`/`), or be relative to the path's directory. One to https://
   is `-EPROTONOSUPPORT`; one too long, `-ENAMETOOLONG`.
@@ -122,12 +148,14 @@ for when it has.
 
 | What | At most |
 |---|---|
-| A URL, with its NUL | 512 bytes (`PNUT_HTTP_URL_MAX`) |
+| A URL, with its NUL | 768 bytes (`PNUT_HTTP_URL_MAX`) |
+| The request as it is sent, its headers and escapes with it | under 1 KB: longer is `-ENAMETOOLONG`, before the network is used |
 | A host's name, with its NUL | 128 bytes |
 | The status line and the headers, together | 16 KB (`PNUT_HTTP_HEADERS`): more is `-EPROTO` |
 | `Content-Type`, `icy-name` | 64 bytes with the NUL, cut at a whole UTF-8 character, control characters made spaces |
 | `icy-br` | 0 to 100000 kbps; any other value is taken as none (0) |
 | A chunk's size line | 1 KB |
+| The lines after the last chunk, together | 16 KB, read and dropped: more is `-EPROTO` |
 | Bytes read ahead | 1 KB |
 
 ### Timeouts and cancel
@@ -137,8 +165,14 @@ The caller gives two timeouts to `pnut_http_init()`:
 - `connect_ms`, for each of the host's addresses in turn;
 - `read_ms`, for each wait for the server to take or give a byte.
 
-The name lookup has neither: `getaddrinfo()` gives up after NuttX's own
-timeouts, and no cancel interrupts it.
+`pnut_http_deadline()` sets an end to it all, so many milliseconds from
+now: every wait then ends by it, whatever the two timeouts say, and one
+that would start after it is `-ETIMEDOUT`. It holds until another is set;
+0 is none.
+
+The name lookup has none of these: `getaddrinfo()` gives up after NuttX's
+own timeouts, and no cancel interrupts it. The deadline is checked once it
+returns.
 
 `pnut_http_cancel()` may be called from any thread between
 `pnut_http_init()` and `pnut_http_deinit()`. A wait for a connection or a
@@ -163,7 +197,8 @@ otherwise:
 | `-ENAMETOOLONG` | a URL, its host or the request too long |
 | `-ENXIO` | the host's name has no address |
 | `-EACCES` | the host has no address the client may connect to: none public, and `local` not set or the host a public server's redirect. Nothing was sent |
-| `-ETIMEDOUT` | no connection, or no byte, in time |
+| `-EPERM` | the URL's host, or a redirect's, is not one of `hosts`. It was not looked up |
+| `-ETIMEDOUT` | no connection, or no byte, in time, or the deadline passed |
 | `-ECANCELED` | `pnut_http_cancel()` was called |
 | `-EPROTO` | the answer is not HTTP, or its headers are too long |
 | `-EIO` | the connection ended before the headers did |
@@ -173,12 +208,14 @@ Or the socket's own error, such as `-ECONNREFUSED` or `-ENETUNREACH`.
 
 ### Who uses it
 
-- **The Radio app's library**,
+- **The fetch helper**, for any program:
+  [Fetching over HTTP](../architecture/fetch.md).
+- **The [Radio](../apps/radio.md) app's library**,
   [`src/apps/netradio`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps/netradio)
-  (`CONFIG_PNUT_APP_NETRADIO`, on for the T-Deck Max; the app has no
-  screens yet). Its client of the Radio Browser directory, `netradio_dir.c`,
-  keeps the default, public addresses only: even the names of the
-  directory's servers come from the network. It asks one server from the
+  (`CONFIG_PNUT_APP_NETRADIO`, on for the T-Deck Max). Its client of the
+  Radio Browser directory, `netradio_dir.c`, keeps the default, public
+  addresses only: even the names of the directory's servers come from the
+  network. It asks one server from the
   directory's own list (`NETRADIO_LOOKUP`), or a fixed one
   (`NETRADIO_FALLBACK`) when the list cannot be had. It sends the
   User-Agent `pnut-radio/0.1` and nothing about the owner, and waits 10 s
@@ -198,9 +235,12 @@ Or the socket's own error, such as `-ECONNREFUSED` or `-ENETUNREACH`.
   127.0.0.1 (`fake_server.c`, with `local` set): a length, chunked bodies,
   redirects absolute and relative, too many, one to https, 404, ICY, not
   HTTP, headers too long, URLs, a refused connection, timeouts, cancel
-  while reading and while waiting for the headers; local addresses
+  while reading and while waiting for the headers, a deadline; the
+  caller's hosts, and its headers over redirects; local addresses
   refused, the redirect rule, each address of a name checked in turn, and
   the public test over each range's edges.
+- `tests/unit/test_fetch.c`: the fetch helper on a real loop, against the
+  same server.
 - `tests/unit/test_netradio_dir.c`: the directory's answers, made up,
   read whole, in pieces and cut short; its requests, to a server of the
   test's own on 127.0.0.1 with `local` set; and, with the client as

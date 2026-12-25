@@ -69,7 +69,9 @@ level = "notification_level_normal"
 message's sizes: up to 32 templates, a name of up to 32 bytes, an icon
 name of up to 16. A Show of a template the manifest does not list is refused
 (`NOT_LISTED`). Channels are for posting notifications
-([Notifications](../subsystems/notifications.md#who-may-post)).
+([Notifications](../subsystems/notifications.md#who-may-post)). An app
+that downloads names its hosts in an `[internet]` table
+([Fetching over HTTP](../architecture/fetch.md#the-hosts)).
 
 The **icon** is the name of a file in
 [`src/ui/theme/icons`](https://github.com/pnut-labs/pnut-os/tree/master/src/ui/theme/icons),
