@@ -153,9 +153,26 @@ described on the board's page in the NuttX fork:
     of a name's letters' case alone, which FAT finds to be the same file.
     A store that writes `<name>.new` and renames it looks for
     `<name>.new` when `<name>` is not found, as the
-    [Radio app's](apps/radio.md#favourites) files do. See
+    [Radio app's](apps/radio.md#favourites) files and libpnut's
+    [sealed key files](architecture/crypto.md#keys-in-a-sealed-file) do. See
     [Calendar](apps/calendar.md), [Notes](apps/notes.md) and
     [Files](apps/files.md).
+
+## Cryptography
+
+!!! warning "libsodium's random bytes belong to one program"
+    libsodium keeps `/dev/urandom` open in a static, which all programs
+    share, while the open file is one program's own. Take random bytes with
+    `pnut_random()`. See
+    [Cryptography](architecture/crypto.md#the-calls).
+
+!!! warning "Espressif's Wi-Fi code reads NuttX's Mbed TLS options"
+    The Wi-Fi has an Mbed TLS of its own, under other names, configured by
+    macros named as nuttx-apps' `CONFIG_MBEDTLS_*`. It sets most of them
+    itself, but not all: with nuttx-apps' defaults, `CONFIG_CRYPTO_MBEDTLS=y`
+    turns on DTLS and others in the Wi-Fi's code. The T-Deck Max's
+    `fragment.config` turns those off: look at its list again when you add
+    an `MBEDTLS` option.
 
 ## Network code
 

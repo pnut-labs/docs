@@ -29,7 +29,20 @@ on the runtime's connections, a stream's credit) and a nanopb body;
 | `ENDED` | a stream is over |
 
 A failed answer may carry a detail, `pnut.Error`: the interface's own error
-code and a text.
+code, a text for the log, and `wait_s`, in how many seconds asking again may
+succeed (0: the service does not know). A service gives the first two with
+the generated `_fail()`, and the wait too with `_fail_wait()`.
+
+## Permissions
+
+`option (pnut.permission) = "radio.lora"` on a method names the permission
+its caller needs. It shows on the interface's page, but the library does
+not check it. The service does: it asks Service states' Who, with the
+caller's pid and the permission's name, and refuses a caller without it
+([Service states](../subsystems/service-states.md#the-methods)). Radio does
+so; Motion's `motion.activity` is named and not checked yet. A program has
+the permissions that `etc/pnut/programs` gives it
+([The programs' table](../subsystems/service-states.md#the-programs-table)).
 
 ## Calls in flight
 
@@ -72,6 +85,13 @@ A call may answer with a **stream** of items (Wi-Fi's scan, an app's
 events, Radio's packets). The client gives **credit**, items it can take;
 the service sends no more than that, and the stream ends with `ENDED` or
 another status.
+
+A client may give a stream up before the service has answered: by a cancel,
+or because the opening timed out. libpnut then waits for the late answer and
+ends the stream at the service too. Until that answer comes, the stream
+takes one of the client's calls in flight. A service with one caller at a
+time, as Radio is, may answer a new stream with busy meanwhile, the same
+program's too: ask again a little later.
 
 ## Events
 

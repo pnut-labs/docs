@@ -16,18 +16,24 @@ what the owner did ([Templates](templates.md)).
 | Alt + Backspace | held 0.5 s, **Home** (never the app's); let go sooner, back |
 | Alt + Enter | the screen's options |
 | Alt + N | the notification centre |
-| Space, Shift + Space | the next page, the previous |
+| Space, Shift + Space | the next page, the previous; on a Board, either hides its cursor or shows it |
 | F1, F2, F3 (touch keys under the screen) | the left, middle and right softkeys: options, the primary action, back |
 | a digit; Alt + a letter key on the Q20 | that digit, for the pickers (Time, a Date's year) |
-| any other letter | a command letter of the options open; on a Grid, of the screen's options |
+| any other letter | a command letter of the options open; on a Grid, and on a Board without a typed line, of the screen's options |
 
 In a text field the letters type; Backspace deletes (Alt + Backspace
-too, but in a Readout's line); Enter confirms a one-line field and makes a new line in an Editor;
-Alt + Enter still opens the options. **Find** (Sym, right of Space) held
-with a steering letter steers in a field too: Find + W, A, S, D move (an
-Editor's cursor; a Readout's rows with W and S), Find + E is the primary
-action (Done, Send, submit), Find + Q leaves the field with its text kept
-(an Editor's Cancel; on a Readout, Back).
+too, but in a Readout's line and a Board's); Enter confirms a one-line
+field and makes a new line in an Editor; Alt + Enter still opens the
+options. **Find** (Sym, right of Space) held with a steering letter steers
+in a field too: Find + W, A, S, D move (an Editor's cursor; a Readout's rows
+with W and S), Find + E is the primary action (Done, Send, submit), Find + Q
+leaves the field with its text kept (an Editor's Cancel; on a Readout and a
+Board, Back).
+
+A Board's typed line is a text field too, while the board's cursor is
+hidden ([Moves typed](templates.md#moves-typed)): Enter submits it, Space
+shows the cursor, Find + W, A, S, D shows and moves it, and Alt + N still
+opens the notification centre.
 
 Options opened over a text field (Alt + Enter) come with the letters as
 letters: W and S move in them, E chooses, Q closes them.
@@ -47,9 +53,10 @@ letters: W and S move in them, E chooses, Q closes them.
 The steering keys (W, S, A, D), Space and Backspace repeat while held:
 after half a second, 20 times a second. A letter being typed does not.
 
-Two screens take a held key as **one press**, its repeats none: a Grid
-(each steering key is a move the app plays), and a Detail's level or
-chart (each A or D is a step sent to the app). Input marks each repeat
+Three screens take a held key as **one press**, its repeats none: a Grid
+(each steering key is a move the app plays), a Detail's level or chart (each
+A or D is a step sent to the app), and a Board, whose Space hides or shows
+its cursor once; its steering keys repeat. Input marks each repeat
 (`input_repeated()`); every other screen repeats as ever.
 
 Some keys have a **hold**: they send nothing when pressed, then either
@@ -59,7 +66,7 @@ sooner.
 | Key | Where | Held | Let go sooner |
 |---|---|---|---|
 | Alt + Backspace | outside a text field | 0.5 s: Home | back |
-| Alt + Backspace | a Readout's line | 0.5 s: Home | the line cleared |
+| Alt + Backspace | a Readout's line, a Board's | 0.5 s: Home | the line cleared |
 | Enter, F2 | a Readout's line | 0.5 s: the line submitted marked `held` | the line submitted |
 | Enter, F2 | the alarm ringing screen | 1 s: Stop | as any other key on that screen |
 | Enter, F2 | a call's screen ([Calls on screen](calls.md#keys-and-taps)) | 1 s: as let go sooner | answers a call ringing here; once answered, opens the keypad, and F2 hides it. Over the keypad Enter has no hold: it hides the keypad as it is pressed |
@@ -101,8 +108,8 @@ is sent the text as a **Text** event (up to 480 bytes), with these marks:
 
 | `Text` | When |
 |---|---|
-| `submitted` | Enter, the middle softkey or Find + E in a Form's text row, a Conversation's composer or a Readout's line; also a Readout's enter key and a tap on its row |
-| `live` | an echo while typing, at most every 0.5 s, for a field the app marks live (a counter, Dial's matches); never submitted |
+| `submitted` | Enter, the middle softkey or Find + E in a Form's text row, a Conversation's composer, a Readout's line or a Board's; also a Readout's enter key and a tap on its row |
+| `live` | an echo while typing, at most every 0.5 s, for a field the app marks live (a counter, Dial's matches); a Board's line at each key, once the one before is answered; never submitted |
 | neither | a Form's text row left without Enter: Back, W or S with Find, a tap elsewhere, the Options key, a sheet or the views' menu over it. Nothing typed is lost, and the app can tell it from Enter |
 | `held` | a Readout's line submitted by Enter or F2 held 0.5 s |
 
@@ -134,5 +141,7 @@ Some templates read touches themselves:
 - **A Grid:** a touch that moves **24 px** or more between press and
   release is a swipe, sent as a move its way; less is a tap on the cell
   under it.
+- **A Board:** a touch let go on another square than it was pressed on is a
+  drag from the one to the other; less than half a square away, a tap.
 - **A Date or a Month:** a tap on a day focuses it; on the day focused,
   chooses it.

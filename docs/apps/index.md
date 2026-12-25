@@ -69,7 +69,11 @@ level = "notification_level_normal"
 message's sizes: up to 32 templates, a name of up to 32 bytes, an icon
 name of up to 16. A Show of a template the manifest does not list is refused
 (`NOT_LISTED`). Channels are for posting notifications
-([Notifications](../subsystems/notifications.md#who-may-post)).
+([Notifications](../subsystems/notifications.md#who-may-post)). An app
+that downloads names its hosts in an `[internet]` table
+([Fetching over HTTP](../architecture/fetch.md#the-hosts)); one that shows a
+Board, its sets of pictures in `[[pictures]]`
+([Its pictures](../system-ui/templates.md#its-pictures)).
 
 The **icon** is the name of a file in
 [`src/ui/theme/icons`](https://github.com/pnut-labs/pnut-os/tree/master/src/ui/theme/icons),
@@ -160,7 +164,9 @@ says. The app defines the marks in its own header, as Twofold's
    screen (its `view`, when a tile names one); `RESUMED`, the place its
    `token` says; `NOTIFIED`, what the notification's `action` and data
    say. Keep its `level` if you send a
-   [headline, a chart or a tag](../system-ui/headline-chart.md), and its
+   [headline, a chart or a tag](../system-ui/headline-chart.md), a
+   [Board](../system-ui/templates.md#board) or a Confirm with
+   [answers of its own](../system-ui/templates.md#answers-of-its-own), and its
    [decimal sign](../system-ui/apps.md#numbers-in-your-own-text) if you
    write numbers in your own words. A second Welcome may come later, just
    before Shown: a warm app brought back by a tile that names a view. It
@@ -199,6 +205,13 @@ worker. Work that computes for long, a game's search for a move, goes to a
 [background job](../architecture/loop.md#background-jobs), which keys and the
 screen never wait for.
 
+**A board game** needs no drawing of its own: the
+[Board](../system-ui/templates.md#board) shows the squares, the pieces from
+[your pictures](../system-ui/templates.md#its-pictures), the marks and a line
+of words, and gives you the squares the owner chooses, one at a time. Answer
+each with the board as it stands, naming its serial, within 200 ms; do the
+thinking in a background job, and send its move as an Update that names none.
+
 !!! warning "Trap: a flash write on every move"
     A flash write holds the whole phone while it lasts. Twofold first
     wrote its game after every move, and quick moves waited on the
@@ -210,8 +223,8 @@ screen never wait for.
     but what the owner did just before the sheet came reaches the app
     after it. Twofold once undid a move under its "No moves left" sheet,
     and the sheet's New game then threw that game away. It now acts on the
-    sheet's answer alone while the sheet is up; a Grid's move is still
-    answered (with the same board), as the Grid waits for each answer.
+    sheet's answer alone while the sheet is up, and answers a move that
+    crossed it with the same board.
 
 ## Testing an app
 

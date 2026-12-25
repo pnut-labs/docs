@@ -42,9 +42,23 @@ owner did:
 | | anything while the owner types (below) |
 
 **Typing** is a text field with the keys: a Form's row, an Editor or a
-sheet's field, even an empty one. A Conversation's composer and a
-Readout's line have the keys all the time, so there it is typing only
+sheet's field, even an empty one. A Conversation's composer, a Readout's
+line and a Board's have the keys all the time, so there it is typing only
 while they hold typed text.
+
+**On a Board** the app's answer decides when the full refresh comes: only
+the app knows whether a square chosen was a move or a piece picked up:
+
+- While it still marks a square picked up, a full refresh that is due waits.
+  Once it marks none and a square changed, its picture or its marks, it
+  comes with that answer. So it comes with a move, with a stone placed and with the last
+  jump of a run, never with a piece picked up, nor with words alone
+  ("Nothing to play there").
+- **Typed moves:** it never comes with a key's answer, nor with anything
+  while the line holds text, the cursor shown or not. It comes with the
+  answer that plays the move and empties the line.
+
+**A Confirm's answer chosen** counts, as *Confirmed* does.
 
 **Apps do nothing for it.** There is no field to ask for a refresh, and
 an app cannot tell when one comes: another screen may not need any. The
@@ -60,8 +74,9 @@ system UI only has to see which change answers the owner:
 
 `redraw.c` holds the rule, and `host_action()` in
 [`src/ui/host.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/host.c)
-lists the actions that count. **A new kind of input counts only once it is
-named there.** `test_ui_ghosts` runs a made-up app through each case.
+lists the actions that count; a Board's are judged in `tpl_board.c`. **A new
+kind of input counts only once it is named there.** `test_ui_ghosts` runs a
+made-up app through each case.
 
 !!! info "Why not after a few seconds of rest"
     The flash would come while the owner reads or thinks, with no cause

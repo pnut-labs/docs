@@ -13,7 +13,9 @@ Three blocks of the system UI, for any app's screen
 ![A battery's screen: a headline of 72 %, and a chart of its last 24 hours](app-chart-battery.png){ .screen width="240" }
 
 The app sends values and times. The system UI draws them, with the
-owner's decimal sign and clock. The blocks came with **catalogue level 6**:
+owner's decimal sign and clock; a chart may be in
+[another place's clock](#another-places-clock). The blocks came with
+**catalogue level 6**:
 an app checks the level before it sends one
 ([Below level 6](#below-level-6)). They need no new line in the manifest:
 a headline and a chart are part of the Detail.
@@ -28,9 +30,9 @@ a headline and a chart are part of the Detail.
 ## When to use them
 
 - **A headline,** when the owner opened the screen for one value: the
-  weather now, the song playing, the battery. It changes only with a new
-  Show. Put a value that changes while the owner looks at it in an item,
-  which an Update replaces in place.
+  weather now, the song playing, the battery. When it changes while the
+  owner looks at it, an Update replaces it in place
+  ([Changing the headline](#changing-the-headline)).
 - **A chart,** for up to 48 values a fixed time apart: a forecast's
   hours, the battery's history, the data used each day. Its axis is
   always time, it has one line at most, and a Detail has one chart.
@@ -165,6 +167,31 @@ Its large value is one of four:
 - **Refused** (*Invalid*, `MALFORMED`): a number of more than 4 decimals,
   a time before 1970 or after the year 9999.
 
+### Changing the headline
+
+An Update replaces all of it, so send every part again: one you leave out is
+empty from then on. A music player's next song:
+
+```c
+  memset(up, 0, sizeof(*up));
+  up->screen = PLAYER_SCREEN;
+  up->which_change = PNUT_UI_UPDATE_REQUEST_HEADLINE_TAG;
+  player_headline(d, &up->change.headline);
+```
+
+- **All else stays:** the focus, how far the screen is scrolled, a menu or
+  a sheet open over it, the chart's window. The items do not move: a
+  headline is as high with one line as with three.
+- **Only what changed is drawn.** The same headline again draws nothing, so
+  an app may send it whenever its data comes.
+- **Refused** (*Invalid*, `MALFORMED`) on a Detail shown without a headline,
+  and on any other template. Give it one with a new Show.
+
+!!! tip "A Show or an Update?"
+    Use an Update when the screen is the same and its headline is not (new
+    weather, the next song). A new Show puts the focus and the chart's
+    window where it says, closes a menu and scrolls to the focus.
+
 ## The chart
 
 A forecast's 48 hours, 24 at a time, and what D shows next:
@@ -221,8 +248,9 @@ notes are texts the app has made.
 **You give** the points, how many show at once (a **window**), and up to
 three notes for each of two windows. **The system UI adds** the days above,
 the scales at the left, the times under the axis, a dotted line where a
-day starts and a dot at now. The scales are the same in every window, so
-two windows compare.
+day starts and a dot at now. Where a time at every `label_every` points has
+no room, every second one is written, or every third, and so on. The scales
+are the same in every window, so two windows compare.
 
 ### Its keys
 
@@ -277,11 +305,53 @@ Once the owner has moved the window, an Update leaves them there, whatever
 moves them. When an Update is drawn is in
 [Drawing on e-paper](apps.md#drawing-on-e-paper).
 
+### Another place's clock
+
+A chart's times are in the owner's clock. For another place, give that
+place's:
+
+![A forecast 3 h 45 min ahead of the phone: its times from 17:45, the line at its own midnight, "Times at Sample Ridge" at the top right](app-chart-place.png){ .screen width="240" }
+
+```c
+  if (pnut_tz_find(d->zone) != NULL)        /* pnut/tz.h */
+    {
+      c->which_clock = PNUT_UI_CHART_ZONE_TAG;
+      strlcpy(c->clock.zone, d->zone, sizeof(c->clock.zone));
+    }
+  else
+    {
+      c->which_clock = PNUT_UI_CHART_UTC_OFFSET_TAG;
+      c->clock.utc_offset = d->offset;      /* Seconds east of UTC */
+    }
+
+  strlcpy(c->source, _("Times at Sample Ridge"), sizeof(c->source));
+```
+
+- **All it writes is in that clock:** the times, the days above, the line
+  where a day starts, the days of a chart with
+  [a point a day](#a-point-a-day). `start` stays UTC: do not shift it.
+- **The dot does not move.** Now is the same instant everywhere.
+- **Say whose clock it is.** The system UI does not write it, and the
+  header beside it shows the owner's. `source` is a good place, or a note.
+- **Your notes** are your text: write their times in the same clock, with
+  `pnut_tz_local()`.
+- **Only the chart:** a time in the headline or in the tag stays in the
+  owner's clock.
+
+!!! tip "The zone's name first, the offset second"
+    By its zone, a chart follows that place's summer time, also when it
+    starts or ends among the points. An offset is the same for all of them,
+    so it is wrong after such a change. The phone knows the current names of
+    the zones (`Asia/Kathmandu`), not older ones (`Asia/Katmandu`), and
+    refuses a chart in one it does not know: ask `pnut_tz_find()` first, as
+    above.
+
 ### A point a day
 
 With a `step` of 86400, or a multiple of it, a point is a **day of the
 calendar**, not a moment. The first is the day `start` falls in, in the
-owner's clock, and the dot is at today's. Days are named by their dates.
+chart's clock, and the dot is at the day it is there now. Days are named by
+their dates.
 
 Count in days of 86400 s, forward from the first midnight or back from
 today's: each day is named once, also when summer time starts or ends
@@ -301,7 +371,10 @@ stays as it was, when:
   group's;
 - a value is past ±999,999,999, or has more than 4 decimals;
 - a time is before 1970 or after the year 9999, also that of a place left
-  empty in the last window.
+  empty in the last window;
+- `zone` is a name the phone does not know, or empty;
+- `utc_offset` is below −43200 (UTC−12), above 50400 (UTC+14), or not a
+  multiple of 900 (a quarter of an hour), as when it is given in minutes.
 
 `pnut_ui_show()` itself returns `-EINVAL` for more than 48 points.
 
@@ -361,7 +434,7 @@ An older system UI does not know the blocks:
 |---|---|
 | a headline, a chart or a tag in a Show | it is skipped and the rest drawn, with no error |
 | a Show whose `focus` is the chart's id | *Invalid* (`MALFORMED`) |
-| an Update of a chart or a tag | *Invalid* (`MALFORMED`) |
+| an Update of a headline, a chart or a tag | *Invalid* (`MALFORMED`) |
 
 So a Detail would lose what it is about, and the app would not be told.
 Read `level` in Welcome, and below 6 send the same content as text in the
@@ -371,16 +444,11 @@ goes the same way, its time written by the app.
 
 ## What a chart cannot say yet
 
-- **A value missing between two others.** Each value stands for the next
-  point; none can be marked as missing. Do not send 0 or the last value
-  in its place: it is drawn as if it were measured. A line or bars may
-  end early, and the rest is left empty. So end before the gap, or start
-  the chart after it, and say so in a note.
-- **Hours in another place's clock.** The times, the days and the lines
-  between them are always in the owner's clock. A forecast for a place
-  three hours ahead shows its noon at 09. Do not shift `start` to
-  correct it: the dot would no longer be at now. Say it in `source` or in
-  a note.
+**A value missing between two others.** Each value stands for the next
+point; none can be marked as missing. Do not send 0 or the last value in
+its place: it is drawn as if it were measured. A line or bars may end
+early, and the rest is left empty. So end before the gap, or start the
+chart after it, and say so in a note.
 
 ## Testing it
 
@@ -388,9 +456,13 @@ goes the same way, its time written by the app.
   and saves what it draws ([Testing](../testing/index.md#the-screens-tests-helpers)).
   Check the answer first (`g_app.status`): refused, a chart leaves the
   screen before it, and the picture is of that one.
-- **The clock:** the tests' now is 22 September 2026, 14:07 in Warsaw. A
-  chart with no point there has no dot. To see a time dated, add a day to
-  `g_now` and call `publish_time()`.
+- **The clock:** the tests' now is 22 September 2026, 12:07 UTC, 14:07 on
+  the tests' phone. A chart with no point there has no dot. To see a time
+  dated, add a day to `g_now` and call `publish_time()`.
+- **A headline's Update:** give the same content once with a Show and once
+  with an Update: the frames are the same, pixel for pixel.
+- **Another place's clock:** the tests' phone is at UTC+2. Pick a zone
+  where it is another day, and look at the first time and the days.
 - **The window:** `key('d', false)`, then `app_inputs()` finds the
   Value changed.
 - **The older system UI:** in the logic test, let the fake's Welcome give

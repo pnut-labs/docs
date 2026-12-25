@@ -30,17 +30,23 @@ they differ.
 
 | For | Tools |
 |---|---|
-| every target | GNU make, kconfig-frontends, Python 3.11+ with kconfiglib, genromfs, xxd, protoc with Python's protobuf, curl (nanopb is fetched and checked against its checksum) |
+| every target | GNU make, kconfig-frontends, Python 3.11+ with kconfiglib, genromfs, xxd, protoc with Python's protobuf, curl, unzip (nanopb, libsodium and, for `sim` and `tdeck-max`, Mbed TLS are fetched, each checked against its checksum) |
 | `sim` | gcc, zlib's headers |
 | `qemu`, `tdeck-max` | Espressif's `xtensa-esp-elf` **14.2**, esptool, Espressif's QEMU |
 | `tdeck-max` | the network while it builds (the IMU's firmware, MCUboot's sources, at pinned commits), CMake, MCUboot's `imgtool` |
-| `make test` | cmocka and libsodium; the network once, for nanopb, LVGL 9.2.2 and minimp3, each checked against its checksum |
+| `make test` | cmocka, libsodium and Mbed TLS; the network once, for nanopb, LVGL 9.2.2 and minimp3, each checked against its checksum |
 | `make test`, `tdeck-max` | the system UI's fonts and icons: freetype-py and PyMuPDF, as pinned in `tools/requirements.txt`, in the Python that `UI_PYTHON` names (`PYTHON` by default) |
 
-On Debian: `apt install kconfig-frontends python3-kconfiglib
-protobuf-compiler python3-protobuf libcmocka-dev libsodium-dev`. CI
-installs the pinned packages in a venv outside the tree; the same works on
-a computer:
+On Debian:
+
+```sh
+apt install kconfig-frontends python3-kconfiglib genromfs xxd curl unzip \
+  protobuf-compiler python3-protobuf zlib1g-dev libcmocka-dev \
+  libsodium-dev libmbedtls-dev
+```
+
+CI installs the pinned Python packages in a venv outside the tree; the same
+works on a computer:
 
 ```sh
 python3 -m venv "$HOME/.cache/pnut-ui"

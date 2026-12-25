@@ -18,7 +18,7 @@ starts and stops is in [App hosting](apps.md); the messages are in the
 ## The catalogue
 
 Templates are numbered with the **catalogue level** that brought them. The
-system UI gives its level in Welcome: **6** on master.
+system UI gives its level in Welcome: **7** on master.
 
 | Template | Level | Shown as | Used by | Try it |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ system UI gives its level in Welcome: **6** on master.
 | [Detail](#detail) | 1 | screen | Calendar, Files, Phone, Reminders | `uidemo detail` |
 | [Empty](#empty) | 1 | screen | Calendar, Clock, Files, Messages, Notes, Phone, Reminders | `uidemo empty` |
 | [Busy](#busy) | 1 | screen or sheet | Files | `uidemo busy` |
-| [Confirm](#confirm) | 1 | sheet | every app | `uidemo confirm` |
+| [Confirm](#confirm) | 1; its [answers](#answers-of-its-own) 7 | sheet | every app | `uidemo confirm` |
 | [Conversation](#conversation) | 2 | screen | Messages | `uidemo conversation` |
 | [Form](#form) | 3 | screen | Calendar, Clock, Files, Phone, Reminders | `uidemo form` |
 | [Choice](#choice) | 3 | screen or sheet | Calendar, Clock, Phone, Reminders, Twofold | `uidemo choice`; as a sheet, `uidemo form` |
@@ -37,6 +37,7 @@ system UI gives its level in Welcome: **6** on master.
 | [Readout](#readout) | 4 | screen | Calculator, Phone | none: open Calculator |
 | [Month](#month) | 4 | screen | Calendar | `uidemo month` |
 | [Grid](#grid) | 5 | screen | Twofold | none: open Twofold |
+| [Board](#board) | 7 | screen | none yet | none: `test_ui_board` draws it |
 
 "Used by" is what the apps' code shows today; a manifest may list more
 (Messages and Phone list Busy).
@@ -45,7 +46,8 @@ system UI gives its level in Welcome: **6** on master.
 [headline](headline-chart.md#the-headline) and its
 [chart](headline-chart.md#the-chart), and the
 [tag](headline-chart.md#the-headers-tag) in the header of any screen. No
-app uses them yet; their page has pictures and a whole example.
+app uses them yet; their page has pictures and a whole example. **Level 7**
+brought the Board and a Confirm's [answers](#answers-of-its-own).
 
 !!! info "Why levels"
     A new template or block raises the level; a new field does not. An app
@@ -57,6 +59,11 @@ app uses them yet; their page has pictures and a whole example.
     [checks the level first](headline-chart.md#below-level-6). The
     Detail's [level](#a-level) and the item Update came later than the
     Grid and kept level 5.
+
+    A Confirm's answers are new fields, not a new template, but they came
+    with level 7 all the same: an older system UI skips them and asks a
+    plain Confirm, which loses all the answers but one. So an app reads the
+    level before it sends them.
 
 ## What every screen has
 
@@ -87,7 +94,7 @@ app uses them yet; their page has pictures and a whole example.
 
 !!! info "Why an app's text can show \xNN"
     An app's titles, tags, rows, items, messages, questions, hints and
-    headings, and the words of its headlines and charts, are drawn
+    headings, and the words of its headlines, charts and Boards, are drawn
     through `describe_text()`: a character outside its list or one a font
     lacks, a control, an invisible or a direction-changing one,
     and the backslash are drawn as their bytes, `\xNN` each
@@ -114,7 +121,8 @@ A letter is drawn without its letter, and logged, when it is not a letter
 from a to z, when it steers (W, A, S, D, Q, E), or when an option before
 it has it already: the option is still reached by moving to it. Upper
 case is taken as lower case. A letter works while the menu is open; on a
-Grid it also works on the board itself.
+Grid and on a Board it also works on the board itself, but not on a Board
+that takes [typed moves](#moves-typed), whose letters type.
 
 ### Views
 
@@ -138,10 +146,10 @@ Reminders use them.
 | A request… | Is answered |
 |---|---|
 | from an app that is not the open one (Show, Update, Rows, Bubbles, Text) | *Denied* (`NOT_OPEN`) |
-| a Show of a template the manifest does not list | *Denied* (`NOT_LISTED`) |
+| a Show of a template the manifest does not list, or a Board with a set of pictures it does not list | *Denied* (`NOT_LISTED`) |
 | a Show with no template, or one of a newer level | *Invalid* (`UNKNOWN_TEMPLATE`) |
 | a Show or Update that does not hold together (below, each template's rules), a screen id of 0, a sheet's id the same as the screen beneath, a sheet with no screen under it, a template shown the way it cannot be (a Date as a screen, a Grid as a sheet) | *Invalid* (`MALFORMED`) |
-| a Show the system UI has no memory to draw | *Internal* |
+| a Show the system UI has no memory to draw | *Internal*, and the screen before it stays |
 | an Update, Rows, Bubbles or Text for a screen that is not on top | OK, and dropped |
 
 A refused Show answers nothing the app owed (see
@@ -166,7 +174,9 @@ screen's.
   Busy the app does not let the owner cancel, and on a Number, whose keys
   type: only its Cancel softkey cancels it.
 - While a sheet is open, keys, taps and swipes are the sheet's: the
-  screen beneath sends nothing.
+  screen beneath sends nothing. A field it was typing in (a composer, an
+  Editor, a Readout's line, a Board's) loses the keys, and has them again
+  as the sheet closes.
 
 ## List
 
@@ -227,8 +237,8 @@ Items of a label in capitals over a value, in a column that scrolls
 - **Keys:** W and S move between the items that take the focus, and
   scroll a row where none is left further; E, Enter, the primary action
   and a tap open the item focused. With no item focused, nothing opens.
-- **Update:** an item, or the chart, replaced by its id (not 0), the
-  focus kept.
+- **Update:** an item, or the chart, replaced by its id (not 0), or
+  [the headline](headline-chart.md#changing-the-headline), the focus kept.
 - **Refused:** two items of one id, a focus not among them and not the
   chart's, an Update of an id the screen does not have, a level out of
   its range, a chart or a headline
@@ -293,6 +303,95 @@ bytes).
 - The left softkey is the answer, the app's label (`confirm`, 16 bytes) or
   *OK*; it, E and Enter send **Confirmed**. Cancel and Back send
   **Cancelled**. Either closes the sheet.
+
+### Answers of its own
+
+From level 7 a Confirm can carry up to **3** `answers`: an invitation's
+Accept, Decline, Later. Each has an id (never 0), a label (32 bytes) and a
+letter. The sheet is then drawn as the system's permission sheets are, a row
+for each answer:
+
+![A sheet over a list of games: "Draughts · over LoRa · 2 hops" in capitals, "Ridge hut invites you to a game", then Accept Y, Decline N, Later L](app-answers-three.png){ .screen width="240" }
+
+```c
+static void invite_answer(FAR pnut_ui_confirm_t *c, uint32_t id,
+                          FAR const char *label, FAR const char *letter)
+{
+  FAR pnut_ui_option_t *a = &c->answers[c->answers_count++];
+
+  a->id = id;
+  strlcpy(a->label, label, sizeof(a->label));
+  strlcpy(a->letter, letter, sizeof(a->letter));
+}
+
+static void invite_build(FAR struct games_s *d,
+                         FAR pnut_ui_show_request_t *in)
+{
+  FAR pnut_ui_confirm_t *c = &in->content.confirm;
+
+  memset(in, 0, sizeof(*in));
+  in->screen = GAMES_INVITE;
+  in->sheet = true;
+  in->which_content = PNUT_UI_SHOW_REQUEST_CONFIRM_TAG;
+  snprintf(c->question, sizeof(c->question),
+           _("%s invites you to a game"), d->from);
+  strlcpy(c->detail, _("You play black. No time limit."),
+          sizeof(c->detail));
+
+  if (d->level >= 7)
+    {
+      strlcpy(c->heading, _("over LoRa · 2 hops"), sizeof(c->heading));
+      invite_answer(c, INVITE_ACCEPT, _("Accept"), "y");
+      invite_answer(c, INVITE_DECLINE, _("Decline"), "n");
+      invite_answer(c, INVITE_LATER, _("Later"), "l");
+    }
+  else
+    {
+      strlcpy(c->confirm, _("Accept"), sizeof(c->confirm));
+    }
+}
+```
+
+- **The heading starts with the app's name,** in capitals. The system UI
+  writes it, and the app cannot leave it out or change it. The app's own
+  words follow (`heading`, 32 bytes), in the room the name leaves.
+- **Keys:** W and S move; Enter, E and Select choose; an answer's letter
+  chooses it at once, and so does a tap on its row. The app is told
+  **Answer chosen**, with the answer's id as `option`. Back is
+  **Cancelled**, as on any sheet.
+- **The letters** follow the [options'](#options) rule: one that steers (W,
+  A, S, D, Q, E) or that another answer has is drawn without it, and logged.
+  So an invitation's are Y, N and L, not A and D.
+- **`focus`** is the id of the answer focused at first; 0: the first.
+- **New, it takes no key and no tap,** Back neither, until the glass has
+  shown it and half a second more, as a permission sheet does. The same sheet
+  shown again, nothing of it changed, is left as it is; with anything
+  changed, one letter of it, it is new again. A Show of the screen beneath
+  closes it, so a sheet shown after that is new too: while it is open,
+  change that screen with an Update, which leaves it open.
+- **Long texts:** the sheet stays below the header. The question takes up to
+  3 lines, more if there is room, and what it means the rest; each is cut
+  with an ellipsis. With three answers that is 6 lines in all.
+- **Refused:** an answer with an id of 0 or no label, two of one id, a focus
+  that names none of them.
+
+**Before level 7** the system UI skips the answers and the heading: it shows
+the question, what it means, and `confirm`'s label (or *OK*) beside Cancel.
+Below that level, ask what a plain Confirm can, as above, and take
+*Cancelled* for "later".
+
+Tests: `test_ui_answers`, and `test_ui_langs` for Polish and French; screens
+`app-answers-*.png`.
+
+!!! info "Why the app's name is in the heading"
+    The layout is the one the system asks its own questions in: permissions,
+    and later installs. An app that could draw the same sheet with a heading
+    of its choice could ask in the system's name.
+
+!!! info "Why a new sheet waits"
+    An answer is one letter away. A move being typed on a Board, "nf3", would
+    otherwise decline an invitation that came up between two keys, and a
+    Backspace that mends it would cancel one nobody has seen.
 
 ## Conversation
 
@@ -602,8 +701,14 @@ cells are the app's: the system UI moves nothing on its own.
   one, is told once the answer comes. An Update redraws only the cells
   whose text or style changed, and the status line if it did: one
   partial refresh a move. A grid of another size is drawn anew.
+- **That answer is owed:** after 3 s without it "Waiting for *app*…" shows,
+  after 10 s "*app* isn't responding"
+  ([Answers owed](apps.md#answers-owed)). A move made while
+  the answer is owed is dropped when "Waiting for" shows, when a sheet
+  opens, and under a screen of the system UI's own. A sheet also ends the
+  answer owed. The answer is drawn at once, `quiet` or not.
 - **A tap on a cell** sends **Cell chosen**, its number from 1, row by row,
-  as `row`; a tap in a gap sends nothing.
+  as `row`, and needs no answer; a tap in a gap sends nothing.
 - **Enter, E and the primary action** are the app's (**Middle**). An
   option's letter typed on the board chooses that option.
 - **Refused:** rows or columns outside 1 to 8, more cells than they make,
@@ -619,8 +724,339 @@ cells are the app's: the system UI moves nothing on its own.
     D held for 1.5 s played five, only the last undoable, and the
     e-paper showed only where they ended. Input now marks a held key's
     repeats (`input_repeated()`), and the Grid and a Detail's level and
-    chart take a held key as one press. Every other screen repeats as
-    ever.
+    chart take a held key as one press, and a Board its Space. Every other
+    screen repeats as ever.
+
+## Board
+
+A game of pieces on squares: rows by columns of them, **1 to 8** each way,
+as large as the screen allows, over a line of the app's words. For chess,
+draughts, reversi, a puzzle. It holds no rules. The app says what each
+square shows and is told which squares the owner chooses; what a move is,
+and whose turn, it knows itself.
+
+![A game of draughts: a piece picked up on c3, boxes on the squares it can go to, the cursor on one of them](app-board-cursor.png){ .screen width="240" }
+![Reversi: the squares a stone can be placed on marked, the last one placed in brackets](app-board-reversi.png){ .screen width="240" }
+
+- **Content:** `rows` and `columns`; `shade` (plain, every other square
+  shaded, or the same with the top left one shaded); `pictures`, the name of
+  a [set of pictures](#its-pictures); `squares`, a letter for each square,
+  row by row from the top left, "." for none; `marks`, a byte for each;
+  `row_labels` and `column_labels`, a character each; the
+  [line](#the-line-under-it); `right`, the right softkey's label. The
+  header's [tag](headline-chart.md#the-headers-tag) can say the move
+  ("7 · white").
+- **The board is sent whole** in every Show and Update. The system UI
+  compares it with the one drawn and draws only the squares, labels and
+  words that changed, so a move is one partial refresh. An Update of 8 by 8
+  squares is about 250 bytes, the largest Board 471.
+- **Seen from the other side,** the app sends it turned, its labels too.
+- **The manifest** lists `ui_template_board`, and the sets of pictures.
+- **The shade** is the system UI's, dots on e-paper; so are paper and ink,
+  the screen's own colours.
+- **Marks** are the app's to use as it likes, but for one. Their values add
+  up, and each has a part of the square of its own, so a square can carry
+  several:
+
+    | Mark | Value | Looks like |
+    |---|---|---|
+    | `BOX` | 1 | a small square in the middle: where the piece can go |
+    | `TRIANGLES` | 2 | two corners filled: what it can take |
+    | `BRACKETS` | 4 | the same corners, open: the last move |
+    | `PICKED_UP` | 8 | a double frame: the piece being moved, one square at most |
+    | `DASHED` | 16 | a dashed frame: a candidate |
+
+    Where a mark crosses a picture's ink, it is drawn in paper.
+
+### Squares chosen
+
+A **square chosen** is a tap on it, or Enter or E with the
+[cursor](#the-cursor) on it. A **move** goes from one square to another: a
+drag, or a square chosen while the app marks another picked up.
+
+| The owner | The app is told | It answers with |
+|---|---|---|
+| taps a piece | *Square chosen*, `square` | the board, the piece `PICKED_UP`, its moves marked |
+| then taps where it goes | *Piece moved*, `from`, `square` | the board after the move, nothing picked up |
+| drags the piece there | *Piece moved* | the same |
+| places a stone (reversi) | *Square chosen* | the board after it |
+| taps where nothing can be played | *Square chosen* | the same board again |
+
+Squares are numbered from 1, row by row from the top left. Each of these
+events has a `serial`, and the board that answers it names it in `answers`.
+A game of draughts:
+
+```c
+static void draughts_board(FAR const struct draughts_s *d,
+                           FAR pnut_ui_board_t *b)
+{
+  int i;
+
+  b->rows    = 8;
+  b->columns = 8;
+  b->shade   = PNUT_UI_BOARD_SHADE_SHADED;
+  strlcpy(b->pictures, "men", sizeof(b->pictures));
+  memcpy(b->squares, d->at, 64);  /* "w", "b", or "." for none */
+  strlcpy(b->row_labels, "87654321", sizeof(b->row_labels));
+  strlcpy(b->column_labels, "abcdefgh", sizeof(b->column_labels));
+
+  b->marks.size = 64;
+  for (i = 0; i < 64; i++)
+    {
+      b->marks.bytes[i] = i + 1 == d->picked ?
+                          PNUT_UI_BOARD_MARK_PICKED_UP :
+                          draughts_goes(d, i + 1) ?
+                          PNUT_UI_BOARD_MARK_BOX : 0;
+    }
+
+  b->has_line = true;
+  strlcpy(b->line.right, d->ours ? _("your move") : _("their move"),
+          sizeof(b->line.right));
+}
+
+/* serial 0: a board nobody's square asked for, such as the other side's
+ * move
+ */
+
+static void draughts_send(FAR struct draughts_s *d, uint32_t serial)
+{
+  FAR pnut_ui_update_request_t *up = &d->update;
+
+  memset(up, 0, sizeof(*up));
+  up->screen = DRAUGHTS_SCREEN;
+  up->which_change = PNUT_UI_UPDATE_REQUEST_BOARD_TAG;
+  draughts_board(d, &up->change.board);
+  up->change.board.answers = serial;
+  pnut_ui_update(&d->ui, up, 0, draughts_sent, d);
+}
+
+static void draughts_input(FAR struct draughts_s *d,
+                           FAR const pnut_ui_input_t *in)
+{
+  switch (in->action)
+    {
+      case PNUT_UI_INPUT_ACTION_SQUARE_CHOSEN:
+        draughts_pick(d, in->square);         /* Or put down, or nothing */
+        draughts_send(d, in->serial);
+        break;
+
+      case PNUT_UI_INPUT_ACTION_PIECE_MOVED:
+        draughts_move(d, in->from, in->square);
+        draughts_send(d, in->serial);
+        break;
+
+      default:
+        break;
+    }
+}
+```
+
+**One at a time.** The next square chosen waits for that answer and is then
+read against the board as it stands, so two quick taps always arrive as a
+piece picked up and its move, however slow the app. Up to **8** wait beside
+the one sent; past them a tap does nothing. A board that names no serial (a
+reply of the other side's, the answer to Back) is drawn, and the squares
+that wait keep waiting.
+
+**The answer is owed,** as Back's is: after 3 s "Waiting for *app*…" shows,
+after 10 s "*app* isn't responding"
+([Answers owed](apps.md#answers-owed)). A game that thinks for long answers
+the owner's move at once and sends its own later, naming no serial.
+
+**Those waiting are dropped** when the board they were chosen for is no
+longer in view: at a sheet, at another screen of the app's, at "Waiting
+for", and under a screen of the system UI's own. So they are when the app
+answers with a board of other rows or columns: a square told is always one
+of the board the app sent last. A sheet or another Show also ends the answer
+owed.
+
+!!! info "Why a serial"
+    The app may send a board at any time: the other side's move, words for
+    the line. Without a serial such a board could pass for the answer to a
+    square still on its way, and the next one would be read against a board
+    the app had not made for it.
+
+### The cursor
+
+The cursor is the system UI's own: W, A, S and D move it a square, a held
+key on and on, never past the edge, and it is drawn in the key's redraw. The
+app is told where it is (*Cursor moved*, `square`, 0 when hidden) and may
+answer with an Update, for words in the line; it need not. Only the newest
+place is told. A Show's `focus` is the square it starts on.
+
+**Space hides the cursor and shows it again,** once however long it is held.
+A tap hides it too, and then Space or the next steering key shows it on the
+square tapped.
+
+The middle softkey is the app's action, sent as **Middle** with the cursor's
+`square`. Without a label it reads *Select* and chooses that square; the
+label goes while the cursor is hidden, as there is nothing to choose then.
+With the cursor hidden, Enter is the app's action as well, `square` 0. The
+right softkey sends **Back** whatever `right` says ("Cancel"), and a Board
+may answer Back with an Update that names no serial: the piece put down. A
+square still unanswered then stays owed its own answer.
+
+!!! info "Why Space"
+    Every screen works with keys alone. Enter chooses the cursor's square, so
+    on a phone with two function keys and no touch nothing would be left for
+    the app's own action. Space, then Enter, is its way.
+
+### Moves typed
+
+A game with a notation (chess's "Nf3", reversi's "f5") names the characters
+its line takes in `accept`, up to 64 of them, and at most how many it holds
+in `max` (0, or over 16: **16**). Then:
+
+![Draughts, "d4" typed: the two pieces that can go there in dashed frames, d4 marked, and "c3 or e3? Type c or e" in the line](app-board-typed.png){ .screen width="240" }
+
+- **The board opens with the cursor hidden, and the keys type.** W, A, S, D,
+  Q and E type too. A letter key types its Latin letter, never the digit
+  printed on it; digits and "-" need Alt on the Q20 keyboard. "n" and "N"
+  are two characters: name both if both should be taken. A character not
+  named does nothing.
+- **Shown** (Space), the cursor has the keys; hidden again (Space, or a tap),
+  it gives them back to the line. Find held with W, A, S or D shows and moves
+  it.
+- **Letters choose no option** on such a board: open Options with its
+  softkey, or with Alt and Enter, and use them there.
+- **What is typed** is drawn at the left of the line, inverted, and told at
+  each key: **Text**, `live`, all of the text, with a `serial` that the
+  board's `answers` names. One is unanswered at a time, in turn with the
+  squares chosen; keys typed meanwhile are drawn at once and told together
+  when the answer comes.
+- **Enter and the middle softkey submit it:** Text, `submitted`. Once, until
+  it is answered. With nothing typed they are the app's action.
+- **Backspace** deletes, Alt and Backspace delete all of it, and so does the
+  right softkey, which reads *Clear* while anything is typed.
+- **The app takes the text off** with `clear`, once it has played it: the
+  text whose serial the board names in `answers`. If the
+  app asks a question first (a sheet: what to promote to), the board it
+  sends afterwards still names that serial. Characters typed after that text
+  stay. If the owner deleted part of it meanwhile, the whole line is
+  cleared. A move it cannot play stays, with words that say why,
+  for the owner to mend.
+
+A key's answer and an Update of the middle softkey's label come in one
+redraw:
+
+| Typed | The app answers with |
+|---|---|
+| `d` | the board as it is; the middle softkey "Move" |
+| `d4`, which two pieces can play | both `DASHED`, d4 a `BOX`, "c3 or e3? Type c or e" |
+| `d4c`, Enter | the board after the move, `clear`; the softkey "Moves" |
+| `b5`, Enter, where nothing can go | the same board, "No such move" |
+
+A Show of the same screen keeps what is typed. A board whose `accept` is
+empty takes no typed moves: sent in the middle of a game (it is over), the
+line goes, with what was typed.
+
+!!! warning "Trap: the line is empty after Home"
+    A Board shown anew, after another screen of the app's or after Home, has
+    an empty line, and no event says so. Forget what was typed when you show
+    another screen, and as you answer *Shown*. After the notification centre
+    the text is still there; the next key, or Enter, tells you all of it.
+
+!!! warning "Trap: the line has the keys all game long"
+    A text field that has the keys holds back banners, vibrations and the
+    e-paper's full refresh, so that nothing disturbs the owner typing. A
+    Board's line has them for as long as the game lasts. So for those it
+    counts as typing only while there is text in it.
+
+!!! warning "Trap: Alt + N is a comma"
+    The keyboard's driver applies its Alt layer, so the notification
+    centre's chord arrives as Alt and ",", not as Alt and "n". The key map
+    asks what the keyboard has printed on N. A Board's line never takes that
+    character, named in `accept` or not.
+
+### The line under it
+
+Small letters: what is typed, then `left` (48 bytes), an icon of the
+system's set, `after` (32 bytes), and `right` (32 bytes) at the right.
+`inverted` draws it white on black, for the other side's turn. Too long, the
+words at the right stay whole, up to about half the line, and those at the
+left are cut.
+
+### Its pictures
+
+The pieces are the app's own files, not the system's. The manifest names up
+to **4** sets:
+
+```toml
+[[pictures]]
+name = "men"        # What a Board's `pictures` names
+file = "men.pic"    # In the app's folder
+size = 8            # A picture's side, 2 to 64 pixels
+letters = "bw"      # A letter for each, in the file's order
+```
+
+A set is drawn in text, `men.txt` beside `manifest.toml`, and
+[`tools/mkpictures.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/mkpictures.py)
+makes the file from it:
+
+```text
+; A line from a semicolon on is a comment.
+edge
+
+b black man
+..##..
+.####.
+######
+######
+.####.
+..##..
+
+w white man
+..##..
+.#oo#.
+#oooo#
+#oooo#
+.#oo#.
+..##..
+```
+
+`#` is ink, `o` paper, `.` clear. **Paper** is what lets a light piece stand
+on a shaded square: draw it inside the outline. A line `edge` before the
+first picture adds a pixel of paper round every shape, which keeps a dark
+piece off the shade too; the pictures are then two pixels wider and higher
+than drawn, here 8 for 6.
+
+`tools/mkpictures.py men.txt men.pic` writes one file and prints the
+manifest's entry, but for its name. For a built-in app the build does it:
+`tools/stage-usr.sh` checks each manifest's sets against their drawings and
+puts the files in `/usr/lib/apps/<id>`.
+
+A picture is drawn in the middle of its square, 1, 2 or 3 times as big, the
+largest that fits, in whole pixels. On the T-Deck Max the squares of an 8 by
+8 board are **28 px**: a picture of up to **22 px** leaves room for the
+cursor.
+
+- **A set the manifest does not list** is refused (*Denied*, `NOT_LISTED`).
+- **A file missing or damaged** is logged once, and the board drawn without
+  pictures. A letter the set does not have draws nothing.
+- The system UI keeps the last **4** sets in memory, as many as a manifest
+  names, so an app's Boards read each file once. It reads the manifest's
+  entries once too, while the app runs: a file or an entry changed on a phone
+  is seen once the app has stopped.
+- **Short of memory,** a set is asked for again with the next board. A Show
+  there is no memory for is refused (`INTERNAL`), and the screen before it
+  stays.
+
+### Refused, and tested
+
+- **Refused** (`MALFORMED`): rows or columns outside 1 to 8; more squares,
+  marks or labels than there are; in `squares`, anything but a letter and
+  "."; a mark or a shade it does not know; two squares picked up; a focus
+  past the last square; in `accept`, anything but visible ASCII characters;
+  a Board as a sheet.
+- **Middle label:** *Select* while the cursor shows; *OK* while anything is
+  typed; else none.
+- No uidemo shape. Tests: `test_ui_board` (draughts, reversi and a puzzle,
+  each with pictures of its own), `test_ui_board_line` (their moves typed),
+  `test_ui_squares`, `test_ui_pictures`; screens `app-board*.png`.
+  [`fake_games.h`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_games.h)
+  has the two games, as small as they can be, and
+  [`fake_board.h`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_board.h)
+  the app that plays them: an example to read.
 
 ## Trying them: uidemo
 
@@ -647,4 +1083,5 @@ uidemo list|detail|empty|confirm|busy|conversation|form|choice|editor|reader|mon
 
 There is no shape for the Readout or the Grid: Calculator, Dial and
 Twofold show them. Nor is there one for a headline, a chart or the
-header's tag: [their page](headline-chart.md) shows them.
+header's tag ([their page](headline-chart.md) shows them), for a
+[Board](#board) or for a Confirm's answers.

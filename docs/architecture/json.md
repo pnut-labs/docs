@@ -12,6 +12,9 @@ allocates nothing.
 | The reader | [`src/lib/json.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/json.c) |
 | An app that uses it | [`netradio_dir.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_dir.c), the [Radio](../apps/radio.md) app's directory of stations |
 
+Its bytes usually come from a download: the fetch helper hands a reply
+over in pieces ([Fetching over HTTP](fetch.md)).
+
 The design is [RFC 0023](https://github.com/pnut-labs/design/blob/master/rfcs/0023-service-library.md),
 the service library.
 
@@ -108,4 +111,6 @@ come as U+FFFD.
     A Wi-Fi network that wants a login can answer any plain HTTP request
     with its own page and status 200. The reader stops at its first
     byte with `-EPROTO`. Read the new reply to its end before you replace
-    the last good one.
+    the last good one; for one kept in a file,
+    [the fetch helper](fetch.md#into-a-file-checked-first) does so with a
+    reader as its check.

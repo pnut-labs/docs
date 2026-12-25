@@ -16,7 +16,7 @@ The system partition is littlefs, at **`/var/lib`** (2 MB, see
 | `/var/lib/locale/` | the language pack in use and the code of the language chosen ([Languages](../system-ui/languages.md)) |
 | `/var/lib/ui/font` | the system UI's font pack chosen in Settings › Font ([Fonts](../system-ui/fonts.md#the-choices-file)) |
 | `/var/lib/apps/<id>/data/` | a built-in app's own files: Calendar's `events` and `alerts`, Reminders' `reminders` and `lists`, Notes' notes, Clock's `timers` and `stopwatch`, Twofold's `game`, the Radio app's `favourites` and `last` |
-| `/usr/` | read only, a ROMFS in the image: the built-in sounds in `share/sounds` ([Audio](../subsystems/audio.md)), the system UI's fonts' licences in `share/licenses/fonts` ([Fonts](../system-ui/fonts.md#choosing-a-font-the-licence-first)) |
+| `/usr/` | read only, a ROMFS in the image: the built-in sounds in `share/sounds` ([Audio](../subsystems/audio.md)), the system UI's fonts' licences in `share/licenses/fonts` ([Fonts](../system-ui/fonts.md#choosing-a-font-the-licence-first)), the pictures of a built-in app's Boards in `lib/apps/<id>` ([Its pictures](../system-ui/templates.md#its-pictures)) |
 | `/var/lib/adb/keys`, `keys.new` | the keys of the computers adb lets in, and of those waiting (`adbkeys`) |
 | `/var/run/` | services' sockets (not on the flash) |
 | `/media/sd<n>` | a card, mounted FAT only, never formatted |

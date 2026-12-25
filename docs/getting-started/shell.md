@@ -280,8 +280,12 @@ options: cr=<5-8> sync=<byte> pre=<symbols> power=<dBm>
 With no arguments, the radios' state. `listen` prints the packets heard;
 `send` sends one packet. The defaults: `cr=5`, `sync=0x12`, `pre=16`,
 `power=14`, `crc=on`, always listening, and listening for 60 s (`time=0`
-for ever, a day at most). The radio is the first Board names; Radio
-checks a send against the region's band plan. See
+for ever, a day at most). The radio is the first Board names.
+
+The shell may open it only while no program has LoRa
+(`settings set radio lora.app off`), and Radio sends nothing before a
+region is set (`settings set radio region EU868`); then it checks each
+send against the region's band plan. **`send` really transmits.** See
 [LoRa](../subsystems/radio.md).
 
 ### radiobench
@@ -330,7 +334,9 @@ usage: settings list <owner>
 `list` gives every key of an owner and its value, `set` takes a value as
 its type takes it, `reset` puts one key, or all, back to the default. An
 owner's settings exist once the owner has registered them; a secret's
-value is never shown. See [Settings](../subsystems/settings.md).
+value is never shown. One that `list` shows as `(secret, kept on a reset)`
+stays when the owner's settings are reset. See
+[Settings](../subsystems/settings.md).
 
 ### telephony
 

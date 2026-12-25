@@ -37,6 +37,11 @@ system UI, and the [pictures](#screens) its screens test keeps.
 - **Time:** `make test` runs the tests one at a time, for about 20
   minutes, most of it waiting on their own timers; the first build comes
   on top. `make screens` runs for about 11 minutes.
+- **Libraries:** cmocka, libsodium and Mbed TLS
+  ([Building](../getting-started/building.md#what-you-need)). libpnut's
+  [cryptography](../architecture/crypto.md) is linked into every test, so
+  without Mbed TLS none compiles: `mbedtls/aes.h: No such file or
+  directory`. `MBEDTLS_CFLAGS` and `MBEDTLS_LIBS` name one elsewhere.
 - **`/tmp`:** about 100 MB free.
 - **The path to the clone:** short, 70 characters at most (below).
 
@@ -93,8 +98,9 @@ The shared fakes in `tests/unit`:
 |---|---|
 | `fake_app.h` | an app of the system UI's tests: the test's own task, with its manifest, drawing into a frame in memory |
 | `fake_charts.h` | the headlines and charts of made-up apps, a forecast's and a battery's, for the tests that show them |
+| `fake_games.h`, `fake_board.h` | two made-up games, draughts and reversi, and a made-up app that plays them on a [Board](../system-ui/templates.md#board), its moves typed too |
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
-| `fake_server.c` | an HTTP server on 127.0.0.1, for the HTTP client's and the Radio directory's tests |
+| `fake_server.c` | an HTTP server on 127.0.0.1, for the tests of the HTTP client, of the fetch helper and of what downloads through them ([an example](../architecture/fetch.md#testing-code-that-uses-it)) |
 | `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
 | `fake_nuttx/` | the kernel's parts the e-paper driver needs, for `test_uc8253` |
 
@@ -118,7 +124,9 @@ in front of the calls that read it or sleep. A test does nothing for it.
   ([issue 255](https://github.com/pnut-labs/pnut-os/issues/255)): run one
   again by itself before believing it.
 
-The simulator's tests keep NuttX's clock.
+A test that times how long its loop is held needs the computer's clock as
+it is: `test_fetch` sets `CLOCK_LIBS` empty for itself in
+`tests/unit/Makefile`. The simulator's tests keep NuttX's clock.
 
 ### The screens tests' helpers
 
@@ -167,8 +175,10 @@ unit job went from about 38 to about 22 minutes):
   build: `tdeck-max` is the one target with the system UI and the apps.
 - A test with flags of its own (`TEST_CFLAGS`) compiles every source
   itself, with them: the gettext tests (`test_ui_langs`, `test_language`,
-  `test_daynames`) and `test_http` (which wraps `connect()` and
-  `getaddrinfo()`). A test's own extra files go in `TEST_SRCS`.
+  `test_daynames`), and `test_http` and `test_fetch` (which wrap
+  `connect()` and `getaddrinfo()`) and `test_keyfile` (which fails the
+  calls that write a file, each at the step it asks for) among them. A
+  test's own extra files go in `TEST_SRCS`.
 - The tests run one at a time, which is now most of the unit job's time.
 
 !!! warning "Trap: a test's flags in its target's CFLAGS"
@@ -250,8 +260,9 @@ turns a PNG back into a PBM.
 |---|---|
 | `test_app_manifest.py` | `tools/app-manifest`: a built-in app's manifest, TOML to the encoded `pnut.AppManifest` |
 | `test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
+| `test_mkpictures.py` | `tools/mkpictures.py`: a Board's pictures, from a drawing in text to the file, and checked against the manifest |
 | `test_priorities.py` | the `Makefile`s and Kconfig: every program at NuttX's default priority, a background job's below it, and the priorities a target's fragment sets for NuttX's threads no lower than the programs' ([Priorities](../architecture/programs.md#priorities)) |
-| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, and Service states has room for them all |
+| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, each permission one that a method in `proto/` names, and Service states has room for them all |
 | `test_ram_statics.py` | `tools/ram_statics.py`, on maps written by the test |
 | `test_screens.py` | `tools/screens.py pbm`: a kept image made a PBM, as the boot screen's |
 
