@@ -49,7 +49,9 @@ nonce, the message encrypted, and its tag:
 #define NONCE  13
 #define TAG    8
 
-/* out has room for NONCE + len + TAG bytes */
+/* out has room for NONCE + len + TAG bytes.  In a job on a worker with a
+ * stack of 6144 bytes: the trap below.
+ */
 
 static int seal_for(FAR const uint8_t *secret, FAR const uint8_t *peer,
                     FAR const void *msg, size_t len, FAR uint8_t *out)
@@ -77,11 +79,15 @@ static int seal_for(FAR const uint8_t *secret, FAR const uint8_t *peer,
 }
 ```
 
+A program that writes to the same peer often keeps the shared secret for it,
+and does not work it out for each message.
+
 !!! warning "Trap: two secret keys of 64 bytes"
     An Ed25519 secret key here is the *expanded* one: the SHA-512 of the
     seed, its first half made a scalar. MeshCore keeps an identity so.
     libsodium's own secret key is 64 bytes too, but is the seed and the
-    public key. Given that one, the calls answer `-EINVAL` 31 times in 32.
+    public key. Given that one, the calls answer `-EINVAL` 31 times in 32,
+    and take the 32nd as another key.
 
 !!! warning "Trap: checking a signature needs 3.5 KB of stack"
     A worker's stack is 4096 bytes by default. `pnut_ed25519_verify()`
@@ -137,6 +143,12 @@ With `keep_on_reset`, a reset of your settings to their defaults leaves the
 secret as it is. Without it the reset removes the secret, and every key in
 the file is lost with it.
 
+The owner (`locks`) must be a service on your program's line in
+`etc/pnut/programs`
+([The programs' table](../subsystems/service-states.md#the-programs-table)):
+Settings takes its settings from no other program, and gives the secret to
+no other.
+
 ### At start
 
 Take the memory, ask Settings for the secret, then read the file on a
@@ -148,6 +160,7 @@ struct locks_s
   struct pnut_module_s module;      /* First: its handlers cast it back */
   struct pnut_locks_settings_s settings;    /* Made from the .proto */
   struct pnut_keyfile_s keys;
+  FAR struct pnut_timer_s *later;   /* To keep the list again, or NULL */
   int ret;                          /* What the worker's call returned */
   bool saving;
   bool again;                       /* Changed while a save ran */
@@ -157,6 +170,7 @@ static void read_run(FAR void *arg)                /* On the worker */
 {
   FAR struct locks_s *d = arg;
 
+  mkdir("/var/lib/locks", 0700);    /* The folder is yours to make */
   d->ret = pnut_keyfile_read(&d->keys);
 }
 
@@ -168,11 +182,23 @@ static void on_secret(FAR struct pnut_settings_cache_s *cache, int status,
                       uint32_t code, FAR const char *value, FAR void *arg)
 {
   FAR struct locks_s *d = arg;
+  int ret;
 
-  if (status == PNUT_STATUS_OK)     /* Otherwise ask again later */
+  if (status != PNUT_STATUS_OK)     /* Ask again later */
     {
-      pnut_keyfile_secret(&d->keys, value);        /* "" the first time */
-      pnut_job_submit(d->module.loop, read_run, read_done, d);
+      pnut_log(&d->module, PNUT_LOG_WARNING, "No secret yet: %d", status);
+      return;
+    }
+
+  ret = pnut_keyfile_secret(&d->keys, value);      /* "" the first time */
+  if (ret == 0)
+    {
+      ret = pnut_job_submit(d->module.loop, read_run, read_done, d);
+    }
+
+  if (ret < 0)
+    {
+      pnut_log(&d->module, PNUT_LOG_ERROR, "The keys not read: %d", ret);
     }
 }
 
@@ -180,10 +206,16 @@ static void on_settings(FAR struct pnut_settings_cache_s *cache, int index,
                         FAR void *arg)
 {
   FAR struct locks_s *d = arg;
+  int ret;
 
   if (index == PNUT_SETTINGS_CACHE_ALL)            /* First read */
     {
-      pnut_locks_settings_get_key_secret(&d->settings, on_secret, d);
+      ret = pnut_locks_settings_get_key_secret(&d->settings, on_secret, d);
+      if (ret < 0)                  /* Ask again later */
+        {
+          pnut_log(&d->module, PNUT_LOG_WARNING, "Secret not asked: %d",
+                   ret);
+        }
     }
 }
 
@@ -193,7 +225,6 @@ static int locks_start(FAR struct pnut_module_s *module,
   FAR struct locks_s *d = (FAR struct locks_s *)module;
   int ret;
 
-  mkdir("/var/lib/locks", 0700);    /* The folder is yours to make */
   ret = pnut_keyfile_init(&d->keys, "/var/lib/locks/keys",
                           "org.example.locks keys", 16);
   if (ret < 0)
@@ -204,6 +235,9 @@ static int locks_start(FAR struct pnut_module_s *module,
   return pnut_locks_settings_open(module, on_settings, d, &d->settings);
 }
 ```
+
+The example is a service's. An app's folder is `/var/lib/apps/<id>/data/`
+([Storage layout](storage.md)).
 
 The job has the program's own list here, not a copy: so the loop leaves
 `d->keys` alone until `read_done()`, which looks at what
@@ -244,17 +278,52 @@ static void save_run(FAR void *arg)                /* On the worker */
 }
 
 static void save_done(FAR struct pnut_loop_s *loop, FAR void *arg);
+static void keep(FAR struct locks_s *d);
+
+static void keep_again(FAR struct pnut_loop_s *loop,
+                       FAR struct pnut_timer_s *timer, FAR void *arg)
+{
+  FAR struct locks_s *d = arg;
+
+  d->later = NULL;
+  keep(d);
+}
+
+/* Not kept: tried again in 10 s.  A list that cannot be sealed as long as
+ * its file is not open (the table above) is tried in vain: tell the owner.
+ */
+
+static void keep_later(FAR struct locks_s *d, int ret)
+{
+  pnut_log(&d->module, PNUT_LOG_WARNING, "The keys not kept: %d", ret);
+  if (d->later == NULL &&
+      pnut_timer_start(d->module.loop, 10000, 0, keep_again, d,
+                       &d->later) < 0)
+    {
+      d->later = NULL;
+    }
+}
 
 static void keep(FAR struct locks_s *d)
 {
+  int ret;
+
   if (d->saving)
     {
       d->again = true;
+      return;
     }
-  else if (pnut_keyfile_seal(&d->keys) == 0)
+
+  ret = pnut_keyfile_seal(&d->keys);
+  if (ret == 0)
     {
-      d->saving = pnut_job_submit(d->module.loop, save_run, save_done,
-                                  d) >= 0;
+      ret = pnut_job_submit(d->module.loop, save_run, save_done, d);
+    }
+
+  d->saving = ret >= 0;
+  if (ret < 0)
+    {
+      keep_later(d, ret);
     }
 }
 
@@ -262,11 +331,15 @@ static void save_done(FAR struct pnut_loop_s *loop, FAR void *arg)
 {
   FAR struct locks_s *d = arg;
 
-  d->saving = false;                /* d->ret < 0: not kept, try again */
+  d->saving = false;
   if (d->again)
     {
       d->again = false;
       keep(d);
+    }
+  else if (d->ret < 0)
+    {
+      keep_later(d, d->ret);
     }
 }
 
@@ -303,7 +376,11 @@ static int add_key(FAR struct locks_s *d, FAR const char *name,
 - **An older copy of a file opens too,** if someone who can write the flash
   puts it back. Nothing in the file tells its age.
 - **A new secret for an old file** goes to `pnut_keyfile_secret()` only once
-  Settings has answered that it keeps it: the next seal is under it.
+  Settings has answered that it keeps it, and not while a read runs: the
+  next seal is under it.
+- **When the program stops,** `pnut_keyfile_deinit()` wipes the keys and the
+  secret from memory. Call it once no save and no read runs: after
+  `pnut_loop_destroy()`.
 - **Keep the file under `/var/lib`,** in your program's folder
   ([Storage layout](storage.md)): a factory reset erases that partition
   ([RFC 0010](https://github.com/pnut-labs/design/blob/master/rfcs/0010-file-layout.md)),

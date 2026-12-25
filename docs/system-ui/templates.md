@@ -340,7 +340,7 @@ static void invite_build(FAR struct games_s *d,
 
   if (d->level >= 7)
     {
-      strlcpy(c->heading, _("over LoRa"), sizeof(c->heading));
+      strlcpy(c->heading, _("over LoRa · 2 hops"), sizeof(c->heading));
       invite_answer(c, INVITE_ACCEPT, _("Accept"), "y");
       invite_answer(c, INVITE_DECLINE, _("Decline"), "n");
       invite_answer(c, INVITE_LATER, _("Later"), "l");
@@ -703,9 +703,10 @@ cells are the app's: the system UI moves nothing on its own.
   partial refresh a move. A grid of another size is drawn anew.
 - **That answer is owed:** after 3 s without it "Waiting for *app*…" shows,
   after 10 s "*app* isn't responding"
-  ([Answers owed](apps.md#answers-owed)). The move made meanwhile is dropped
-  then, at a sheet, which ends the answer owed too, and under a screen of
-  the system UI's own. The answer is drawn at once, `quiet` or not.
+  ([Answers owed](apps.md#answers-owed)). A move made while
+  the answer is owed is dropped when "Waiting for" shows, when a sheet
+  opens, and under a screen of the system UI's own. A sheet also ends the
+  answer owed. The answer is drawn at once, `quiet` or not.
 - **A tap on a cell** sends **Cell chosen**, its number from 1, row by row,
   as `row`, and needs no answer; a tap in a gap sends nothing.
 - **Enter, E and the primary action** are the app's (**Middle**). An
@@ -854,7 +855,8 @@ static void draughts_input(FAR struct draughts_s *d,
 read against the board as it stands, so two quick taps always arrive as a
 piece picked up and its move, however slow the app. Up to **8** wait beside
 the one sent; past them a tap does nothing. A board that names no serial (a
-reply of the other side's, the answer to Back) is drawn and lets nothing go.
+reply of the other side's, the answer to Back) is drawn, and the squares
+that wait keep waiting.
 
 **The answer is owed,** as Back's is: after 3 s "Waiting for *app*…" shows,
 after 10 s "*app* isn't responding"
@@ -927,10 +929,11 @@ in `max` (0, or over 16: **16**). Then:
 - **Backspace** deletes, Alt and Backspace delete all of it, and so does the
   right softkey, which reads *Clear* while anything is typed.
 - **The app takes the text off** with `clear`, once it has played it: the
-  text whose serial the board names in `answers`. Asked something first (a
-  sheet: what to promote to), it names that serial all the same in the board
-  that follows. What was typed since stays; a text the owner has cut into
-  since goes whole. A move it cannot play stays, with words that say why,
+  text whose serial the board names in `answers`. If the
+  app asks a question first (a sheet: what to promote to), the board it
+  sends afterwards still names that serial. Characters typed after that text
+  stay. If the owner deleted part of it meanwhile, the whole line is
+  cleared. A move it cannot play stays, with words that say why,
   for the owner to mend.
 
 A key's answer and an Update of the middle softkey's label come in one

@@ -32,7 +32,8 @@ says who has the radio (`program`, or `shell`).
 
 The program chosen opens the radio when it hears of the choice. Be ready
 for `NOT_YET` then: the radio may still be ending the last program's packet.
-Ask again after `wait_s`.
+Ask again after `wait_s`. To give the radio back, a program cancels the
+stream that Open gave it, or ends.
 
 ## Before anything is sent
 
@@ -78,6 +79,7 @@ The code is `pnut.RadioError`'s, in the error's detail
 | `OFF` | the owner chose no program | wait for the setting |
 | `BUSY` | another program has the radio, or is the one chosen | wait for the setting, or the `radio` topic |
 | `NOT_OPEN` | you have not opened the radio, or it was taken from you | open it, when the choice is yours |
+| `NO_RADIO` | the device has no radio of that name | nothing |
 | `CONFIG` | a configuration the radio cannot take | change it |
 | `NO_PLAN` | no region yet | tell the owner |
 | `BAND`, `POWER` | the channel is outside the region's sub-bands or the radio's band; the power is over the limit | change the configuration |
@@ -106,6 +108,7 @@ The part of a program that listens, and says hello once:
 #include <string.h>
 
 #include <pnut/log.h>
+#include <pnut/loop.h>
 #include <pnut/module.h>
 #include <pnut/msg.h>
 
@@ -115,8 +118,11 @@ struct hello_s
 {
   struct pnut_module_s module;      /* First: its handlers cast it back */
   struct pnut_radio_client_s radio;
+  FAR struct pnut_timer_s *again;   /* To open once more, or NULL */
   uint16_t stream;
 };
+
+static void hello_open(FAR struct hello_s *d);
 
 static void on_sent(FAR struct pnut_radio_client_s *client, int status,
                     FAR const pnut_radio_send_reply_t *out,
@@ -151,13 +157,30 @@ static void on_packet(FAR struct pnut_radio_client_s *client, int status,
   pnut_radio_open_credit(client, d->stream, 1);
 }
 
+static void on_again(FAR struct pnut_loop_s *loop,
+                     FAR struct pnut_timer_s *timer, FAR void *arg)
+{
+  FAR struct hello_s *d = arg;
+
+  d->again = NULL;
+  hello_open(d);
+}
+
 static void on_open(FAR struct pnut_radio_client_s *client, int status,
                     FAR const pnut_error_t *err, FAR void *arg)
 {
+  FAR struct hello_s *d = arg;
   pnut_radio_send_request_t req =
   {
     .radio = "lora", .data = { 5, "hello" }
   };
+
+  if (err != NULL && err->code == PNUT_RADIO_ERROR_CODE_NOT_YET)
+    {
+      pnut_timer_start(d->module.loop, (err->wait_s + 1) * 1000, 0,
+                       on_again, d, &d->again);
+      return;
+    }
 
   if (status != PNUT_STATUS_OK)
     {
@@ -169,10 +192,8 @@ static void on_open(FAR struct pnut_radio_client_s *client, int status,
   pnut_radio_send(client, &req, 20000, on_sent, arg);
 }
 
-static void on_radio(FAR struct pnut_radio_client_s *client, bool connected,
-                     FAR void *arg)
+static void hello_open(FAR struct hello_s *d)
 {
-  FAR struct hello_s *d = arg;
   pnut_radio_open_request_t req =
   {
     .radio    = "lora",
@@ -185,10 +206,23 @@ static void on_radio(FAR struct pnut_radio_client_s *client, bool connected,
     }
   };
 
+  pnut_radio_open(&d->radio, &req, 4, 0, on_open, on_packet, d, &d->stream);
+}
+
+static void on_radio(FAR struct pnut_radio_client_s *client, bool connected,
+                     FAR void *arg)
+{
+  FAR struct hello_s *d = arg;
+
+  if (d->again != NULL)
+    {
+      pnut_timer_cancel(d->module.loop, d->again);
+      d->again = NULL;
+    }
+
   if (connected)
     {
-      pnut_radio_open(client, &req, 4, 0, on_open, on_packet, d,
-                      &d->stream);
+      hello_open(d);
     }
 }
 
@@ -201,13 +235,18 @@ static int hello_start(FAR struct pnut_module_s *module,
 }
 ```
 
-With the line `org.example.hello org.example.hello +radio.lora` in
-`etc/pnut/programs`, choose it from the shell:
+Put the line `org.example.hello org.example.hello +radio.lora` in
+`etc/pnut/programs`, and set the region and the program in the shell
+**before the program starts**:
 
 ```text
-settings set radio lora.app org.example.hello
 settings set radio region EU868
+settings set radio lora.app org.example.hello
 ```
+
+The example opens the radio once and does not follow the choice: started
+while `lora.app` names another program, it stays without the radio. A real
+program reads the setting, and opens the radio when it changes to its name.
 
 ## From the shell
 

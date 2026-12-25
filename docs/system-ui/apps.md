@@ -309,7 +309,8 @@ level 6 a Detail's headline and chart, and the header's tag; level 7 the
 Board, and a Confirm's answers. The
 [catalogue](templates.md#the-catalogue) has them all, and
 [Below level 6](headline-chart.md#below-level-6) says what an app sends to
-an older system UI.
+an older system UI, and [Answers of its own](templates.md#answers-of-its-own)
+shows the same for a Confirm before level 7.
 
 ## Timings and limits
 

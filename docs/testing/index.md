@@ -262,7 +262,7 @@ turns a PNG back into a PBM.
 | `test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
 | `test_mkpictures.py` | `tools/mkpictures.py`: a Board's pictures, from a drawing in text to the file, and checked against the manifest |
 | `test_priorities.py` | the `Makefile`s and Kconfig: every program at NuttX's default priority, a background job's below it, and the priorities a target's fragment sets for NuttX's threads no lower than the programs' ([Priorities](../architecture/programs.md#priorities)) |
-| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, and Service states has room for them all |
+| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, each permission one that a method in `proto/` names, and Service states has room for them all |
 | `test_ram_statics.py` | `tools/ram_statics.py`, on maps written by the test |
 | `test_screens.py` | `tools/screens.py pbm`: a kept image made a PBM, as the boot screen's |
 
