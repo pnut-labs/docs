@@ -29,7 +29,20 @@ on the runtime's connections, a stream's credit) and a nanopb body;
 | `ENDED` | a stream is over |
 
 A failed answer may carry a detail, `pnut.Error`: the interface's own error
-code and a text.
+code, a text for the log, and `wait_s`, in how many seconds asking again may
+succeed (0: the service does not know). A service gives the first two with
+the generated `_fail()`, and the wait too with `_fail_wait()`.
+
+## Permissions
+
+`option (pnut.permission) = "radio.lora"` on a method names the permission
+its caller needs. It shows on the interface's page, but the library does
+not check it. The service does: it asks Service states' Who, with the
+caller's pid and the permission's name, and refuses a caller without it
+([Service states](../subsystems/service-states.md#the-methods)). Radio does
+so; Motion's `motion.activity` is named and not checked yet. A program has
+the permissions that `etc/pnut/programs` gives it
+([The programs' table](../subsystems/service-states.md#the-programs-table)).
 
 ## Calls in flight
 

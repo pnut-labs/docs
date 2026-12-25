@@ -66,9 +66,11 @@ NuttX's own threads.
 
 A service knows its caller's task from `SO_PEERCRED`; Service states'
 `Who` turns the task into its program's name, and says whether it was
-typed in a developer's shell (`console` or `adbd`, RFC 0012). Settings,
-Time, the log, Telephony, Wi-Fi, Messages and the system UI decide what a
-caller may do from that.
+typed in a developer's shell (`console` or `adbd`, RFC 0012), and whether
+the program has a permission. Settings, Time, the log, Telephony, Wi-Fi,
+Messages and the system UI decide what a caller may do from its name; Radio
+asks for the permission `radio.lora` too
+([IPC](ipc.md#permissions)).
 
 ## The settings' owners
 

@@ -13,7 +13,7 @@ plugins, into `build/gen`:
 
 | File | From | Gives |
 |---|---|---|
-| `<file>.pnut.h`, `.c` | `service` (`pnut.iface`, `pnut.method`) | a client (`pnut_<iface>_connect()`, a call per method with its answer handler) and a server (`pnut_<iface>_serve()` with a struct of handlers, `_reply()`, `_fail()`) |
+| `<file>.pnut.h`, `.c` | `service` (`pnut.iface`, `pnut.method`) | a client (`pnut_<iface>_connect()`, a call per method with its answer handler) and a server (`pnut_<iface>_serve()` with a struct of handlers, `_reply()`, `_fail()`, `_fail_wait()`) |
 | `<file>.topics.h`, `.c` | a message with `pnut.topic` | `_advertise()`, `_publish()`, `_subscribe()` for it |
 | `<file>.settings.h`, `.c` | a message with `pnut.settings` | the owner's schema, a cache that keeps the values in that struct up to date, and their indexes |
 

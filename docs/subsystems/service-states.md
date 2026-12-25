@@ -20,7 +20,10 @@ the programs' table in `programs.c`; the update's confirm in
   (`SO_PEERCRED`): the program's name, or that it was typed in a
   developer's shell (`console`, `adbd`). A task the watch has not shown
   yet, such as a program just started, is asked of NxInit directly, 1 s
-  at most; after a failed ask, NxInit is not asked again for 1 s.
+  at most; after a failed ask, NxInit is not asked again for 1 s. The
+  request may name a permission, and the answer then says whether the
+  program has it (`permitted`), by [the table](#the-programs-table). A
+  shell's command has every one.
 - **Start**, **Stop**: a start or stop passed to NxInit; only the system
   UI and the system program may call them. Start is done when NxInit has
   started the task, not when it is ready; Stop when NxInit has signalled
@@ -75,13 +78,24 @@ saying the old task crashed may still be unread.
 ## The programs' table
 
 `etc/pnut/programs` (`CONFIG_PNUT_PROGRAMS_PATH`) says which services
-each program runs (see [Programs and modules](../architecture/programs.md)).
-Service states reads it at start, into the system's heap: **4096 bytes,
-48 programs and 128 services** at most, the names 63 characters. Each
-built-in app is a program of its own. Each module of a program that
-gives its modules log levels of their own is one of its services: its
-level is a setting it owns (Time's `alarms-post`, the data program's
-`calls-feed` and `phone-notify`).
+each program runs (see [Programs and modules](../architecture/programs.md)),
+and which permissions it has:
+
+```text
+ui            ui input +radio.lora
+```
+
+A word with `+` before it is a **permission**
+([RFC 0009](https://github.com/pnut-labs/design/blob/master/rfcs/0009-packages.md)).
+A service is one program's; a permission may be many programs'. The first
+is `radio.lora`, for the [LoRa radio](radio.md#who-gets-the-radio).
+
+Service states reads the table at start, into the system's heap: **4096
+bytes, 48 programs and 128 services** at most, the permissions counted
+among the services, the names 63 characters. Each built-in app is a program
+of its own. Each module of a program that gives its modules log levels of
+their own is one of its services: its level is a setting it owns (Time's
+`alarms-post`, the data program's `calls-feed` and `phone-notify`).
 
 !!! warning "Trap: a table past its limits"
     The table held 1024 bytes and 16 programs. The apps, a program each,
@@ -91,7 +105,8 @@ level is a setting it owns (Time's `alarms-post`, the data program's
     limits were raised, and `tests/tools/test_programs_table.py` now
     checks the table against the source: each such module among its
     program's services, each of NxInit's services a program of the table,
-    and room for them all.
+    each permission one that a method in `proto/` asks for (so a misspelt
+    one fails), and room for them all.
 
 ## Testing
 

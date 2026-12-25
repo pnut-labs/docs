@@ -41,7 +41,7 @@
 
 - [Start-up](https://pnut-labs.github.io/docs/subsystems/startup/): from a reset to the Home screen: MCUboot, the PSRAM test, NuttX, the boot screen
 - [Board](https://pnut-labs.github.io/docs/subsystems/board/): the device's description, its parts, buses and lines, served to the other programs
-- [Service states](https://pnut-labs.github.io/docs/subsystems/service-states/): which programs run, which task is which, whether each is ready
+- [Service states](https://pnut-labs.github.io/docs/subsystems/service-states/): which programs run, which task is which, whether each is ready, and the programs' table with their permissions
 - [Settings](https://pnut-labs.github.io/docs/subsystems/settings/): every program's settings by owner and key, written to flash, secrets sealed
 - [Time](https://pnut-labs.github.io/docs/subsystems/time/): the clock, the time zone, and the apps' alarms
 - [Power](https://pnut-labs.github.io/docs/subsystems/power/): the battery's level, charging, power-off at a low battery
@@ -50,7 +50,7 @@
 - [Network and Wi-Fi](https://pnut-labs.github.io/docs/subsystems/network/): Wi-Fi, the links, the HTTP client for native programs
 - [Messages](https://pnut-labs.github.io/docs/subsystems/messages/): the store of text messages, by transport and peer
 - [Notifications](https://pnut-labs.github.io/docs/subsystems/notifications/): what apps and services post, how loudly, and how the system UI shows it
-- [LoRa](https://pnut-labs.github.io/docs/subsystems/radio/): the LoRa radio, through NuttX's SX126x driver
+- [LoRa](https://pnut-labs.github.io/docs/subsystems/radio/): the LoRa radio, through NuttX's SX126x driver: which program gets it, the region's rules, every refusal and what to do, an example
 - [Location](https://pnut-labs.github.io/docs/subsystems/location/): the GNSS receiver over UBX
 - [Motion](https://pnut-labs.github.io/docs/subsystems/motion/): the sensor hub's virtual sensors: still or moving, steps, gestures
 - [Haptics](https://pnut-labs.github.io/docs/subsystems/haptics/): the vibration motor, its effects and patterns
