@@ -73,7 +73,8 @@ reasons = ["warning you of a storm"]
   covers the names under it: `example.com` also covers `api.example.com`.
 - **The order counts.** The sheet names the hosts it has room for, in the
   manifest's order, and counts the others: "and 3 more", with an H beside it,
-  the key that lists them all. Name the one or two that matter first.
+  the key that lists them all (long ones in pages: "W / S · 2/3"). Name the
+  one or two that matter first.
 - **When there is no room,** the app's reasons give way before a host does: a
   long one is cut to a line, then the last ones are left out. The first
   always stays. A host is never shortened.
@@ -224,7 +225,8 @@ allow nothing is asked.
   are a person's; `key_injected()` is the shell's.
 - **The answers** are in `/var/lib/ui/permissions`, a line for each app: its
   id, a letter each for the internet and location (`y`, `n`, `-` for not
-  asked), and, with the internet allowed, the hosts it was allowed for. An
+  asked), and, with the internet allowed, the hosts it was allowed for. If
+  those are not all domains, or `any` alone, the owner is asked again. An
   app's notifications are answered in Notifications' settings.
 - The system's own tests are `test_ui_perm` and `test_appperm`; the sheets in
   Polish and French are `test_ui_langs`'s. The pictures are `perm-*.png`,
