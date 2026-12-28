@@ -76,6 +76,26 @@ After `pnut_http_get()` the client holds the last answer: its status,
 type, length, ICY name and bitrate, the URL answered after redirects, and
 how many redirects led there.
 
+### Words in a URL
+
+`pnut_http_escape()` writes words for a URL's query: every byte but letters,
+digits and `-._~` as `%XX`, those of letters past ASCII too.
+
+```c
+  n = snprintf(url, sizeof(url), "http://api.example.com/v1/search?name=");
+  ret = pnut_http_escape(url + n, sizeof(url) - n, "bread & butter");
+```
+
+gives `...?name=bread%20%26%20butter`. It returns the bytes written, or
+`-ENAMETOOLONG` when they do not fit. Three bytes for each of the words' and
+one more always do.
+
+!!! warning "Trap: the client does not escape these"
+    `pnut_http_get()` escapes only what no URL may hold. A `&`, `+`, `%` or
+    `#` typed by the owner means something in a URL: `&` starts another
+    parameter, and all from `#` on is left off. Escape the words, never the
+    whole URL.
+
 ### Public addresses only
 
 The client connects only to public addresses: ones a server on the
@@ -209,7 +229,8 @@ Or the socket's own error, such as `-ECONNREFUSED` or `-ENETUNREACH`.
 ### Who uses it
 
 - **The fetch helper**, for any program:
-  [Fetching over HTTP](../architecture/fetch.md).
+  [Fetching over HTTP](../architecture/fetch.md). The
+  [Weather](../apps/weather.md) app fetches through it.
 - **The [Radio](../apps/radio.md) app's library**,
   [`src/apps/netradio`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps/netradio)
   (`CONFIG_PNUT_APP_NETRADIO`, on for the T-Deck Max). Its client of the

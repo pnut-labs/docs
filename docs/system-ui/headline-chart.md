@@ -26,6 +26,7 @@ a headline and a chart are part of the Detail.
 | The Detail that holds them | [`src/ui/tpl_detail.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/tpl_detail.c) |
 | The chart, drawn | [`src/ui/chart.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/chart.c) |
 | The headline and the header, drawn | [`src/ui/blocks.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/blocks.c) |
+| An app that uses all three | [Weather](../apps/weather.md): [`weatherapp_now.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weatherapp_now.c) |
 
 ## When to use them
 
@@ -139,7 +140,7 @@ static void battery_build(FAR struct battery_s *d)
 decimal is drawn "−4.5", or "−4,5" in Polish. Its unit comes right after
 it, as you give it, so the space is yours too: `" %"`, `" mm"`, but a
 degree sign alone. The system UI converts no unit: Welcome says which
-ones the owner reads
+ones the owner reads, and `pnut_unit_convert()` gives the number in one
 ([Numbers in your own text](apps.md#numbers-in-your-own-text)).
 
 ## The headline
@@ -191,6 +192,8 @@ empty from then on. A music player's next song:
     Use an Update when the screen is the same and its headline is not (new
     weather, the next song). A new Show puts the focus and the chart's
     window where it says, closes a menu and scrolls to the focus.
+    [Weather](../apps/weather.md#a-new-forecast-changes-the-screen-in-place)
+    finds out by itself which of the two a change needs.
 
 ## The chart
 
@@ -332,7 +335,8 @@ place's:
   [a point a day](#a-point-a-day). `start` stays UTC: do not shift it.
 - **The dot does not move.** Now is the same instant everywhere.
 - **Say whose clock it is.** The system UI does not write it, and the
-  header beside it shows the owner's. `source` is a good place, or a note.
+  header beside it shows the owner's. `source` is a good place, or a note:
+  Weather uses the first note of each window, as its `source` is the credit.
 - **Your notes** are your text: write their times in the same clock, with
   `pnut_tz_local()`.
 - **Only the chart:** a time in the headline or in the tag stays in the
@@ -473,5 +477,7 @@ chart after it, and say so in a note.
 
 The system's own tests are `test_ui_chart` and `test_ui_tag`; their
 pictures are `app-headline*.png`, `app-chart*.png` and `app-tag-*.png`.
-`test_ui_langs` draws them in Polish and in French. No built-in app uses
-the blocks yet, and `uidemo` has no shape for them.
+`test_ui_langs` draws them in Polish and in French. `uidemo` has no shape for
+them: open Weather. Its own tests, `test_weather_app` and `test_ui_weather`,
+check the blocks in each of its states, and the same content as text on a
+system UI below level 6.

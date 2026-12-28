@@ -33,8 +33,8 @@ states finds the shell among its parents.
 
 Most of pnut-os's commands are a client of one service, with an event
 loop of their own: each asks, prints the answers, and ends. `keys` and
-`screen` work on the devices directly, `adbkeys` on adbd's files, and
-`radiobench` on the network. A command's stack, 8192 bytes, is taken from
+`screen` work on the devices directly, `adbkeys` on adbd's files,
+`radiobench` on the network, and `chessbench` only computes. A command's stack, 8192 bytes, is taken from
 the heap only while it runs (`CONFIG_PNUT_COMMANDS_STACKSIZE`). They are
 built with `CONFIG_PNUT_COMMANDS`; some only with the program they talk
 to.
@@ -62,6 +62,7 @@ commands are built.
 | [`adbkeys`](#adbkeys) | the computers adb lets in | adbd's key check (`CONFIG_ADBD_AUTH_PUBKEY`) |
 | [`audio`](#audio) | what plays, a built-in sound, a stream, the media volume | the media program |
 | [`alarm`](#alarm) | Time's alarms: listed, set, removed, stopped, snoozed, tried | always |
+| [`chessbench`](#chessbench) | Chess's engine, measured | Chess's library |
 | [`contacts`](#contacts) | the address book and the call history | the data program |
 | [`haptics`](#haptics) | the vibration motor | always |
 | [`keys`](#keys) | keys pressed as the keyboard's driver gives them | the system UI |
@@ -137,6 +138,22 @@ Usage: audio
 What plays, a built-in sound played (its handle printed) and stopped, a
 stream of MP3 played from an `http://` URL at a public address, and the
 media volume set as an app sets it. See [Audio](../subsystems/audio.md#the-shell).
+
+### chessbench
+
+```text
+usage: chessbench [-t kb]
+       chessbench [-t kb] levels [1-8]
+```
+
+[Chess](../apps/chess.md#the-engine)'s engine on six fixed positions, without
+the app. With no arguments, each is searched to a fixed depth, and it prints
+the positions looked at, the time and the positions a second. The counts are
+the same on any computer; only the time differs. `levels` asks for a move at
+each level, or at the one given, as a game would: the time, the depth
+reached, the move. At levels 6 to 8 a move takes up to 5, 10 and 20 s, so all
+of them take a few minutes. `-t` sets the engine's table, in KB (0 for none).
+Ctrl-C does not stop it on the phone (below).
 
 ### contacts
 
@@ -427,12 +444,12 @@ open. A passphrase typed here may stay in the shell's history. See
     the rest of its output shows under the next one. Keep `nsh> ` out of
     test data.
 
-!!! warning "Trap: Ctrl-C does not stop `radiobench`"
+!!! warning "Trap: Ctrl-C does not stop `radiobench` or `chessbench`"
     The T-Deck Max's configuration leaves `CONFIG_TTY_SIGINT` unset, so the
-    console sends no SIGINT, and Ctrl-C does not stop `radiobench` on the
-    phone (pnut-os #191). `play` runs for its seconds, 20 unless given:
-    give the tools a `--timeout` longer than that, or the next command
-    finds no prompt.
+    console sends no SIGINT, and Ctrl-C does not stop them on the
+    phone (pnut-os #191). `play` runs for its seconds, 20 unless given, and
+    `chessbench levels` for minutes: give the tools a `--timeout` longer than
+    that, or the next command finds no prompt.
 
 !!! warning "Trap: `radiobench` lists real stations"
     `list` and `search` print real stations' names. Keep their output out

@@ -200,6 +200,11 @@ pnut: Ready
 With a limit of `UINT32_MAX` it would run for long; a SIGTERM still ends it
 at once, since `primes_stop()` sets the flag.
 
+[Chess](../apps/chess.md#the-phones-move) is an app that does so: the phone's
+move is a background job, on the one worker that also writes the games. Its
+page has [an example](../apps/chess.md#one-worker-in-order) of the two in
+order.
+
 ### The rules
 
 - **The cancel flag is an `atomic_bool`** (C11), the app's own: the loop sets

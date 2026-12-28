@@ -22,14 +22,14 @@ system UI gives its level in Welcome: **7** on master.
 
 | Template | Level | Shown as | Used by | Try it |
 |---|---|---|---|---|
-| [List](#list) | 1 | screen | Calendar, Clock, Files, Messages, Notes, Phone, Reminders | `uidemo list` |
-| [Detail](#detail) | 1 | screen | Calendar, Files, Phone, Reminders | `uidemo detail` |
-| [Empty](#empty) | 1 | screen | Calendar, Clock, Files, Messages, Notes, Phone, Reminders | `uidemo empty` |
-| [Busy](#busy) | 1 | screen or sheet | Files | `uidemo busy` |
+| [List](#list) | 1 | screen | Calendar, Chess, Clock, Files, Messages, Notes, Phone, Radio, Reminders, Weather | `uidemo list` |
+| [Detail](#detail) | 1 | screen | Calendar, Files, Phone, Radio, Reminders, Weather | `uidemo detail` |
+| [Empty](#empty) | 1 | screen | Calendar, Chess, Clock, Files, Messages, Notes, Phone, Radio, Reminders, Weather | `uidemo empty` |
+| [Busy](#busy) | 1 | screen or sheet | Files, Radio, Weather | `uidemo busy` |
 | [Confirm](#confirm) | 1; its [answers](#answers-of-its-own) 7 | sheet | every app | `uidemo confirm` |
 | [Conversation](#conversation) | 2 | screen | Messages | `uidemo conversation` |
-| [Form](#form) | 3 | screen | Calendar, Clock, Files, Phone, Reminders | `uidemo form` |
-| [Choice](#choice) | 3 | screen or sheet | Calendar, Clock, Phone, Reminders, Twofold | `uidemo choice`; as a sheet, `uidemo form` |
+| [Form](#form) | 3 | screen | Calendar, Clock, Files, Phone, Radio, Reminders, Weather | `uidemo form` |
+| [Choice](#choice) | 3 | screen or sheet | Calendar, Chess, Clock, Phone, Reminders, Twofold, Weather | `uidemo choice`; as a sheet, `uidemo form` |
 | [Date](#date) | 3 | sheet, over the whole screen | Calendar, Reminders | `uidemo form` (the Day row) |
 | [Time](#time) | 3 | sheet, over the whole screen | Calendar, Clock, Reminders | `uidemo form` (the Time row) |
 | [Number](#number) | 3 | sheet | Clock | `uidemo form` (the power row) |
@@ -37,7 +37,7 @@ system UI gives its level in Welcome: **7** on master.
 | [Readout](#readout) | 4 | screen | Calculator, Phone | none: open Calculator |
 | [Month](#month) | 4 | screen | Calendar | `uidemo month` |
 | [Grid](#grid) | 5 | screen | Twofold | none: open Twofold |
-| [Board](#board) | 7 | screen | none yet | none: `test_ui_board` draws it |
+| [Board](#board) | 7 | screen | Chess | none: open Chess |
 
 "Used by" is what the apps' code shows today; a manifest may list more
 (Messages and Phone list Busy).
@@ -45,8 +45,9 @@ system UI gives its level in Welcome: **7** on master.
 **Level 6** brought blocks, not templates: a Detail's
 [headline](headline-chart.md#the-headline) and its
 [chart](headline-chart.md#the-chart), and the
-[tag](headline-chart.md#the-headers-tag) in the header of any screen. No
-app uses them yet; their page has pictures and a whole example. **Level 7**
+[tag](headline-chart.md#the-headers-tag) in the header of any screen.
+[Weather](../apps/weather.md) uses all three, [Chess](../apps/chess.md) the
+tag; their page has pictures and a whole example. **Level 7**
 brought the Board and a Confirm's [answers](#answers-of-its-own).
 
 !!! info "Why levels"
@@ -485,7 +486,8 @@ an alarm, a contact.
 
 One of several (Cat-Choice): each item with its radio, its title (32
 bytes) and what it means (48 bytes), the chosen one marked and focused
-first; on a screen, a note at its foot (128 bytes). Up to **12** items.
+first; on a screen, a note at its foot (128 bytes), above which the items
+scroll. Up to **12** items.
 
 - **Keys:** W and S move; Select (the middle softkey), Enter, E and a tap
   choose: **Choice made**, the item's id as `row`.
@@ -987,6 +989,7 @@ name = "men"        # What a Board's `pictures` names
 file = "men.pic"    # In the app's folder
 size = 8            # A picture's side, 2 to 64 pixels
 letters = "bw"      # A letter for each, in the file's order
+keep_colours = true # Black stays black in a dark theme; false if left out
 ```
 
 A set is drawn in text, `men.txt` beside `manifest.toml`, and
@@ -1020,8 +1023,15 @@ first picture adds a pixel of paper round every shape, which keeps a dark
 piece off the shade too; the pictures are then two pixels wider and higher
 than drawn, here 8 for 6.
 
+**Colours.** Paper and ink are the screen's own, so in a dark theme a light
+piece is drawn dark. Where the colours have a meaning, as White's pieces and
+Black's, mark the set `keep_colours`: a Board that draws from it stays ink on
+paper, its squares and marks too, while the rest of the screen follows the
+theme. Leave it out where they have none, as in a puzzle. On e-paper, which
+has one theme, it changes nothing.
+
 `tools/mkpictures.py men.txt men.pic` writes one file and prints the
-manifest's entry, but for its name. For a built-in app the build does it:
+manifest's entry, but for its `name` and `keep_colours`. For a built-in app the build does it:
 `tools/stage-usr.sh` checks each manifest's sets against their drawings and
 puts the files in `/usr/lib/apps/<id>`.
 
@@ -1050,13 +1060,15 @@ cursor.
   a Board as a sheet.
 - **Middle label:** *Select* while the cursor shows; *OK* while anything is
   typed; else none.
-- No uidemo shape. Tests: `test_ui_board` (draughts, reversi and a puzzle,
-  each with pictures of its own), `test_ui_board_line` (their moves typed),
-  `test_ui_squares`, `test_ui_pictures`; screens `app-board*.png`.
+- No uidemo shape: open Chess (Menu › Games). Tests: `test_ui_board`
+  (draughts, reversi and a puzzle, each with pictures of its own),
+  `test_ui_board_line` (their moves typed), `test_ui_squares`,
+  `test_ui_pictures`; screens `app-board*.png`.
   [`fake_games.h`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_games.h)
   has the two games, as small as they can be, and
   [`fake_board.h`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_board.h)
-  the app that plays them: an example to read.
+  the app that plays them: an example to read. [Chess](../apps/chess.md) is
+  a whole one.
 
 ## Trying them: uidemo
 
@@ -1083,5 +1095,5 @@ uidemo list|detail|empty|confirm|busy|conversation|form|choice|editor|reader|mon
 
 There is no shape for the Readout or the Grid: Calculator, Dial and
 Twofold show them. Nor is there one for a headline, a chart or the
-header's tag ([their page](headline-chart.md) shows them), for a
-[Board](#board) or for a Confirm's answers.
+header's tag, which Weather shows ([their page](headline-chart.md)), for a
+[Board](#board), which Chess shows, or for a Confirm's answers.

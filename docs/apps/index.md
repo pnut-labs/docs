@@ -10,7 +10,9 @@ apps are in [`src/apps/`](https://github.com/pnut-labs/pnut-os/tree/master/src/a
 [Messages](messages.md), [Phone](phone.md) (with [Contacts](contacts.md)),
 [Calendar](calendar.md), [Reminders](reminders.md), [Notes](notes.md),
 [Clock](clock.md), [Files](files.md), [Calculator](calculator.md),
-[Twofold](twofold.md) and [Radio](radio.md), each with a page here. Twofold
+[Radio](radio.md), [Weather](weather.md), [Twofold](twofold.md) and
+[Chess](chess.md), each with a page here. Weather is the one to read for an
+app that fetches data, Chess for a board game. Twofold
 ([`src/apps/twofold/`](https://github.com/pnut-labs/pnut-os/tree/master/src/apps/twofold))
 is the smallest; `uidemo`
 ([`src/commands/uidemo.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/commands/uidemo.c))
@@ -77,7 +79,8 @@ with channels gives its reasons. An app that downloads names its hosts, and
 why, in an `[internet]` table; what the owner is asked, and when, is in
 [Permissions](permissions.md). One that shows a Board names its sets of
 pictures in `[[pictures]]`
-([Its pictures](../system-ui/templates.md#its-pictures)).
+([Its pictures](../system-ui/templates.md#its-pictures)); Chess's is an
+example.
 
 The **icon** is the name of a file in
 [`src/ui/theme/icons`](https://github.com/pnut-labs/pnut-os/tree/master/src/ui/theme/icons),
@@ -209,7 +212,12 @@ The apps' contract is to answer an event that needs a new screen within
 thread ([Jobs](../architecture/loop.md#jobs)): Notes and Files run one
 worker. Work that computes for long, a game's search for a move, goes to a
 [background job](../architecture/loop.md#background-jobs), which keys and the
-screen never wait for.
+screen never wait for: [Chess](chess.md#the-phones-move) thinks in one.
+
+**An app that fetches data** shows the last answer at once and says how old
+it is, asks for a new one when that is due, and lets no failure take the old
+one's place: [Weather's page](weather.md#the-last-answer-and-its-age) says
+how, with an example.
 
 **A board game** needs no drawing of its own: the
 [Board](../system-ui/templates.md#board) shows the squares, the pieces from
@@ -217,12 +225,15 @@ screen never wait for.
 of words, and gives you the squares the owner chooses, one at a time. Answer
 each with the board as it stands, naming its serial, within 200 ms; do the
 thinking in a background job, and send its move as an Update that names none.
+[Chess](chess.md#on-the-board) does all of it.
 
 !!! warning "Trap: a flash write on every move"
     A flash write holds the whole phone while it lasts. Twofold first
     wrote its game after every move, and quick moves waited on the
     writes; it now writes two seconds after a change: see
-    [Twofold](twofold.md#where-its-data-lives).
+    [Twofold](twofold.md#where-its-data-lives). Chess, whose moves do not
+    come in bursts, writes at each one, but answers the owner first
+    ([Why](chess.md#one-worker-in-order)).
 
 !!! warning "Trap: an input that crosses a sheet"
     The system UI sends nothing about the screen while a sheet is open,
