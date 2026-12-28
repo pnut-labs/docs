@@ -87,13 +87,24 @@ ui            ui input +radio.lora
 
 A word with `+` before it is a **permission**
 ([RFC 0009](https://github.com/pnut-labs/design/blob/master/rfcs/0009-packages.md)).
-A service is one program's; a permission may be many programs'. The first
-is `radio.lora`, for the [LoRa radio](radio.md#who-gets-the-radio).
+A service is one program's; a permission may be many programs'. Those asked
+for today:
+
+| Permission | Lets a program | Asked by |
+|---|---|---|
+| `radio.lora` | open the LoRa radio, once the owner chose the program | [Radio](radio.md#who-gets-the-radio) |
+| `contacts.read`, `contacts.calls`, `contacts.write` | read who the contacts are; read the call history; change either | [Contacts](contacts.md#who-may) |
+| `messages.read` | read every conversation | [Messages](messages.md#who-may-do-what) |
+| `messages.send.<transport>` | send over that transport | Messages |
+| `messages.carry.<transport>` | be that transport | Messages |
+
+The last two are families: one permission for each transport, whose name ends
+it. In the interface, such a permission ends in `.*` (`messages.send.*`).
 
 Service states reads the table at start, into the system's heap: **4096
 bytes, 48 programs and 128 services** at most, the permissions counted
-among the services, the names 63 characters. Each built-in app is a program
-of its own. Each module of a program that gives its modules log levels of
+among the services, the names 63 characters, a permission's 79. Each built-in
+app is a program of its own. Each module of a program that gives its modules log levels of
 their own is one of its services: its level is a setting it owns (Time's
 `alarms-post`, the data program's `calls-feed` and `phone-notify`).
 
@@ -105,8 +116,8 @@ their own is one of its services: its level is a setting it owns (Time's
     limits were raised, and `tests/tools/test_programs_table.py` now
     checks the table against the source: each such module among its
     program's services, each of NxInit's services a program of the table,
-    each permission one that a method in `proto/` asks for (so a misspelt
-    one fails), and room for them all.
+    each permission one that a method in `proto/` asks for, or one of a
+    family it asks for (so a misspelt one fails), and room for them all.
 
 ## Testing
 
