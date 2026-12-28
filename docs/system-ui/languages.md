@@ -252,9 +252,13 @@ with a wrong one, so the English shows; the check fails on both anyway.
    gettext and the tools take 2 forms.
 4. Translate every string: `make test` checks them all.
 5. `make packs` builds the pack. Check its letters against the fonts.
-6. `test_ui_langs`, `test_ui_weather`, `test_daynames` and `test_units` name
-   their languages: add the new one there to see its screens, its dates and
-   its units.
+6. `test_ui_langs`, `test_ui_weather`, `test_weather_words`,
+   `test_daynames` and `test_units` name their languages: add the new one
+   there to see its screens, its words, its dates and its units.
+7. Weather asks for places' names in the languages `fetch_lang()` lists
+   ([`weather_fetch.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weather_fetch.c)):
+   add the new one if the service has it. Until then it asks for the English
+   names.
 
 ## Adding a domain
 

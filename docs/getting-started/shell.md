@@ -34,10 +34,10 @@ states finds the shell among its parents.
 Most of pnut-os's commands are a client of one service, with an event
 loop of their own: each asks, prints the answers, and ends. `keys` and
 `screen` work on the devices directly, `adbkeys` on adbd's files,
-`radiobench` on the network, and `chessbench` only computes. A command's stack, 8192 bytes, is taken from
-the heap only while it runs (`CONFIG_PNUT_COMMANDS_STACKSIZE`). They are
-built with `CONFIG_PNUT_COMMANDS`; some only with the program they talk
-to.
+`radiobench` on the network, and `chessbench` only computes. A command's
+stack, 8192 bytes, is taken from the heap only while it runs
+(`CONFIG_PNUT_COMMANDS_STACKSIZE`). They are built with
+`CONFIG_PNUT_COMMANDS`; some only with the program they talk to.
 
 Some act for real: `messages send` sends, `radio send` transmits,
 `telephony pin` hands the SIM a code, `telephony answer` and
@@ -153,7 +153,9 @@ the same on any computer; only the time differs. `levels` asks for a move at
 each level, or at the one given, as a game would: the time, the depth
 reached, the move. At levels 6 to 8 a move takes up to 5, 10 and 20 s, so all
 of them take a few minutes. `-t` sets the engine's table, in KB (0 for none).
-Ctrl-C does not stop it on the phone (below).
+The search runs on a thread of its own, whose stack is as large as the app's
+worker's (`CONFIG_PNUT_APP_CHESS_ENGINE_STACKSIZE`, 16384 bytes). Ctrl-C does
+not stop it on the phone (below).
 
 ### contacts
 

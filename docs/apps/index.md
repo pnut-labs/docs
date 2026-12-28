@@ -231,8 +231,9 @@ thinking in a background job, and send its move as an Update that names none.
     A flash write holds the whole phone while it lasts. Twofold first
     wrote its game after every move, and quick moves waited on the
     writes; it now writes two seconds after a change: see
-    [Twofold](twofold.md#where-its-data-lives). Chess, whose moves do not
-    come in bursts, writes at each one, but answers the owner first
+    [Twofold](twofold.md#where-its-data-lives). Chess writes at each move,
+    so that a crash loses at most the one being written, but answers the
+    owner first and writes on its worker
     ([Why](chess.md#one-worker-in-order)).
 
 !!! warning "Trap: an input that crosses a sheet"

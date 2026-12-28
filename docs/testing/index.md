@@ -36,9 +36,9 @@ system UI, and the [pictures](#screens) its screens test keeps.
 ## What the tests need
 
 - **Time:** the tests run one at a time, most of it waiting on their own
-  timers. `make screens` runs for about 22 minutes, and `make test`, which
-  has those tests and all the others, for longer; the first build comes on
-  top.
+  timers. `make screens` took 22 and 23 minutes when it was timed, twice on
+  one computer. `make test`, which has those tests and all the others, takes
+  longer; the first build comes on top.
 - **Libraries:** cmocka, libsodium and Mbed TLS
   ([Building](../getting-started/building.md#what-you-need)). libpnut's
   [cryptography](../architecture/crypto.md) is linked into every test, so

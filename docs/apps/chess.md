@@ -268,6 +268,12 @@ what changed is written first, and the app leaves only when nothing is left to
 write. An app needs a `finish` handler too, for a SIGTERM
 ([Telling it to stop](../architecture/loop.md#telling-it-to-stop)).
 
+No submit fails here: there is one job at a time, and its place in the queue
+is free again before its `done` is called. An app that has other jobs under
+way can find the queue full (`-EBUSY`), and then nothing would call
+`game_pump()` again. Chess is ready for that: when a file's job is not taken
+it calls the `done` handler itself, and it tries a think again after 5 s.
+
 !!! info "Why one worker"
     With two, a game could be written while the phone thinks, for a second
     stack of 16 KB. With one, all there is to write is written before the
@@ -278,8 +284,10 @@ write. An app needs a `finish` handler too, for a SIGTERM
 !!! info "Why it writes at every move"
     A flash write holds the whole phone while it lasts, and
     [Twofold](twofold.md#where-its-data-lives) waits two seconds for that
-    reason. Chess's moves are not made in bursts, and it writes after the
-    owner's move is answered, on the worker.
+    reason. Chess writes at every move all the same, so that a crash loses at
+    most the move being written. It answers the owner first and writes on the
+    worker, and what changes during a write goes into the next, one for all of
+    it. How long such a write holds the phone has not been measured.
 
 ## The engine
 
@@ -343,18 +351,20 @@ What a file may be when the app starts:
 |---|---|---|
 | `CONFIG_PNUT_APP_CHESS` | n | the library: the rules, a game, the engine; and the shell's `chessbench` |
 | `CONFIG_PNUT_APP_CHESS_TABLE_KB` | 256 | the engine's table of positions, KB; halved, down to 32, when memory is short, then left out |
-| `CONFIG_PNUT_APP_CHESS_ENGINE_STACKSIZE` | 16384 | the worker's stack, bytes: the search calls itself up to 64 deep |
+| `CONFIG_PNUT_APP_CHESS_ENGINE_STACKSIZE` | 16384 | the worker's stack, and that of `chessbench`'s thread, bytes: the search calls itself up to 64 deep |
 | `CONFIG_PNUT_APP_CHESS_UI` | n | the app, `pnut_chess` |
 | `CONFIG_PNUT_APP_CHESS_STACKSIZE` | 8192 | the program's stack, bytes |
 
-The T-Deck Max has both on. The app takes about 50 KB of heap, and once the
-phone has thought, the engine's 45 KB and its table.
+The T-Deck Max has both on. The app's state takes about 49 KB of heap, and
+from the first think on the engine takes 43 KB and its table: the sizes the
+compiler gives for the ESP32-S3, not measured on the phone.
 
 ## Tests
 
 | Test | Covers |
 |---|---|
 | `test_chess`, `test_chesssan`, `test_chessgame`, `test_chessengine` | the rules, against a second move generator of the tests' own; the notation; a game and its bytes; the engine |
+| `test_chesslimits` | the engine compiled again with far smaller arrays: more legal moves than it keeps, a line as deep as it goes, its stack of moves full. It stays inside them and still gives a legal move |
 | `test_chessstore` | the games on flash, and each thing a crash may leave of them |
 | `test_chessapp` | the app against a fake system UI and a fake engine: each way to move, a restart in the middle of a think, a folder that takes no writes, a sheet that stays; and with the real engine, that it leaves within a second in the middle of a level 8 think |
 | `test_ui_chess` | its screens (`tests/screens/chess-*.png`), and a whole game by keys alone on the real system UI |

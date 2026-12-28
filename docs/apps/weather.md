@@ -79,8 +79,8 @@ Now and Next 24 hours say the same as text.
   [the receiver goes off](../subsystems/location.md). A forecast already on
   its way is still read and kept.
 - **The log** has "forecast asked, place 1", results and error numbers; no
-  position, no place's name, no words of a search. A test reads the log for
-  them (`test_log`).
+  position, no place's name, no words of a search. `test_weather_app` reads
+  the log for them (its case `test_log`).
 
 ## From opening to a forecast
 
@@ -246,6 +246,11 @@ static void tides_say(FAR const struct tides_s *t, int64_t now,
 - **`now` before `fetched`** happens: the clock was wrong when it was fetched,
   and has been put right since. Without the second test in `tides_due()` such
   a forecast would stay new for as long as the clock was ahead.
+- **With no record yet** (`fetched` is 0), show an
+  [Empty](../system-ui/templates.md#empty) instead of `tides_say()`'s words:
+  they would be "Old tide times", with a time of 1970.
+- **It shows before it writes.** Weather writes first, so that its answer can
+  say whether the file was kept. The screen is the same either way.
 - **Read back at the start,** the file is checked as a reply is. If it is
   gone, look beside it
   ([why](../architecture/fetch.md#into-a-file-checked-first)). Weather's
@@ -357,8 +362,8 @@ To put it in use:
    `Makefile`; its `id` and its `extern` in `weather_source.h`.
 2. A row in `g_sources` (`weather_source.c`). The first is the one in use.
    Keep the old one after it: a forecast kept from it is still credited to it.
-3. Its hosts in `manifest.toml`, the same as in the table: `test_manifest`
-   compares them. A new host is
+3. Its hosts in `manifest.toml`, the same as in the table: `test_weather_app`
+   compares them (its case `test_manifest`). A new host is
    [asked about again](permissions.md#updates).
 4. Its replies in the tests. `test_weather_source` reads a made-up one whole,
    in pieces, and broken in each way that `end()` or `weather_check()` must
@@ -464,7 +469,8 @@ In `/var/lib/apps/org.pnut.weather/data/`:
 | `CONFIG_PNUT_APP_WEATHER_STACKSIZE` | 6144 | the program's stack, bytes |
 | `CONFIG_PNUT_APP_WEATHER_WORKER_STACKSIZE` | 8192 | its worker's stack, bytes: the fetch helper's least |
 
-A fetch has 20 s and 32 KB at most; a forecast's reply is about 4.6 KB.
+A fetch has 20 s and 32 KB at most. A forecast's reply is about 4.6 KB by the
+code's own note; the one made up for the tests is 3.7 KB.
 
 ## Tests
 
