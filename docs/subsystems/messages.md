@@ -32,17 +32,16 @@ public.
 
 **A message** is text of up to **1530 bytes** of UTF-8, with its times, its
 sender in a group, and, for one that came over a mesh, its hops and its
-signal. It has a status:
+signal. It has a [status](../interfaces/messages.md#messagesmessage-status).
+One that goes out is `QUEUED` until its transport takes it, and `SENDING`
+while its transport has it; then its transport says what became of it. Two are
+easy to misread:
 
-| Status | Means |
-|---|---|
-| `UNREAD`, `READ` | it came in |
-| `QUEUED` | to be sent; its transport has not taken it |
-| `SENDING` | its transport has it |
-| `SENT` | gone, as its transport says |
-| `DELIVERED` | it went through, and the receipt says how that is known: `ACKNOWLEDGED`, the other side's own receipt; `REPEATED`, another node passed it on, which does not prove that anyone read it |
-| `FAILED` | not sent, with a reason |
-| `UNCONFIRMED` | its transport had it, and went before saying what became of it |
+- **`DELIVERED`** says no more than its receipt. `REPEATED` means that another
+  node passed the message on, which does not prove that anyone read it. Only
+  `ACKNOWLEDGED` is the other side's own.
+- **`UNCONFIRMED`:** its transport had it, and went before saying what became
+  of it. The message may have gone out.
 
 **Messages never sends by itself.** A message that failed stays failed. No
 message goes again, or over another transport, unless it is asked for:
@@ -76,21 +75,15 @@ shell.
 
 ### 2. Register, at every connection
 
-`RegisterTransport` describes the transport:
+`RegisterTransport` describes the transport
+([MessagesTransport](../interfaces/messages.md#messagestransport)): what it is
+called, the kinds of text it has, each with [its limit](#the-limit), and how it
+is now (below).
 
-| Field | Is |
-|---|---|
-| `name`, `label` | its name; its name for the owner ("SMS"). Both needed |
-| `icon` | from the system's icons; empty: none |
-| `tag` | 3 letters at most; empty: none |
-| `direct`, `group` | its texts to a peer, and into a group. One it has not is left out, and a message of that kind is refused; at least one is needed |
-| `state`, `reason` | how it is now (below) |
-
-Each kind of text has `max` and `unit` ([The limit](#the-limit)), and
-`receipt`: how a delivery there is known, if it ever is. A unit or a
-receipt this Messages does not know is refused (`INVALID`): it is not taken
-for bytes, or for none.
-
+- **Needed:** a name, a label, and at least one kind of text, to a peer or into
+  a group. A message of a kind left out is refused.
+- **A unit or a receipt** this Messages does not know is refused (`INVALID`):
+  it is not taken for bytes, or for none.
 - **At every connection:** Messages' program may start again, and a
   registration goes with its connection.
 - **Again on the same connection,** the transport is described anew: for a
@@ -170,7 +163,7 @@ or a short code:
 | `radio-busy` | the channel stayed busy |
 | `air-time` | the hour's time on the air is used up |
 | `switched <name>` | the mesh or program of that name has the radio |
-| `too-long`, `unsupported`, `transport removed` | Messages' own |
+| `too-long`, `unsupported`, `transport removed`, and the words "the message cannot be read" | Messages' own |
 
 The system UI does not word the codes yet: it shows none of them.
 
@@ -207,10 +200,10 @@ not for a program that stops. What is queued fails with `transport removed`.
 Its conversations stay, to be read and deleted, until a transport of its name
 registers again.
 
-It is answered once all of that is on flash: a write, about a tenth of a
-second each, for each conversation and each queued message. Give the call a
-minute, not the 5 s a call has by default. Without an answer it may be done
-in part: register, and remove it again.
+It is answered once all of that is on flash: a write for each conversation
+and each queued message. Give the call a minute, not the 5 s a call has by
+default. Without an answer it may be done in part: register, and remove it
+again.
 
 ## An example
 
@@ -250,6 +243,7 @@ struct echo_s
   struct pnut_module_s module;    /* First: its handlers cast it back */
   struct pnut_messages_client_s messages;
   FAR struct pnut_timer_s *timer; /* Something waits, or NULL */
+  FAR struct pnut_timer_s *search;      /* For the network, or NULL */
   bool registered;                /* On this connection */
   bool up;                        /* The network is there */
   bool told;                      /* As Messages knows it */
@@ -273,7 +267,18 @@ static void on_timer(FAR struct pnut_loop_s *loop,
 
 static void echo_later(FAR struct echo_s *d, uint32_t ms)
 {
-  pnut_timer_start(d->module.loop, ms, 0, on_timer, d, &d->timer);
+  int ret;
+
+  if (d->timer != NULL)
+    {
+      return;     /* One waits already: echo_next() sees to both */
+    }
+
+  ret = pnut_timer_start(d->module.loop, ms, 0, on_timer, d, &d->timer);
+  if (ret < 0)
+    {
+      pnut_log(&d->module, PNUT_LOG_ERROR, "No timer: %d", ret);
+    }
 }
 
 /* What Messages takes from us: a message over the made-up network, and the
@@ -508,7 +513,8 @@ static void on_network(FAR struct pnut_loop_s *loop,
 {
   FAR struct echo_s *d = arg;
 
-  d->up = true;
+  d->search = NULL;
+  d->up     = true;
   echo_next(d);
 }
 
@@ -537,15 +543,29 @@ static int echo_start(FAR struct pnut_module_s *module,
       return ret;
     }
 
-  pnut_timer_start(loop, 5000, 0, on_network, d, NULL);
+  ret = pnut_timer_start(loop, 5000, 0, on_network, d, &d->search);
+  if (ret < 0)
+    {
+      pnut_messages_disconnect(&d->messages);
+      return ret;
+    }
+
   pnut_module_ready(module);
   return OK;
 }
 
+/* A module undoes what it set up: its timers, then its connection */
+
 static void echo_stop(FAR struct pnut_module_s *module,
                       FAR struct pnut_loop_s *loop)
 {
-  pnut_messages_disconnect(&((FAR struct echo_s *)module)->messages);
+  FAR struct echo_s *d = (FAR struct echo_s *)module;
+
+  pnut_timer_cancel(loop, d->timer);
+  pnut_timer_cancel(loop, d->search);
+  d->timer  = NULL;
+  d->search = NULL;
+  pnut_messages_disconnect(&d->messages);
 }
 ```
 
@@ -557,8 +577,8 @@ The parts that are easy to get wrong:
   while a message is on its way, the module registers and takes again, with
   no credit, and then reports the message: it is delivered, not
   `UNCONFIRMED`.
-- **Only a credit asks for the next message,** and it comes after the last
-  one is reported.
+- **Only a credit asks for the next message,** and it is given once the last
+  one's echo is delivered.
 - **The key** is made from the message's id, so the same message delivered
   again after a timeout is stored once.
 - **A network without receipts** reports `SENT` and stops there.
@@ -610,7 +630,8 @@ The code is `pnut.MessagesError`'s, in the error's detail
 | *Busy*, none | too many wait, or eight transports are registered | ask again in a moment |
 | *Denied*, `UNREGISTERED` | a transport's request on a connection that has not registered it | register |
 | *Busy*, `UNREGISTERED` | the transport is being removed | wait for `RemoveTransport`'s answer |
-| *Invalid*, `INVALID` | something needed is missing; a kind of conversation the transport has not; `SendAgain` for a message that did not fail | change the request |
+| *Unavailable*, none | `RemoveTransport`, when the transport registered again before it was done | nothing: it is registered. To remove it, ask again |
+| *Invalid*, `INVALID` | something needed is missing; a kind of conversation the transport has not; `SendAgain` for a message that neither failed nor is `UNCONFIRMED`; no transport named on a connection that carries several | change the request |
 | *Invalid*, `TOO_LONG` | the text is over the limit | shorten it |
 | *Denied*, `READ_ONLY` | sent to a transport that was removed | nothing |
 | *Unavailable*, `FULL` | the store has no room | a transport keeps the message, and delivers it later |
@@ -681,9 +702,9 @@ connection it registered on vouches for it.
 ## The topic
 
 `messages` says that something changed: the conversation's id, how many
-messages are unread in all, whether the store is full, and a number that
-counts its messages. Any program can read a topic, so it has no peer, no
-title and no text.
+messages are unread in all, whether the store is full, and a number that goes
+up with each message on the topic. Any program can read a topic, so it has no
+peer, no title and no text.
 
 It also has each transport's name, label, state and reason, so a reason
 says nothing private. When only those changed, `states` is set, and a reader
@@ -720,10 +741,10 @@ In `CONFIG_PNUT_MESSAGES_DIR`: `/var/lib/messages` on the T-Deck Max,
   failed or unconfirmed. Never an unread one, nor one that still has to go.
   With none left that may, the store is **full**: messages in and out are
   refused, `FULL`, and the owner is notified.
-- **A store that cannot be read** answers every request `STORE`, and is read
-  again after 30 s, the wait doubling up to 8 minutes. From the fourth try
-  on, a file that cannot be read is set aside as `<name>.bad`, and the rest
-  works.
+- **A store that cannot be read** answers `STORE` to every request that needs
+  it, and is read again after 30 s, the wait doubling up to 8 minutes. From the
+  fourth try on, a file that cannot be read is set aside as `<name>.bad`, and
+  the rest works.
 
 !!! warning "Trap: SQLite"
     Tried, measured, dropped: on littlefs a commit rewrote nearly the whole

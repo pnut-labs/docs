@@ -70,7 +70,8 @@ title is the conversation's, or the peer. In a group each bubble has its
 sender.
 
 The **composer** at the foot sends to the thread's peer, over the thread's own
-transport, which it names ("SMS", or the transport's label):
+transport, which it names: "SMS", or the transport's label, or its name while
+it is not registered:
 
 - its counter is the text's length against the transport's limit. For SMS,
   as `54/70` reads: GSM 7-bit characters against 160, or, once the text

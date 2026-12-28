@@ -120,7 +120,7 @@ a link to it. A node added here is MeshCore's, the one mesh whose ids have a
 form so far.
 
 ![New contact, with a MeshCore node "C3D4 0123 … 89AB" under the names, and Add node under Add number](contact-new-node.png){ .screen width="240" }
-![Add by key or link: a key half typed, and under it "52 of 64 digits · or a meshcore:// link"](contact-node-typing.png){ .screen width="240" }
+![Add by key or link: a key not yet whole, and under it "52 of 64 digits · or a meshcore:// link"](contact-node-typing.png){ .screen width="240" }
 ![The same page with a whole key: "Whole key · they need yours too", and Next](contact-node-whole.png){ .screen width="240" }
 
 - **The key** is 64 hexadecimal digits, in capitals or small letters, with

@@ -360,7 +360,7 @@ that number until it ends, or its file does.
 ```sh
 tools/lora-air.py rule from=1 to=3 path=200    # 1 and 3 do not hear each
 tools/lora-air.py rule from=3 to=1 path=200    # other: 2 has to relay
-tools/lora-air.py rule lose=30 seed=7          # and a third gets lost
+tools/lora-air.py rule lose=30 seed=7          # and three in ten get lost
 ```
 
 - **From and to:** without them, a rule is for any radio. Each direction is a
@@ -379,8 +379,10 @@ tools/lora-air.py rule lose=30 seed=7          # and a third gets lost
 [`src/radios/sim_air.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/radios/sim_air.c)
 says what its lines mean. A packet's time may lie ahead, so a test can write
 down beforehand who sends when, to the millisecond, with rules in between.
-A radio keeps 32 packets that are on the air or still to come: one more is
-passed over, with a warning in the log. Write a longer script in parts.
+A radio keeps 32 packets that are on the air or still to come, and 64 rules,
+one for each value a line sets; a later one for the same way and value takes
+its place. One more of either is passed over, with a warning in the log. Write
+a longer script in parts.
 
 ### Why was it not heard?
 
@@ -397,7 +399,7 @@ radio: Radio 2's packet 3 not heard by radio 1: too weak
 | its preamble is too short for the duty cycle | it has to last longer than one sleep and one listen |
 | this radio was sending | a radio does not hear while it sends |
 | too weak | the SNR is under the spreading factor's limit: -10 dB at SF8, 2.5 dB lower for each above, -20 dB at SF12 |
-| it collided with another | another packet of the same bandwidth and spreading factor, on a channel that overlaps, was on the air at the same time. Neither is heard |
+| it collided with another | another packet of the same bandwidth and spreading factor, on a channel that overlaps, was on the air at the same time, and strong enough here to be heard by itself. Neither is heard |
 | lost by a rule | `lose=` |
 
 A packet needs the listener's bandwidth, spreading factor, sync word and IQ,
@@ -425,12 +427,13 @@ one reads the rate in the packet's header, and hears any.
   they are opened with, on a clock of the test's own.
 
 !!! warning "What is not as on the air"
-    - Two packets at once are both lost. On the air the stronger one often
-      gets through.
+    - Two packets at once, both strong enough to be heard, are both lost. On
+      the air the stronger one often gets through.
     - Another spreading factor on the same channel does not disturb at all.
     - A packet is given up to 10 ms after its end: that is how often a copy
       looks at the file. A Configure in that time loses it.
-    - The look at the channel takes no time, and never misses a sender.
+    - The look at the channel takes no time, and never misses a sender strong
+      enough to be heard.
     - Copies agree on the time to a few milliseconds, by the file's time
       stamps. Do not start them with NuttX's `--sim-rt-ratio`.
 
@@ -443,7 +446,7 @@ one reads the rate in the packet's header, and hears any.
     Emptied or removed while a copy listens, that copy hears nothing more, and
     its log warns: `The air's file was emptied or removed: nothing is heard
     until the radio is opened again`. Opened again, it joins the new file,
-    with a new number.
+    which gives it its number.
 
 !!! warning "Trap: no `build` folder"
     Where the simulator was started without one, the radio does not open:
