@@ -11,7 +11,7 @@ when the answer is no.
 | Permission | In the manifest | Asked by |
 |---|---|---|
 | the internet | `[internet]`, with its hosts | the app, with [Ask](#asking) |
-| rough location: to a few km, no height, only while the app is on screen | `[location]`, `approximate` | the app, with Ask |
+| rough location: to a few km, no height, only while the app is on screen | `[location]`, `approximate` (a `precise` list alone is never asked about) | the app, with Ask |
 | notifications | `[notifications]` | the system, at the app's [first post](../subsystems/notifications.md#asked-first) |
 
 | Part | Code |
@@ -20,7 +20,7 @@ when the answer is no.
 | The calls under it: Ask, and the event Permission | [`pnut.Ui`](../interfaces/ui.md) |
 | The sheets, and the answers kept | [`src/ui/perm.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/perm.c), [`src/ui/question.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/question.c) |
 | The manifest's checks | [`tools/app-manifest`](https://github.com/pnut-labs/pnut-os/blob/master/tools/app-manifest) |
-| An app that does all of it | [Radio](radio.md): `app_permitted()` in [`netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_app.c) |
+| An app that asks and follows the answer | [Radio](radio.md): `app_permitted()` in [`netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_app.c) |
 
 The design is
 [RFC 0019](https://github.com/pnut-labs/design/blob/master/rfcs/0019-system-ui.md)
@@ -66,11 +66,13 @@ reasons = ["warning you of a storm"]
 - **Reasons:** one to three for each permission. Each ends the system's
   sentence ("Forecast wants to use the internet for:"), so it starts with a
   small letter and has no full stop and no line break. At most 40
-  characters: about 37 fit on a line, and a longer one wraps.
+  characters and 64 bytes: about 37 fit on a line, and a longer one wraps. A
+  translation may be longer.
 - **An app with notification channels gives its reasons** under
   `[notifications]`.
 - **Hosts:** one to eight domains in lower case, or `["any"]` alone. A domain
-  covers the names under it: `example.com` also covers `api.example.com`.
+  has two labels at least and 63 bytes at most, and is no address. It covers
+  the names under it: `example.com` also covers `api.example.com`.
 - **The order counts.** The sheet names the hosts it has room for, in the
   manifest's order, and counts the others: "and 3 more", with an H beside it,
   the key that lists them all (long ones in pages: "W / S · 2/3"). Name the
@@ -113,9 +115,12 @@ struct forecast_s
   struct pnut_ui_client_s ui;
   struct appperm_s perm;
   FAR struct pnut_fetch_s *fetch; /* Under way, or NULL */
+  bool needed;                    /* The forecast waits for the answer */
 };
 
-/* The owner's answer, to an ask or changed in Settings */
+/* The owner's answer: to an ask, or given in Settings, the same one again
+ * too
+ */
 
 static void app_permitted(int kind, pnut_ui_answer_t answer, FAR void *arg)
 {
@@ -128,7 +133,11 @@ static void app_permitted(int kind, pnut_ui_answer_t answer, FAR void *arg)
 
   if (appperm_allowed(&d->perm, kind))
     {
-      forecast_fetch(d);          /* What waited for it */
+      if (d->needed)
+        {
+          d->needed = false;
+          forecast_fetch(d);      /* What waited for it, once */
+        }
     }
   else
     {
@@ -149,8 +158,11 @@ static void forecast_need(FAR struct forecast_s *d)
   if (appperm_allowed(&d->perm, APPPERM_INTERNET))
     {
       forecast_fetch(d);
+      return;
     }
-  else if (appperm_ask(&d->perm, APPPERM_INTERNET) < 0)
+
+  d->needed = true;
+  if (appperm_ask(&d->perm, APPPERM_INTERNET) < 0)
     {
       forecast_without(d);        /* Else app_permitted() follows */
     }
@@ -161,8 +173,11 @@ and, in the app's own handlers:
 
 ```c
   appperm_init(&d->perm, &d->ui, app_permitted, d);   /* At its start */
-  appperm_event(&d->perm, ev);           /* Each event of Open's stream */
-  appperm_lost(&d->perm);                /* The connection to ui gone */
+  appperm_event(&d->perm, ev);           /* Each event of Open's stream,
+                                          * but not its end, a NULL */
+  appperm_lost(&d->perm);                /* The connection to ui gone:
+                                          * nothing is allowed any more, and
+                                          * app_permitted() is not called */
 ```
 
 The request itself takes the answer from the helper too
@@ -172,9 +187,9 @@ The request itself takes the answer from the helper too
   req.allowed = appperm_allowed(&d->perm, APPPERM_INTERNET);
 ```
 
-The app's `Makefile` compiles `appperm.c` from `src/apps/common`, as
-[Radio's](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/Makefile)
-does.
+The app's `Makefile` takes `appperm.c` from `src/apps/common`: the lines
+under "The apps' common files" in
+[Radio's](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/Makefile).
 
 - **Ask at every need.** Keep nothing about when you asked. The system UI
   answers at once when the owner has answered before.
@@ -183,6 +198,10 @@ does.
   answer is `ASK` at once. The sheet can come again once the owner has opened
   the app anew, from Home, Menu or a notification, even if it was only kept
   in memory.
+- **`ASK` at once, and no sheet,** also comes for a permission the manifest
+  does not name, for a program typed in the developer's shell (it has no
+  manifest), and while the app is behind another or in a scheduled run. The
+  helper logs nothing then: look at the manifest first.
 - **Do not ask from the callback:** it would be answered at once, again and
   again. Ask where the permission is needed, and when the app is on top again
   (*Shown*).
@@ -193,14 +212,17 @@ does.
 - **No answer from the system UI** (it did not reply in 3 s) is told as `ASK`
   too, with `failed` set in `struct appperm_s`: do without, but take nothing
   back that the owner had allowed, such as a stream that plays.
-- **The owner may change the answer while the app runs:** the callback is
-  called. On anything but allowed, stop what uses the permission.
+- **The owner may answer in Settings while the app runs,** behind another
+  app too: the callback is called, also for the same answer given again. So
+  start only what waited. On anything but allowed, stop what uses the
+  permission.
 
 ![Radio without the internet: "Radio can't use the internet", "Allow it in Settings: Notifications, then Radio."](radio-no-internet.png){ .screen width="240" }
 
 !!! info "What the check is for"
     Nothing holds a native app to the owner's answer but the app itself and
-    the fetch helper, which refuses a request without it. That guards against
+    the fetch helper, which refuses a request without it; an app that uses
+    `pnut/http.h` itself, as Radio does, has only itself. That guards against
     a mistake, not against intent
     ([RFC 0002](https://github.com/pnut-labs/design/blob/master/rfcs/0002-build-mode.md)).
     Location checks no app yet.
@@ -216,18 +238,22 @@ allow nothing is asked.
 ## Testing
 
 - **The developer's shell cannot allow anything:** `keys y` on a sheet does
-  nothing, and neither do W, S and Enter. `keys n` and Back work. The log says
-  `a key from the shell allows nothing`. `notify answer` takes `deny` and
-  `ask` only. So a script on a phone needs a person to press Y first, or the
-  answer kept already.
+  nothing, and the log says `a key from the shell allows nothing`. W, S and
+  Enter do nothing either. `keys n` and Back work. `notify answer` takes
+  `deny` and `ask` only. So a script on a phone needs a person to press Y
+  first, or the answer kept already.
 - **In a unit test** the fake keyboard's keys (`key()` in
   [`fake_app.h`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_app.h))
   are a person's; `key_injected()` is the shell's.
-- **The answers** are in `/var/lib/ui/permissions`, a line for each app: its
-  id, a letter each for the internet and location (`y`, `n`, `-` for not
-  asked), and, with the internet allowed, the hosts it was allowed for. If
-  those are not all domains, or `any` alone, the owner is asked again. An
-  app's notifications are answered in Notifications' settings.
+- **In the test of an app's logic,** the fake system UI has to answer Ask, or
+  the app never fetches anything. Radio's does:
+  [`test_netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/test_netradio_app.c).
+- **The answers** are in `/var/lib/ui/permissions`, a line for each app, such
+  as `org.example.notes y- sync.example.com,files.example.org`: its id, a
+  letter each for the internet and location (`y`, `n`, `-` for not asked),
+  and, with the internet allowed, the hosts it was allowed for. If those are
+  not all domains, or `any` alone, the owner is asked again. The answer on
+  notifications is kept in Notifications' settings.
 - The system's own tests are `test_ui_perm` and `test_appperm`; the sheets in
   Polish and French are `test_ui_langs`'s. The pictures are `perm-*.png`,
-  `pl-perm-*.png` and `fr-perm-*.png`.
+  `pl-perm-*.png` and `fr-perm-*.png` in `tests/screens/`.

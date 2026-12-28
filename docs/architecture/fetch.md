@@ -152,8 +152,8 @@ An app may use the internet only once the owner has allowed it, on the
 system UI's own sheet. It asks before its first request
 ([Permissions](../apps/permissions.md#asking)), and gives the answer in
 `allowed`: always `appperm_allowed()`'s, never a constant. Until it is
-true, `pnut_fetch_start()` returns `-EACCES`, before it looks at anything
-else. A service of the system's has nobody to ask, and sets it.
+true, `pnut_fetch_start()` returns `-EACCES`, before it looks at the URL or
+the hosts. A program that is no app has nobody to ask, and sets it itself.
 
 ### Where the body goes
 
@@ -175,7 +175,8 @@ as it comes. It replaces the file only with a reply it could read.
 struct tides_s
 {
   FAR const char *path;           /* The file kept */
-  bool allowed;                   /* The owner's answer: appperm_allowed() */
+  bool allowed;                   /* appperm_allowed(), set before each
+                                   * refresh */
   FAR struct pnut_fetch_s *fetch; /* Under way, or NULL */
   int32_t cm[TIDES_MAX];          /* The last good answer's */
   int count;

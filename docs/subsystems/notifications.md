@@ -27,8 +27,9 @@ there but cannot be read (no memory or descriptor left, a damaged file)
 is told *Unavailable*; it is never taken for a service.
 
 The channel must be one the app's manifest declares (`[[channels]]`, 8 at
-most, each with its level). A manifest that does not decode, is larger
-than 2 KB, or gives a channel a level none of the four, is a damaged one:
+most, each with its level). A manifest that does not decode, is longer
+than one can be (`PNUT_APP_MANIFEST_SIZE`, about 3 KB), or gives a channel a
+level none of the four, is a damaged one:
 nothing is posted for that app (its own posts are told *Unavailable*, a
 service's *Not found*).
 Only the system UI and the developer's shell read what was posted.
