@@ -4,7 +4,7 @@ pnut-os builds NuttX with pnut-os's own programs in it, for three targets:
 
 | Target | Is |
 |---|---|
-| `sim` | NuttX's simulator on the computer, `sim:nsh` |
+| `sim` | NuttX's simulator on the computer, `sim:nsh`, with a [simulated LoRa radio](../subsystems/radio.md#the-simulated-radio) |
 | `qemu` | the ESP32-S3 in Espressif's QEMU, `esp32s3-devkit:qemu_debug` |
 | `tdeck-max` | the LilyGo T-Deck Max, `lilygo-tdeck-max:full` |
 
@@ -75,7 +75,7 @@ make test UI_PYTHON="$HOME/.cache/pnut-ui/bin/python3"
 | `make <target> run` | `sim` on the computer (`poweroff` leaves), `qemu` in QEMU (Ctrl-A X leaves) |
 | `make <target> flash` | builds it and writes it to the device ([Flashing](flashing.md)) |
 | `make test` | the unit tests on the computer, and the system UI's screens compared with the images kept |
-| `make <target> test` | the tests inside it: `sim` runs libpnut's and the system program's in the simulator |
+| `make <target> test` | the tests inside it: `sim` runs libpnut's and the system program's in the simulator, then has two copies of it hear each other over the simulated LoRa radio |
 | `make screens` | runs the system UI's tests and writes the screens they draw into `tests/screens`, as the images `make test` compares with; look at the images before committing them ([Testing](../testing/index.md#screens)) |
 | `make gen` | the interfaces' code from their `.proto` files, into `build/gen` |
 | `make style` | NuttX's `nxstyle` on pnut-os's C code |

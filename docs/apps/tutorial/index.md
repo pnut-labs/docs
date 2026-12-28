@@ -30,9 +30,9 @@ the last page ([The files, whole](whole.md)).
 
 !!! info "Why no phone, and no simulator"
     The system UI and the apps are built for the T-Deck Max only. The
-    `sim` target is NuttX's simulator with the system program and the
-    shell: `configs/sim/fragment.config` turns on no `CONFIG_PNUT_UI`, so
-    it has no screen, no system UI, and cannot run an app (an app's
+    `sim` target is NuttX's simulator with the system, data and radios
+    programs and the shell: `configs/sim/fragment.config` turns on no
+    `CONFIG_PNUT_UI`, so it has no screen, no system UI, and cannot run an app (an app's
     option depends on `PNUT_UI`). Without a phone, an app is seen through
     its two tests: its logic against a fake system UI, and its screens
     drawn by the real system UI into memory and kept as pictures. With a
