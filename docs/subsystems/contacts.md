@@ -13,17 +13,24 @@ app and Messages need. The interface: [Contacts](../interfaces/contacts.md).
 | The call history's files | [`src/data/contacts_calls.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/data/contacts_calls.c) |
 | The history fed from Telephony, module `calls-feed` | [`src/data/contacts_feed.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/data/contacts_feed.c) |
 | The missed-call notification, module `phone-notify` | [`src/data/contacts_notify.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/data/contacts_notify.c) |
+| A LoRa node's id, for any program | [`pnut/node.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/node.h) |
 | The shell | `contacts` ([`src/commands/contacts.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/commands/contacts.c)) |
 
 ## Who may
 
-Service states' Who names each caller (see [Service states](service-states.md)).
+Each method names a permission. Contacts names no program: it asks Service
+states' Who whether its caller has it, by `etc/pnut/programs`
+([The programs' table](service-states.md#the-programs-table)).
 
-| Caller | May |
-|---|---|
-| The system UI, the Phone and Contacts app (`org.pnut.phone`), the developer's shell | everything |
-| Messages (`org.pnut.messages`) | read: List, Get, Match, MatchPart, Calls |
-| Any other program | nothing: *Denied* (`DENIED`) |
+| Permission | Methods | Programs that have it |
+|---|---|---|
+| `contacts.read` | List, Get, Match, MatchPart | the system UI, Phone and Contacts (`org.pnut.phone`), Messages (`org.pnut.messages`), the mesh layer (`mesh`, not built yet) |
+| `contacts.calls` | Calls | the system UI, Phone and Contacts, Messages |
+| `contacts.write` | Put, Delete, ForgetCall | the system UI, Phone and Contacts |
+
+A command typed in the developer's shell has all three. A mesh's provider has
+none. A caller without the permission is told *Denied* (`DENIED`), and the
+error's text names it.
 
 A caller Service states cannot tell now is told *Unavailable*. Four
 callers may wait for Who at once; a fifth is told *Busy*.
@@ -36,29 +43,30 @@ callers may wait for Who at once; a fifth is told *Busy*.
   (mobile, home, work, other), and which one is the default, the one
   called.
 - **Email addresses:** up to 4, 128 bytes each, with a kind.
-- **LoRa nodes:** up to 4, each its mesh (MeshCore or Meshtastic) and its
-  id there.
+- **LoRa nodes:** up to 4, each its mesh and its id there
+  ([below](#lora-nodes)).
 - **Favourite:** first in the list.
 - **Contacts' own fields:** the id, a vCard UID (a random UUID, made with
   the contact) and a revision (the last change, in ms since 1970 by the
   device's clock, each one later than the last).
 
-A contact must hold something, a digit in each of its numbers, and its
-default number among them; else Put is refused (`INVALID`). Contacts keeps
+A contact must hold something, a digit in each of its numbers, its default
+number among them, and a mesh and an id for each node; else Put is refused
+(`INVALID`). Contacts keeps
 **1000** at most; past them Put is refused (`FULL`).
 
 The name a list shows is Show as; else the first and last names; else the
-default number, the first email address or the first node.
+default number, the first email address or the first node's id, written short.
 
 ## The methods
 
 | Method | Does |
 |---|---|
-| List | contacts, 16 a page: favourites first, then by name, then by id |
+| List | contacts, 16 a page: favourites first, then by name, then by id. With `nodes` set, only those with a LoRa node, and `count` is theirs. Each row says how many nodes it has |
 | Get | one contact, whole |
 | Put | a new contact (id 0), answered with its id and revision; or one replaced, refused (`CHANGED`) unless the revision it carries is still the one kept. Answered once it is on flash. |
 | Delete | a contact; its calls stay in the history |
-| Match | a number to a contact: the first by name of those that hold it, and `more` when others hold it too |
+| Match | a number, or a LoRa node, to a contact: the first by name of those that hold it, and `more` when others hold it too. Both at once are refused (`INVALID`) |
 | Calls | the call history, 8 a page, newest first: every call, one number's, or the hidden numbers' |
 | ForgetCall | one call (Recent's X), or all of them |
 | MatchPart | contacts whose numbers hold the digits typed so far, for Dial's rows |
@@ -80,7 +88,8 @@ have.
   (`INVALID`).
 
 The errors: `NOT_FOUND`, `CHANGED`, `FULL` (only the 1000 contacts),
-`STORE` (the store or the flash failed), `DENIED`, `INVALID`. Eight jobs
+`STORE` (the store or the flash failed, or a contact's file is damaged),
+`DENIED`, `INVALID` (the request itself). Eight jobs
 wait for the store at most, two of them kept for Contacts' own (a call
 that ended); a caller's past that is told *Busy*.
 
@@ -113,6 +122,85 @@ contacts hold the digits.
     are now checked as an index is read; one that no number can give makes
     the folder's index be made again from its files.
 
+## LoRa nodes
+
+A node is a mesh and an id:
+
+- **`mesh`** is the id of the provider that speaks the mesh, such as
+  `org.pnut.mesh.mc` for MeshCore. It is a string, up to 63 bytes, so a new
+  mesh changes nothing here.
+- **`id`** is the node's id there, up to 64 bytes. On MeshCore it is the
+  node's public key: 64 hexadecimal digits. Put and Match take them in capitals
+  or small letters; Get gives small ones. On any other mesh an id is any text,
+  kept, compared and given back as it is.
+
+A MeshCore id that is not a whole key is refused (`INVALID`), unless the
+contact holds that id already: an older firmware kept any.
+
+**Match compares the mesh and the whole id.** A part of a key is nobody's:
+anybody can make a key that starts and ends as another's does.
+
+!!! warning "Trap: a name proves nothing"
+    Anybody can give their node a contact's name. So Match takes no name, and
+    such a node is nobody's until the owner adds it to a contact.
+
+A program that wants to say "Another node uses this name", as the mesh layer
+will
+([RFC 0039](https://github.com/pnut-labs/design/blob/master/rfcs/0039-mesh.md)),
+compares the names itself:
+
+1. At its start, and when the topic's `contacts` moves: List with `nodes` set,
+   every page. These are the owner's names for them.
+2. Get for each: the ids of its nodes. The names those nodes send, the program
+   knows from the packets it hears.
+3. A node heard uses a contact's name if Match gives it to nobody, and its name
+   is one of these.
+
+**A Match that cannot tell fails.** Memory has only a checksum of each node.
+Match finds with it the contacts that may hold the node, one as a rule, and
+reads their files for the whole id. A file that cannot be read fails the Match
+(`STORE`): "nobody" could be wrong. Do not take a failed Match for a stranger.
+
+### A node's id: `pnut/node.h`
+
+What an id looks like is libpnut's to know, for any program:
+
+| Function | Does |
+|---|---|
+| `pnut_node_mesh()` | a mesh's name for the owner ("MeshCore"); NULL for one it does not know |
+| `pnut_node_id()` | checks an id, and gives the form it is kept in |
+| `pnut_node_typed()` | the id in what the owner typed: a key with spaces and new lines, or a MeshCore link (`meshcore://contact/add?...&public_key=...`). It also says how many digits there are so far, of how many |
+| `pnut_node_spaced()` | an id whole, in fours, to compare with another phone's |
+| `pnut_node_short()` | its start and its end, "C3D4 0123 … 89AB" |
+
+```c
+#include <stdio.h>
+
+#include <pnut/node.h>
+
+/* The line under a field for a key: whether it holds a whole one yet */
+
+static bool key_line(FAR const char *text, FAR char *line, size_t size)
+{
+  struct pnut_node_typed_s typed;
+  char id[PNUT_NODE_ID_MAX];
+
+  if (pnut_node_typed(PNUT_NODE_MESHCORE, text, id, sizeof(id), &typed) == 0)
+    {
+      pnut_node_short(PNUT_NODE_MESHCORE, id, line, size);
+      return true;
+    }
+
+  snprintf(line, size, "%u of %u digits", typed.digits, typed.whole);
+  return false;
+}
+```
+
+- A link's name is not given: whoever sent the link wrote it.
+- A short id tells nodes apart on a screen, and proves nothing. Show the whole
+  one where the owner compares.
+- Never log an id whole.
+
 ## Where it keeps them
 
 In `CONFIG_PNUT_CONTACTS_DIR`: `/var/lib/contacts` on the T-Deck Max,
@@ -122,10 +210,10 @@ In `CONFIG_PNUT_CONTACTS_DIR`: `/var/lib/contacts` on the T-Deck Max,
   5 bits (`00` to `31`), the name the id in 8 hex digits. It holds the
   contact as `ContactsContact`, written whole beside the old one
   (`.new`) and renamed over it.
-- **An index for each folder**, `NN/index`: a head (the format, 1, and
+- **An index for each folder**, `NN/index`: a head (the format, 2, and
   the country code its keys were made for), then each contact's id, name,
-  names, default number, keys and favourite mark. Each record is framed
-  by its length (2 bytes) and a CRC-32.
+  names, default number, keys, favourite mark, and a CRC-32 of each node's
+  mesh and id. Each record is framed by its length (2 bytes) and a CRC-32.
 - **The next id**, in `next`, written before a new contact's file: an id
   is never given again.
 - **The calls**, in `calls/`: a file for each month, `YYYYMM` by when the
@@ -135,15 +223,16 @@ In `CONFIG_PNUT_CONTACTS_DIR`: `/var/lib/contacts` on the T-Deck Max,
 A change reads its folder's index and removes it, writes the contact's
 file and renames it, then writes the index again; a change that fails
 puts the index back as it was. At start, on a worker, each folder's
-index is read; one missing (a change cut short), damaged, made for
-another country code, or with a key no number gives, is made again from
+index is read; one missing (a change cut short), damaged, of another format,
+made for another country code, or with a key no number gives, is made again from
 the folder's files. `.new` files a change left are removed; a file that
 cannot be read is left and counted, and the count is logged as a
 warning. A month's last record cut short is passed over and the file cut
 back.
 
-Memory holds every contact's index entry and every call kept, 56 bytes
-each: about 280 KB at 5000 calls. List, Match and Calls answer from it.
+Memory holds every contact's index entry, 156 bytes each, and every call
+kept, 56 bytes each: about 280 KB at 5000 calls. List, a number's Match and
+Calls answer from it.
 Contacts is ready once its first read of the store has ended; requests
 wait meanwhile. A store that cannot be read answers every request
 `STORE`, and is read again after 30 s, the wait doubling up to 8 minutes;
@@ -155,6 +244,18 @@ a call that ends meanwhile is not kept (logged as an error).
     rewrites one contact's file, a few hundred bytes, and its folder's
     index. The 32 folders keep each folder small: littlefs finds a file by
     walking its folder.
+
+### Files from before December 2026
+
+A node's mesh was a number in them, one of two.
+
+- **They are read as they are.** A file changes only when its contact does.
+- **The indexes had no nodes.** All 32 are made again at the first start after
+  the update, from the contacts' files: that start takes longer.
+- **Going back to an older firmware** makes the indexes again in its own
+  format. It takes a node on any mesh for a MeshCore one, and a contact saved
+  there loses its nodes' meshes: they are MeshCore's from then on. MeshCore
+  nodes come through both ways.
 
 ## The call history
 
@@ -220,8 +321,8 @@ read a topic ([RFC 0005](https://github.com/pnut-labs/design/blob/master/rfcs/00
 
 ## Logging
 
-Contacts, the feed and the missed-call poster log ids, counts and
-results, never a name or a number, at any level.
+Contacts, the feed and the missed-call poster log contacts' ids, counts and
+results, never a name, a number or a node's id, at any level.
 
 ## The shell
 
@@ -236,12 +337,19 @@ On the phone, use made-up contacts in a test image, never the owner's.
 - `tests/unit/test_contacts_store.c`: keys, names and checks, the list
   and its cursor, Match and `more`, MatchPart and its pages, the 1000,
   an index with a key no number gives (`test_cstore_bad_key`), indexes
-  made again (`test_cstore_rebuild`).
+  made again (`test_cstore_rebuild`); a node's Match, with a file that cannot
+  be read and with more contacts than it reads (`test_cstore_nodes*`), and
+  files with a mesh's number (`test_cstore_older`).
 - `tests/unit/test_contacts_calls.c`: the history's pages, one number's
   and the hidden ones, the 90 days, the 5000, Forget, a record cut short
   (`test_ccalls_torn`).
 - `tests/unit/test_contacts.c`: the service through its interface, across
-  a restart; who may, with a fake Service states (`test_contacts_who`).
+  a restart; a damaged file (`test_contacts_damage`); who may, by the programs'
+  table the system ships (`test_contacts_may`), and with a fake Service states
+  (`test_contacts_who`); telling a node that uses a contact's name, as the mesh
+  layer will (`test_contacts_mesh`).
+- `tests/unit/test_node.c`: ids checked, typed, taken from a link, and written
+  for the owner.
 - `tests/unit/test_contacts_feed.c`: the mapping of a call to the
   history, the number asked late or never told, Telephony started again.
 - `tests/unit/test_contacts_notify.c`: the notification's fields, the

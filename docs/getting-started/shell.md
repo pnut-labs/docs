@@ -39,8 +39,8 @@ the heap only while it runs (`CONFIG_PNUT_COMMANDS_STACKSIZE`). They are
 built with `CONFIG_PNUT_COMMANDS`; some only with the program they talk
 to.
 
-Some act for real: `messages send` sends, `radio send` transmits,
-`telephony pin` hands the SIM a code, `telephony answer` and
+Some act for real: `messages send` and `messages again` send, `radio send`
+transmits, `telephony pin` hands the SIM a code, `telephony answer` and
 `telephony hangup` answer and end a call, and `telephony at` reaches the
 modem, with commands that only read. `contacts`, `messages` and `location`
 print the owner's data. On a phone in use, keep to made-up data and to
@@ -143,15 +143,19 @@ media volume set as an app sets it. See [Audio](../subsystems/audio.md#the-shell
 ```text
 usage: contacts                           every contact
        contacts show <id>                 one, whole
-       contacts add <name> [<number>...]  a new one
+       contacts add <name> [<number>|<mesh>:<node>]...
        contacts delete <id>
        contacts match <number>
+       contacts match <mesh> <node>
        contacts calls [<n>]               the newest n
        contacts forget <call>|all
 ```
 
-`add`'s first number is the contact's default. `match` names the contact
-a number is. `calls` shows the newest 20 calls, or n. See
+`add` takes numbers and [LoRa nodes](../subsystems/contacts.md#lora-nodes), a
+node as its mesh, a colon and its id (`org.example.mesh:hut-7`). The first
+number is the contact's default. `match` names the contact a number, or a node,
+is. `show` prints a node's id whole. `calls` shows the newest 20 calls, or n.
+See
 [Contacts](../subsystems/contacts.md).
 
 ### haptics
@@ -230,13 +234,19 @@ shows the RAM log. See [Logging](../architecture/logging.md).
 usage: messages                             the conversations
        messages show <conversation> [<n>]   its newest n
        messages send <transport> <peer> <text>...
+       messages again <conversation> <message>
+       messages transports
        messages read <conversation>         mark it read
        messages delete <conversation> [<message>]
 ```
 
-`show` gives the newest 20 messages, or n. `send` queues a message to
-send, its words joined with a space, and prints how long the store took:
-it really sends. `delete` deletes a message, or the whole conversation.
+`show` gives the newest 20 messages, or n, with their status, and a mesh's
+hops and signal. `send` stores a message to send, its words joined with a
+space, and prints how it is now ("Now queued") and how long the store took.
+`again` sends one that failed, or is not known to be sent, once more. **Both
+really send.** `transports` lists how messages can travel, how each way is now,
+and how long a text it takes. `delete` deletes a message, or the whole
+conversation.
 See [Messages](../subsystems/messages.md).
 
 ### motion
@@ -288,7 +298,9 @@ for ever, a day at most). The radio is the first Board names.
 The shell may open it only while no program has LoRa
 (`settings set radio lora.app off`), and Radio sends nothing before a
 region is set (`settings set radio region EU868`); then it checks each
-send against the region's band plan. **`send` really transmits.** See
+send against the region's band plan. **`send` really transmits**, but in the
+simulator, where it goes to the
+[other copies](../subsystems/radio.md#the-simulated-radio). See
 [LoRa](../subsystems/radio.md).
 
 ### radiobench
