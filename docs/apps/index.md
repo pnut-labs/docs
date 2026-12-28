@@ -62,6 +62,9 @@ id = "done"
 name = "Finished"
 description = "When a job is done"
 level = "notification_level_normal"
+
+[notifications]                # why, for the sheet that asks the owner
+reasons = ["telling you when a job is done"]
 ```
 
 `tools/app-manifest` encodes it as a `pnut.AppManifest`
@@ -69,10 +72,11 @@ level = "notification_level_normal"
 message's sizes: up to 32 templates, a name of up to 32 bytes, an icon
 name of up to 16. A Show of a template the manifest does not list is refused
 (`NOT_LISTED`). Channels are for posting notifications
-([Notifications](../subsystems/notifications.md#who-may-post)). An app
-that downloads names its hosts in an `[internet]` table
-([Fetching over HTTP](../architecture/fetch.md#the-hosts)); one that shows a
-Board, its sets of pictures in `[[pictures]]`
+([Notifications](../subsystems/notifications.md#who-may-post)), and an app
+with channels gives its reasons. An app that downloads names its hosts, and
+why, in an `[internet]` table; what the owner is asked, and when, is in
+[Permissions](permissions.md). One that shows a Board names its sets of
+pictures in `[[pictures]]`
 ([Its pictures](../system-ui/templates.md#its-pictures)).
 
 The **icon** is the name of a file in
@@ -182,6 +186,8 @@ says. The app defines the marks in its own header, as Twofold's
     - **Page needed:** Rows from the index asked, or Bubbles; every page
       asked is answered, with none when there is nothing to give;
     - **Shown:** a Show of the current screen;
+    - **Permission:** the owner's answer, which the app follows
+      ([Permissions](permissions.md#asking));
     - **Text**, **Edited:** what was typed ([Keys and input](../system-ui/input.md#typed-text-and-apps)).
 5. **Resume** whenever the app's place changes (which screen, which item,
    a draft's id): up to 512 bytes, kept in memory by the system UI and

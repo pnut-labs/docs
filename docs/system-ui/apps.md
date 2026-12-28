@@ -29,10 +29,12 @@ the system UI starts it through [Service states](../subsystems/service-states.md
 when the owner opens its tile, or one of its notifications.
 
 Its **manifest** is `/etc/apps/<id>.manifest`: an encoded
-`pnut.AppManifest` with its icon, its name, the templates it may show and
-its notification channels. The build makes it from the app's
+`pnut.AppManifest` with its icon, its name, the templates it may show, its
+notification channels, the permissions it asks for and its sets of
+pictures. The build makes it from the app's
 `manifest.toml` (`tools/app-manifest`, staged by `tools/stage-etc.sh`).
-A manifest is at most **2 KB**; an id is lower-case letters, digits,
+A manifest is at most about **3 KB** (`PNUT_APP_MANIFEST_SIZE`, which the
+build works out from its fields); an id is lower-case letters, digits,
 hyphens and underscores in at least two labels parted by dots, up to **63
 bytes**.
 
@@ -42,7 +44,7 @@ about the connection's task:
 | The task is | Then |
 |---|---|
 | a service's, with a manifest that reads | that app: its id is the service's name; it may show the templates its manifest lists |
-| a service's, with no manifest, a damaged one or one over 2 KB | *Denied* (`NOT_AN_APP`): a system service is not an app |
+| a service's, with no manifest, a damaged one or one too long | *Denied* (`NOT_AN_APP`): a system service is not an app |
 | typed in a developer's shell (`console`, `adbd`) | opened under the id it gives in Open, with every template; *Invalid* (`BAD_ID`) for an id that is not one, *Denied* (`BAD_ID`) for an app's id (one with a manifest), *Busy* (`ANOTHER_APP`) for an id already running |
 | anything else | *Denied* (`NOT_AN_APP`) |
 
@@ -75,6 +77,7 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | **Text** | the open app | a chunk of an Editor's text, after its Show |
 | **ReadText** | any app connected | a chunk of the text an Editor sent up |
 | **Resume** | any app connected | the app's resume token |
+| **Ask** | any app connected; a sheet comes for the open one alone | a permission its manifest names: the owner's answer, or a sheet to come ([Permissions](../apps/permissions.md)) |
 | **Leave** | any app connected | the app is done: its screen and sheet go |
 
 | Event | When |
@@ -86,6 +89,7 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | **Edited** | an Editor's text sent up |
 | **Hidden**, **Shown** | the app went behind, and came back on top |
 | **Notified** | the owner opened one of its notifications while it runs ([Notifications](../subsystems/notifications.md#in-the-system-ui)) |
+| **Permission** | the owner's answer to Ask, or a change of it in Settings |
 | **Stop** | save and exit |
 
 Every event about a screen names it, so that an app can drop one about a
@@ -328,7 +332,7 @@ shows the same for a Confirm before level 7.
 | An Editor's text sent up after a pause; at most every | 2 s; 10 s |
 | A resume token; apps whose token is kept | 512 bytes; 4 |
 | Crashes in a row that disable an app; apps counted | 3; 4 |
-| A manifest; an app's id | 2 KB; 63 bytes |
+| A manifest; an app's id | about 3 KB; 63 bytes |
 | Rows a page asks; rows kept per screen | 20; 200 |
 
 The times are `UI_TIME_*` in `src/ui/ui.h`, the counts `HOST_*` in

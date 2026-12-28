@@ -142,7 +142,8 @@ app on one loop. Its main helpers:
 | `app_connect(&g_app)`, `app_open(&g_app, id, credit)` | the fake app started as Menu starts it, connected to `ui`, and its Open |
 | `app_send_show()`, `app_send_update()`, `app_send_rows()`, `app_send_bubbles()` | the fake app's Show, Update, Rows and Bubbles |
 | `g_app.events`, `app_events_of()`, `app_inputs()`, `app_texts()` | the events the fake app was sent; how many of a kind, of an input's action, of text |
-| `key(code, special)`, `tap(x, y)` | a key pressed and let go (`special` for `KEYMAP_*`, such as `KEYMAP_ENTER`), a tap |
+| `key(code, special)`, `tap(x, y)` | a key pressed and let go (`special` for `KEYMAP_*`, such as `KEYMAP_ENTER`), a tap: a person's |
+| `key_injected(code, special)` | the same key from the developer's shell, which [allows nothing](../apps/permissions.md#testing) |
 | `save(name)` | the frame as it is drawn now, `build/unit/screens/<name>.pbm` |
 
 !!! warning "Trap: a topic keeps the last test's message"

@@ -76,6 +76,7 @@ int main(int argc, FAR char *argv[])
     .agent       = "tides/1.0",
     .hosts       = g_hosts,
     .nhosts      = 1,
+    .allowed     = true,          /* In an app: the owner's answer, below */
     .deadline_ms = 8000,
     .max_size    = 2048
   };
@@ -131,19 +132,28 @@ Whatever the hosts, only public addresses are connected to, never a
 server on the owner's network
 ([why](../subsystems/network.md#public-addresses-only)).
 
-An app names the same hosts in its manifest, with the reason it needs
-them ([Manifest](../interfaces/manifest.md)):
+An app names the same hosts in its manifest, with its reasons
+([Permissions](../apps/permissions.md#the-manifest)):
 
 ```toml
 [internet]
-reason = "Fetches the tide times"
+reasons = ["fetching the tide times"]
 hosts = ["example.com"]
 ```
 
 Each host is a domain in lower case, of two labels at least; or the list
 is `["any"]`, and nothing else in it. The build refuses any other host, and
-a table without its reason. Nothing compares the manifest's list with the
+a table without its reasons. Nothing compares the manifest's list with the
 request's: keep them the same.
+
+### The owner's yes
+
+An app may use the internet only once the owner has allowed it, on the
+system UI's own sheet. It asks before its first request
+([Permissions](../apps/permissions.md#asking)), and gives the answer in
+`allowed`: always `appperm_allowed()`'s, never a constant. Until it is
+true, `pnut_fetch_start()` returns `-EACCES`, before it looks at the URL or
+the hosts. A program that is no app has nobody to ask, and sets it itself.
 
 ### Where the body goes
 
@@ -165,6 +175,8 @@ as it comes. It replaces the file only with a reply it could read.
 struct tides_s
 {
   FAR const char *path;           /* The file kept */
+  bool allowed;                   /* appperm_allowed(), set before each
+                                   * refresh */
   FAR struct pnut_fetch_s *fetch; /* Under way, or NULL */
   int32_t cm[TIDES_MAX];          /* The last good answer's */
   int count;
@@ -252,6 +264,7 @@ int tides_refresh(FAR struct tides_s *t, FAR struct pnut_loop_s *loop)
     .agent       = "tides/1.0",
     .hosts       = g_hosts,
     .nhosts      = 1,
+    .allowed     = t->allowed,
     .deadline_ms = 8000,
     .max_size    = 16384,
     .path        = t->path,
@@ -332,6 +345,7 @@ From `pnut_fetch_start()`; the callback is then never called:
 
 | Error | When |
 |---|---|
+| `-EACCES` | `allowed` is not set: the owner was not asked yet, or said no |
 | `-EINVAL` | the request is not valid, below; or the worker's stack is too small |
 | `-EPROTONOSUPPORT` | the URL is https:// |
 | `-ENAMETOOLONG` | the URL or its host, or the path, too long |
@@ -575,7 +589,8 @@ reaches the server.
       assert_true(fd >= 0);
       close(fd);
       memset(&t, 0, sizeof(t));
-      t.path = path;
+      t.path    = path;
+      t.allowed = true;             /* As the owner would */
 
       /* A whole answer, then a network's login page */
 

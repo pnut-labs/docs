@@ -99,7 +99,9 @@ owner holds. Any key the owner presses, a modifier included, ends
 whatever the shell holds or repeats, and nothing more is sent for it.
 
 A screen reads the mark with `input_injected()` while a key is handed
-out. The events an app gets say it as `by_hand` (below).
+out. The events an app gets say it as `by_hand` (below). On a
+[permission's sheet](../apps/permissions.md) a key of the shell's neither
+allows nor highlights an answer: it may only refuse, or go back.
 
 ## Typed text and apps
 

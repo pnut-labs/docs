@@ -205,9 +205,10 @@ singular.
 ## Adding a string
 
 1. Mark it, as above.
-2. `make po` writes every string marked since into each language's
-   catalogue, `po/<domain>/<code>.po`, keeping what is translated and the
-   header. A translated string no longer marked moves to the end as
+2. `make po` writes every string marked since, and the reasons in an app's
+   manifest ([Permissions](../apps/permissions.md#translations)), into each
+   language's catalogue, `po/<domain>/<code>.po`, keeping what is translated
+   and the header. A translated string no longer marked moves to the end as
    obsolete (`#~`).
 3. Translate it in every catalogue (Polish and French today).
 4. `make test` runs `tools/i18n.py check` on every catalogue. It fails on

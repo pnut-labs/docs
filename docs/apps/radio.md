@@ -260,6 +260,25 @@ tags go through `netradio_name.c`:
   country's code and its tags (`XY · news, talk`), or without tags
   "Station · XY", or "Station".
 
+## Allowed first
+
+Radio asks the owner for the internet
+([Permissions](permissions.md)) before the first list it reads, the first
+station it plays, and when it opens over a stream that plays already. Any
+site: each station plays from a server of its own.
+
+- **Without a yes,** *Popular* and *Search* show "Radio can't use the
+  internet" and where to allow it, a station chosen is not played, and
+  Playing says why. The favourites are listed all the same.
+- **A refusal stops the stream,** also the one that played while another
+  station was chosen. If Audio cannot be reached just then, the stop is sent
+  once it can.
+- **A *Don't allow* given in Settings** stops a stream while Radio runs. Given
+  while Radio is closed, it stops the stream only when Radio is next opened
+  ([pnut-os#274](https://github.com/pnut-labs/pnut-os/issues/274)).
+- **No answer from the system UI** stops nothing: Playing goes back to the
+  station that plays.
+
 ## Wi-Fi only
 
 Radio plays over **Wi-Fi only, never over mobile data**:
