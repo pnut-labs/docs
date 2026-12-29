@@ -22,7 +22,12 @@ the calls in
 - The SIM's PIN and PUK are taken from the system UI and the developer's
   shell only (`telephony pin <PIN>`). The modem's own restarts are
   followed, three an hour at most.
-- **SMS** goes to and comes from [Messages](messages.md) as a transport.
+- **SMS** goes to and comes from [Messages](messages.md#being-a-transport) as
+  the transport `sms`. It is *ready* while the modem has the network, and
+  *waiting* without: a message sent then stays queued, in Messages' store, and
+  goes once the network is there, after a restart too. It asks for no
+  receipts, and its limit, 255 parts, is over what a text of Messages' takes:
+  1530 bytes are 23 parts at most.
 - **Mobile data** (`telephony.data`, off by default): the data channel
   dials the default bearer (the AT channel held meanwhile, since the modem
   answers nothing on it), then carries PPP to NuttX's pppd through a raw

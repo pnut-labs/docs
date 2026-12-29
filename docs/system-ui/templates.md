@@ -33,7 +33,7 @@ system UI gives its level in Welcome: **7** on master.
 | [Date](#date) | 3 | sheet, over the whole screen | Calendar, Reminders | `uidemo form` (the Day row) |
 | [Time](#time) | 3 | sheet, over the whole screen | Calendar, Clock, Reminders | `uidemo form` (the Time row) |
 | [Number](#number) | 3 | sheet | Clock | `uidemo form` (the power row) |
-| [Editor](#editor) | 4 | screen | Files, Messages, Notes | `uidemo editor`, `uidemo reader` |
+| [Editor](#editor) | 4 | screen | Files, Messages, Notes, Phone | `uidemo editor`, `uidemo reader` |
 | [Readout](#readout) | 4 | screen | Calculator, Phone | none: open Calculator |
 | [Month](#month) | 4 | screen | Calendar | `uidemo month` |
 | [Grid](#grid) | 5 | screen | Twofold | none: open Twofold |
@@ -47,7 +47,8 @@ system UI gives its level in Welcome: **7** on master.
 [chart](headline-chart.md#the-chart), and the
 [tag](headline-chart.md#the-headers-tag) in the header of any screen. No
 app uses them yet; their page has pictures and a whole example. **Level 7**
-brought the Board and a Confirm's [answers](#answers-of-its-own).
+brought the Board, a Confirm's [answers](#answers-of-its-own), and a
+[Form](#form) of more than 12 rows.
 
 !!! info "Why levels"
     A new template or block raises the level; a new field does not. An app
@@ -442,8 +443,9 @@ scrolls, the newest at the foot, and the composer under them.
 Rows the owner changes, one under the other (Cat-Form). For a new event,
 an alarm, a contact.
 
-- **Content:** 1 to **12** rows, each an id (never 0), a kind and a label
-  (32 bytes):
+- **Content:** 1 to **16** rows, each an id (never 0), a kind and a label
+  (32 bytes). A system UI below level 7 takes 12, and answers a Show with more
+  *Invalid*:
 
     | Kind | Shows | The owner |
     |---|---|---|
@@ -564,6 +566,13 @@ A long text, typed or read (Cat-Editor): up to **32 KB** of UTF-8.
   **ReadText** by that serial, 3072 bytes at a time; the system UI keeps
   that copy until the next Edited or until the app is done. An older
   serial is not found. Done is answered with a Show.
+- **Sent up as it is typed** (`live`): at most every **0.5 s**, the first 0.5 s
+  after the first key, and not after a pause alone. For a short text whose
+  line, or whose Done, the app changes by what is typed: Phone counts a key's
+  digits so ([A LoRa node](../apps/contacts.md#a-lora-node)). Show it with
+  `middle_off`, then Update the line and the middle softkey. On Done check the
+  text again: the owner may have deleted a character since the last echo. A
+  system UI that does not know `live` waits for the pause.
 - **Read-only** (`read_only`): no frame, no cursor; whole lines in pages,
   turned by Space and Shift+Space or W and S, the page in the header from
   two on. The primary action is the app's (**Middle**); nothing is sent
@@ -571,7 +580,8 @@ A long text, typed or read (Cat-Editor): up to **32 KB** of UTF-8.
 - **Other fields:** a line under the text (64 bytes; empty: the keys'
   hint), a placeholder while empty, where typing starts (`cursor`, a byte
   offset; none: the end).
-- **Update:** the line under the text.
+- **Update:** the line under the text; the middle softkey, its label or
+  whether it is off.
 - **Refused:** a size over 32 KB.
 - **Middle label:** *Done*.
 - `uidemo editor` types a made-up note: each text sent up is read back

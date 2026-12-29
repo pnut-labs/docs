@@ -39,10 +39,18 @@ the generated `_fail()`, and the wait too with `_fail_wait()`.
 its caller needs. It shows on the interface's page, but the library does
 not check it. The service does: it asks Service states' Who, with the
 caller's pid and the permission's name, and refuses a caller without it
-([Service states](../subsystems/service-states.md#the-methods)). Radio does
-so; Motion's `motion.activity` is named and not checked yet. A program has
-the permissions that `etc/pnut/programs` gives it
+([Service states](../subsystems/service-states.md#the-methods)). Radio,
+Contacts and Messages do so; Motion's `motion.activity` is named and not
+checked yet. A program has the permissions that `etc/pnut/programs` gives it
 ([The programs' table](../subsystems/service-states.md#the-programs-table)).
+
+A permission that ends in `.*` is a family: `messages.send.*` is
+`messages.send.sms`, and one for each other transport. The service puts the
+name together.
+
+A service need not write a permission a second time: the generated header has
+it as `PNUT_<INTERFACE>_<METHOD>_PERMISSION`
+([Generated code](generated.md#naming)).
 
 ## Calls in flight
 

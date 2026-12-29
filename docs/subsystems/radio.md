@@ -4,7 +4,8 @@ Radio, in the radios program, drives the LoRa radio (an SX1262) through
 NuttX's SX126x driver
 ([RFC 0034](https://github.com/pnut-labs/design/blob/master/rfcs/0034-radio.md)).
 A program opens it, hears packets and sends them. It never touches the
-driver, so no program breaks the region's rules by mistake.
+driver, so no program breaks the region's rules by mistake. No phone? Two
+copies of the simulator [hear each other](#the-simulated-radio).
 
 Interface: [Radio](../interfaces/radio.md). Code:
 [`src/radios/`](https://github.com/pnut-labs/pnut-os/tree/master/src/radios).
@@ -74,7 +75,7 @@ The code is `pnut.RadioError`'s, in the error's detail
 
 | Code | Means | Do |
 |---|---|---|
-| `NOT_YET` | Open only: Radio is starting, cannot tell yet who calls, or the radio still ends the last program's packet or switches its antenna | ask again after `wait_s` |
+| `NOT_YET` | Open only: Radio is starting, cannot tell yet who calls, the radio still ends the last program's packet or switches its antenna, or your own Open before this one is still under way | ask again after `wait_s` |
 | `PERMISSION` | the program has no `radio.lora` | nothing: it does not change while you run |
 | `OFF` | the owner chose no program | wait for the setting |
 | `BUSY` | another program has the radio, or is the one chosen | wait for the setting, or the `radio` topic |
@@ -264,9 +265,201 @@ program reads the setting, and opens the radio when it changes to its name.
     MeshCore's public channel (EU): 869.618 MHz, 62.5 kHz, SF8, CR 5, sync
     word `0x12` (private), preamble 32 for SF8 and below.
 
+## The simulated radio
+
+The `sim` target runs the whole radios program with a stand-in for the LoRa
+radio ([RFC 0022](https://github.com/pnut-labs/design/blob/master/rfcs/0022-build.md)):
+**copies of the simulator hear each other**, so a mesh provider is tried
+without a phone, one copy against another. Radio, its interface, its rules
+and the `radio` command are the phone's own code. Only what is under
+`struct radio_dev_ops_s` differs.
+
+**The air is a file,** `build/lora-air` in the folder the simulator was
+started in. Copies started in one folder share an air. A clone has `build/`
+after a build; elsewhere, make that folder first.
+
+!!! info "Why a file"
+    NuttX's simulator already reaches a folder of the computer's, so the air
+    needs no change to NuttX, no server and no network. The computer's time
+    stamp on the file is the copies' common clock. And a file can be read,
+    kept, and written beforehand.
+
+### Two that hear each other
+
+Build once, then start two copies from the clone, each in a terminal of its
+own:
+
+```sh
+make sim
+nuttx/nuttx          # and the same in the second terminal
+```
+
+The first listens:
+
+```text
+nsh> radio listen 869.618 62.5 8 time=60
+Listening
+```
+
+In the second, a send is refused until a region is set, as on a phone. The
+simulator keeps its settings in memory: set it after each start.
+
+```text
+nsh> radio send 869.618 62.5 8 hello
+radio: no region confirmed, so nothing is sent (settings set radio region EU868)
+nsh> settings set radio region EU868
+nsh> radio send 869.618 62.5 8 hello
+Sent 5 bytes, 156.672 ms on the air
+```
+
+The first prints it, once the packet has ended:
+
+```text
+2350 ms: 5 bytes, -96 dBm, SNR 24.00 dB: 68 65 6c 6c 6f
+```
+
+The programs' log lines come in between; they are left out here. `poweroff`
+leaves a simulator.
+
+### tools/lora-air.py
+
+[`tools/lora-air.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/lora-air.py)
+works on the same file, in a third terminal, from the clone. `--air FILE`
+names another air.
+
+| Command | Does |
+|---|---|
+| `tools/lora-air.py watch` | prints packets, radios that join, and rules as they come; with `--all`, those already in the file first |
+| `tools/lora-air.py send <MHz> <kHz> <sf> <text>` | sends one packet, and waits until it has gone out. `hex:<bytes>` in place of a text sends bytes. The options are the `radio` command's (`cr=`, `sync=`, `pre=`, `power=`, `crc=`, `iq=`), and `from=<n>` to play a radio of that number |
+| `tools/lora-air.py rule [from=<n>] [to=<n>] ...` | says what the way from one radio to another is like |
+
+```text
+$ tools/lora-air.py watch
+radio 2 joined
+05:28:52.515 radio 2, packet 1: 869.618 MHz, 62.5 kHz, SF8, CR 5, sync 0x12, 14 dBm, 157 ms, 5 bytes: 68 65 6c 6c 6f  hello
+```
+
+The region's rules and the look at the channel are Radio's: the tool's
+packets skip both.
+
+**Radios are numbered** in the order they first open the radio, from 1 in a
+new file; the tool is 0. In a file kept from before, the count goes on. A
+copy's log says its own: `Simulated: radio 2 of the air's file`. It keeps
+that number until it ends, or its file does.
+
+### A bad air
+
+| Rule | Means | Without a rule |
+|---|---|---|
+| `path=<dB>` | what the way takes off the power: 14 dBm arrive as -96 dBm | 110 |
+| `noise=<dB>` | how far the noise is over the receiver's own (-120 dBm at 62.5 kHz, -117 at 125 kHz, -114 at 250 kHz) | 0 |
+| `lose=<percent>` | packets lost | 0 |
+| `damage=<percent>` | packets with one wrong bit: `crc_error`, if they were sent with a CRC | 0 |
+| `seed=<number>` | which ones are lost or damaged, on every way | 0 |
+
+```sh
+tools/lora-air.py rule from=1 to=3 path=200    # 1 and 3 do not hear each
+tools/lora-air.py rule from=3 to=1 path=200    # other: 2 has to relay
+tools/lora-air.py rule lose=30 seed=7          # and three in ten get lost
+```
+
+- **From and to:** without them, a rule is for any radio. Each direction is a
+  way of its own.
+- **The later rule wins,** a general one over a particular one too: give the
+  general ones first.
+- **A rule is for the packets after it in the file.** One sent before it is
+  judged without it, however late a busy copy reads the file. So a test may
+  change a rule right after a packet.
+- **The same each time.** Nothing is drawn at random. Whether a packet is lost
+  follows from the seed, its sender's number, that sender's count of packets,
+  and the receiver's number. A test that starts without the file, opens the
+  radios in a set order and sends the same packets loses the same ones.
+
+**The file is a script too.** It is text;
+[`src/radios/sim_air.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/radios/sim_air.c)
+says what its lines mean. A packet's time may lie ahead, so a test can write
+down beforehand who sends when, to the millisecond, with rules in between.
+A radio keeps 32 packets that are on the air or still to come, and 64 rules,
+one for each value a line sets; a later one for the same way and value takes
+its place. One more of either is passed over, with a warning in the log. Write
+a longer script in parts.
+
+### Why was it not heard?
+
+The log says it, at the level debug (`settings set radio log.level debug`):
+
+```text
+radio: Radio 2's packet 3 not heard by radio 1: too weak
+```
+
+| The log says | Because |
+|---|---|
+| another channel or configuration | the packet and the listener differ in more than they may (below) |
+| it began before this radio listened | listening started, or a Configure came, with fewer than 5 symbols of the preamble left |
+| its preamble is too short for the duty cycle | it has to last longer than one sleep and one listen |
+| this radio was sending | a radio does not hear while it sends |
+| too weak | the SNR is under the spreading factor's limit: -10 dB at SF8, 2.5 dB lower for each above, -20 dB at SF12 |
+| it collided with another | another packet of the same bandwidth and spreading factor, on a channel that overlaps, was on the air at the same time, and strong enough here to be heard by itself. Neither is heard |
+| lost by a rule | `lose=` |
+
+A packet needs the listener's bandwidth, spreading factor, sync word and IQ,
+and a frequency within a quarter of the bandwidth. The coding rate may be any:
+a receiver reads it in the packet's header.
+
+### For a mesh provider
+
+- **Its program** joins the simulator as any other: its option in
+  `configs/sim/fragment.config`, beside `CONFIG_PNUT_RADIOS=y`. In each copy
+  set the region, and `settings set radio lora.app org.example.mesh`. The
+  shell's `radio listen` and `radio send` are then refused, as on a phone.
+- **The clear channel is checked here.** A copy that finds another sending
+  waits up to 4 s, then gets `CHANNEL_BUSY`. Two that look at the same moment
+  both send, and collide.
+- **In a script:**
+  [`tools/sim-lora-test.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/sim-lora-test.py)
+  starts two copies in a folder of their own, types on their consoles and runs
+  the tool. Copy its way.
+- **In a unit test:** `tests/unit/test_sim_radio.c` has several radios in one
+  process (`g_radio_sim`, each with a `struct sim_radio_s`), sharing the file
+  they are opened with, on a clock of the test's own.
+
+!!! warning "What is not as on the air"
+    - Two packets at once, both strong enough to be heard, are both lost. On
+      the air the stronger one often gets through.
+    - Another spreading factor on the same channel does not disturb at all.
+    - A packet is given up to 10 ms after its end: that is how often a copy
+      looks at the file. A Configure in that time loses it.
+    - The look at the channel takes no time, and never misses a sender strong
+      enough to be heard.
+    - Copies agree on the time to a few milliseconds, by the file's time
+      stamps. Do not start them with NuttX's `--sim-rt-ratio`.
+
+!!! warning "Trap: the air's file stays"
+    `build/lora-air` keeps every packet and rule until it is removed:
+    yesterday's `lose=` still loses packets, and the radios' numbers go on
+    from yesterday's. Remove it before you start the simulators;
+    `watch --all` shows what it holds. `make clean` removes it with `build/`.
+
+    Emptied or removed while a copy listens, that copy hears nothing more, and
+    its log warns: `The air's file was emptied or removed: nothing is heard
+    until the radio is opened again`. Opened again, it joins the new file,
+    which gives it its number.
+
+!!! warning "Trap: no `build` folder"
+    Where the simulator was started without one, the radio does not open:
+    `radio: the radio failed`, and in the log `The radio does not listen: -2`.
+
+**Never on a phone.** `PNUT_RADIOS_SIM` is no choice of a configuration: it is
+on in NuttX's simulator and nowhere else. Its sources refuse to compile for a
+device, and `tests/tools/test_lora_air.py` watches over both.
+
 ## Testing
 
 `tests/unit/test_radio.c` runs Radio against a fake radio, a fake Service
 states and the real Settings; `test_radio_rules.c`, the region's rules
 alone. The fake radio has a channel: with `t->clear` set to 0, somebody is
 sending. Nothing goes on the air.
+
+`test_sim_radio.c` runs the simulated radio, and Radio whole with it against a
+second one. `make sim test` has two simulators hear each other
+(`tools/sim-lora-test.py`), and `tests/tools/test_lora_air.py` checks the tool.

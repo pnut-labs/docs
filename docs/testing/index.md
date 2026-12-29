@@ -4,7 +4,7 @@
 |---|---|
 | `make test` | the unit tests on the computer (cmocka); the system UI's screens compared with the images kept; the tools' tests (`tests/tools`); and the check of every catalogue of every language |
 | `make screens` | the screens' tests alone, then keeps what they drew as the images in `tests/screens` |
-| `make sim test` | libpnut's tests, and the system program's (Board, Power, Settings and its cache, Service states, Time's clock), inside NuttX's simulator; the list is in `configs/sim/target.mk` |
+| `make sim test` | libpnut's tests, and the system program's (Board, Power, Settings and its cache, Service states, Time's clock), inside NuttX's simulator; the list is in `configs/sim/target.mk`. Then two copies of the simulator, whose radios programs hear each other over the [simulated LoRa radio](../subsystems/radio.md#the-simulated-radio) (`tools/sim-lora-test.py`) |
 | `make style` | NuttX's `nxstyle` on the C code |
 | `make tdeck-max ram-check` | no object of pnut-os's keeps more than 1024 bytes of statics in the device's internal RAM ([Memory](../architecture/memory.md)) |
 
@@ -27,7 +27,8 @@ decoder, which reads minimp3); the system UI's tests (`test_ui_*`) need LVGL and
 the fonts and icons too, and `test_ui_langs` and `test_daynames` the
 packs: after one `make test`, all of it is there.
 
-The simulator has no system UI: `configs/sim/fragment.config` turns on
+The simulator has the system, data and radios programs and the shell, but no
+system UI: `configs/sim/fragment.config` turns on
 no `CONFIG_PNUT_UI`, so no screen is drawn and no app runs there. Without
 a phone, an app is seen through its tests: its logic against a fake
 system UI, and the [pictures](#screens) its screens test keeps.
@@ -123,6 +124,9 @@ in front of the calls that read it or sleep. A test does nothing for it.
   still fail on a very busy computer
   ([issue 255](https://github.com/pnut-labs/pnut-os/issues/255)): run one
   again by itself before believing it.
+
+A timer descriptor (`timerfd`) that a loop's thread sets for one time is taken
+for the loop's own; one that repeats is not, as the simulated radio's.
 
 A test that times how long its loop is held needs the computer's clock as
 it is: `test_fetch` sets `CLOCK_LIBS` empty for itself in
@@ -261,9 +265,10 @@ turns a PNG back into a PBM.
 |---|---|
 | `test_app_manifest.py` | `tools/app-manifest`: a built-in app's manifest, TOML to the encoded `pnut.AppManifest` |
 | `test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
+| `test_lora_air.py` | `tools/lora-air.py`: the lines it writes, a packet's time on the air, what it prints; and that no device's build can have the simulated radio |
 | `test_mkpictures.py` | `tools/mkpictures.py`: a Board's pictures, from a drawing in text to the file, and checked against the manifest |
 | `test_priorities.py` | the `Makefile`s and Kconfig: every program at NuttX's default priority, a background job's below it, and the priorities a target's fragment sets for NuttX's threads no lower than the programs' ([Priorities](../architecture/programs.md#priorities)) |
-| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, each permission one that a method in `proto/` names, and Service states has room for them all |
+| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, each permission one that a method in `proto/` names, or one of a family it names, and Service states has room for them all |
 | `test_ram_statics.py` | `tools/ram_statics.py`, on maps written by the test |
 | `test_screens.py` | `tools/screens.py pbm`: a kept image made a PBM, as the boot screen's |
 

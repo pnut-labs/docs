@@ -466,13 +466,14 @@ as Latin ones are.
 
 ## Messages
 
-[Messages](messages.md) posts on three channels, all Normal in its
-manifest:
+[Messages](messages.md) posts on four channels. In its manifest `groups`
+("LoRa channels") is Quiet, and the others are Normal:
 
 | Channel | Group | Title, text | Posted | Taken back |
 |---|---|---|---|---|
-| `new` | the conversation's id | the peer, the newest message's start | while the conversation has unread messages | once none is unread, or the conversation is deleted |
-| `failed` | `failed-` and the id | the peer, "Couldn't send" | a message's transport reports a failure, or a queued message cannot be read back | the conversation is marked read (opened, or the inbox's Mark read), a message is sent into it, or it is deleted |
+| `new` | the conversation's id | its title, or the peer; the newest message's start | while a conversation with a peer has unread messages | once none is unread, or the conversation is deleted |
+| `groups` | as `new` | as `new` | while a group has unread messages | as `new` |
+| `failed` | `failed-` and the id | its title, or the peer; "Couldn't send" | a message's transport reports a failure, is quiet, or was removed; or a queued message cannot be read back | the conversation is marked read (opened, or the inbox's Mark read), a message is sent into it, or it is deleted |
 | `full` | `full` | "Messages", "A message could not be kept" | the store becomes full | once room is made |
 
 The main action is `open` with the conversation's id in 8 bytes, least
@@ -481,8 +482,8 @@ other change of a conversation with unread messages posts it again
 quietly, carrying its newest message's time, by which it is placed among
 the others. Only a deleted conversation's take-backs carry `forget`: its
 lines leave the history with it, and a conversation read keeps them.
-None is private: the peer and the start of the newest message show in the
-centre, and in the history until the conversation is deleted or the line
+None is private: the title or the peer, and the start of the newest message,
+show in the centre, and in the history until the conversation is deleted or the line
 goes.
 
 When Notifications is reached (at start, after it restarted), Messages

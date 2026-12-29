@@ -16,6 +16,11 @@ reads it at start and serves it whole.
 
 Interface: [Board](../interfaces/board.md). Code: `src/system/board.c`.
 
+The simulator's description has one part: a LoRa radio, its chip `simulated`,
+its device `/data/build/lora-air`, a file on the computer
+([The simulated radio](radio.md#the-simulated-radio)), with the T-Deck Max's
+band and power.
+
 !!! info "Why a description"
     The same programs run on the simulator, in QEMU and on the phone; the
     next device will differ. What differs lives in one file per target.
