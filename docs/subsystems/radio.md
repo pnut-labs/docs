@@ -75,7 +75,7 @@ The code is `pnut.RadioError`'s, in the error's detail
 
 | Code | Means | Do |
 |---|---|---|
-| `NOT_YET` | Open only: Radio is starting, cannot tell yet who calls, or the radio still ends the last program's packet or switches its antenna | ask again after `wait_s` |
+| `NOT_YET` | Open only: Radio is starting, cannot tell yet who calls, the radio still ends the last program's packet or switches its antenna, or your own Open before this one is still under way | ask again after `wait_s` |
 | `PERMISSION` | the program has no `radio.lora` | nothing: it does not change while you run |
 | `OFF` | the owner chose no program | wait for the setting |
 | `BUSY` | another program has the radio, or is the one chosen | wait for the setting, or the `radio` topic |
