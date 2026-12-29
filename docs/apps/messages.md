@@ -8,31 +8,33 @@ NxInit never starts it at boot and never restarts it. It shows the inbox
 and the threads of the messages store, which the data program keeps
 ([Messages](../subsystems/messages.md),
 [RFC 0029](https://github.com/pnut-labs/design/blob/master/rfcs/0029-messages.md)):
-SMS so far.
+SMS, and whatever other network a
+[transport](../subsystems/messages.md#being-a-transport) brings.
 
 | Part | Code |
 |---|---|
 | The app: the inbox, a thread, sending, deleting, a message read whole | [`src/apps/messages/msgapp.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/msgapp.c) |
-| An SMS's length, as the composer counts it | [`sms.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/sms.c) |
+| An SMS's length, as the composer writes it | [`sms.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/sms.c), by libpnut's count ([`pnut/sms.h`](../subsystems/messages.md#the-limit)) |
 | The Editor's text, written down and read back | [`src/apps/common/edtext.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/common/edtext.c) |
 | The program, its manifest | `main.c`, [`manifest.toml`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/manifest.toml) |
 | The store, and the notifications it posts for the app | `src/data/messages.c` |
 
 Its manifest lists the List, Conversation, Confirm, Empty, Busy and Editor
-templates, and three notification channels, all Normal at first:
-**New messages** (`new`), **Couldn't send** (`failed`) and **Storage
-full** (`full`). The data program posts on them for the app, as the SMS
-comes while the app is not running (see
+templates, and four notification channels: **New messages** (`new`),
+**Couldn't send** (`failed`) and **Storage full** (`full`), Normal at first,
+and **LoRa channels** (`groups`), Quiet at first. The data program posts on
+them for the app, as a message comes while the app is not running (see
 [Notifications](../subsystems/notifications.md)).
 
 ## The inbox
 
 A List of the conversations, newest first. Each row:
 
-- a lead: for a number, its last two digits; for any other peer, its
+- a lead: for a number, its last two digits; for any other name, its
   first two letters or digits, in capitals (the app reads no contacts
   yet);
-- the peer, the newest text, and its time, which the system UI writes:
+- its title (a channel's name), or the peer when it has none; the newest
+  text, and its time, which the system UI writes:
   the clock today, the day this year, the year before;
 - bold while it has unread messages.
 
@@ -64,27 +66,38 @@ A [Conversation](../system-ui/templates.md#conversation): the messages as
 bubbles, six a page, the newest at the foot, older ones a page above as
 the owner scrolls up. The owner's bubbles carry their mark: sending
 (queued, sending, or not confirmed), sent, delivered, or failed. The
-title is the peer.
+title is the conversation's, or the peer. In a group each bubble has its
+sender.
 
-The **composer** at the foot sends by SMS to the thread's peer:
+The **composer** at the foot sends to the thread's peer, over the thread's own
+transport, which it names: "SMS", or the transport's label, or its name while
+it is not registered:
 
-- its counter is the SMS's length against its limit, as `54/70` reads:
-  GSM 7-bit characters against 160, or, once the text holds any other
-  letter, UTF-16 units against 70; longer, against parts of 153 or 67
-  each. A character of GSM's extension table counts two. The text is
-  always sent as typed: this only counts. The counter is a quiet
-  update, drawn with the next redraw (RFC 0037's e-paper rules);
+- its counter is the text's length against the transport's limit. For SMS,
+  as `54/70` reads: GSM 7-bit characters against 160, or, once the text
+  holds any other letter, UTF-16 units against 70; longer, against parts of
+  153 or 67 each. A character of GSM's extension table counts two. For a
+  transport that counts bytes, the text's bytes against its most; none
+  without one. The text is always sent as typed: this only counts. The
+  counter is a quiet update, drawn with the next redraw (RFC 0037's e-paper
+  rules);
 - the composer has the keys first: letters type, and **Send** (the
   middle softkey) or Enter sends what is typed, never an empty text. Its
-  bubble is added and the field cleared. One send is out at a time; a
-  refusal says "Not sent" under the field, no answer in time "Not
-  confirmed". It sends only on a submit a person's own key or tap made
+  bubble is added and the field cleared; the bubble says failed at once when
+  the transport is quiet. One send is out at a time; a refusal (a text over
+  the limit among them) says "Not sent" under the field, no answer in time
+  "Not confirmed". It sends only on a submit a person's own key or tap made
   (`by_hand`): submitted from the developer shell's keys, nothing is
   sent and the field keeps its text;
 - what is typed is kept for its thread, from the composer's live echoes:
   given back whenever that thread is shown again (after the centre, the
   SIM PIN, Home and back, or a notification of it), until it is sent,
-  the conversation is deleted, or another thread is opened.
+  the conversation is deleted, or another thread is opened;
+- a conversation whose transport was removed has no composer, and Send is
+  off: it is there to read.
+
+What the transports are, and their limits, the app asks Messages when it
+starts, and again when the topic says that they changed (`states`).
 
 | Key | Does |
 |---|---|
@@ -121,11 +134,11 @@ it is on top.
 
 ## Its place and its notifications
 
-- **Its place**: the thread open (its id, transport and peer), or nothing
-  for the inbox. The system UI gives it back if the app was stopped
-  behind; a thread that is gone by then shows the inbox. The reply being
-  typed is not in it: a stop behind loses it, while being kept warm does
-  not.
+- **Its place**: the thread open (its id, transport and peer, and its title
+  and kind where it has them), or nothing for the inbox. The system UI gives it
+  back if the app was stopped behind; a thread that is gone by then shows the
+  inbox. The reply being typed is not in it: a stop behind loses it, while being
+  kept warm does not.
 - **A notification** opened (Welcome's reason `NOTIFIED`, or the event
   Notified while it runs) carries the action `open` and the
   conversation's id, 8 bytes, least significant first: the inbox is read,
@@ -133,17 +146,16 @@ it is on top.
 - The `messages` topic says which conversation changed: the thread open
   is read again, or the inbox.
 
-The app keeps no files of its own. Messages lets it in by name: the
-service answers the system UI, the Messages app, the developer's shell and
-the telephony program registering SMS (`msg_allowed()` in
-`src/data/messages.c`); other apps come with the runtime. A message's
+The app keeps no files of its own. Messages lets it in by name, as it does the
+system UI and the developer's shell; any other program needs a permission
+([Who may do what](../subsystems/messages.md#who-may-do-what)). A message's
 text, a peer and a number are never logged.
 
 ## Tests
 
 | Test | Covers |
 |---|---|
-| `tests/unit/test_msgapp.c` | the app against a fake system UI and a fake Messages: the counter, the inbox and its pages, Empty, a thread and its older pages, sending, deleting asked first, the reply kept, Back, started again in its thread, Hidden and Shown, a change |
+| `tests/unit/test_msgapp.c` | the app against a fake system UI and a fake Messages: the counter, the inbox and its pages, Empty, a thread and its older pages, sending, deleting asked first, the reply kept, Back, started again in its thread, Hidden and Shown, a change; a mesh's thread, its title, label and counter (`test_msgapp_mesh`), and one only to read (`test_msgapp_read_only`) |
 | `tests/unit/test_ui_messages.c` | a message read whole, drawn: `tests/screens/messages-whole*.png` |
 | `tests/unit/test_ui_conv.c` | the Conversation template: bubbles, the composer, older pages, options on a bubble |
 | `tests/unit/test_messages.c` | the service; among its tests, who may read, send and delete |

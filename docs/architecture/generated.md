@@ -28,6 +28,12 @@ An enum's values are prefixed with the enum's name, nanopb's way:
 `PNUT_HAPTICS_USE_HAPTICS_USE_RING`. A oneof says which member it holds
 in `which_<oneof>`, by the member's tag, `PNUT_<MESSAGE>_<MEMBER>_TAG`.
 
+A method has its number, `PNUT_CONTACTS_GET`, and, when it names a
+[permission](ipc.md#permissions), that as a string:
+`PNUT_CONTACTS_GET_PERMISSION` is `"contacts.read"`. The service asks for it by
+this name, so it stands in the `.proto` file alone. Nothing checks it for the
+service.
+
 !!! warning "Trap: a submessage needs its `has_` flag"
     In proto3 a field that is a message is optional: nanopb sends it only
     when its `has_<field>` is true. A Settings `Set` request's `value`

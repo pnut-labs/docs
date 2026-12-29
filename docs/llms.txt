@@ -49,11 +49,11 @@
 - [Time](https://pnut-labs.github.io/docs/subsystems/time/): the clock, the time zone, and the apps' alarms
 - [Power](https://pnut-labs.github.io/docs/subsystems/power/): the battery's level, charging, power-off at a low battery
 - [Telephony](https://pnut-labs.github.io/docs/subsystems/telephony/): the modem: the SIM, the network, SMS, mobile data, calls
-- [Contacts](https://pnut-labs.github.io/docs/subsystems/contacts/): the address book and the call history, in the data program
+- [Contacts](https://pnut-labs.github.io/docs/subsystems/contacts/): the address book and the call history, in the data program: its permissions, LoRa nodes on any mesh and matching them, pnut/node.h
 - [Network and Wi-Fi](https://pnut-labs.github.io/docs/subsystems/network/): Wi-Fi, the links, the HTTP client for native programs, words escaped for a URL
-- [Messages](https://pnut-labs.github.io/docs/subsystems/messages/): the store of text messages, by transport and peer
+- [Messages](https://pnut-labs.github.io/docs/subsystems/messages/): the store of text messages of every network: writing a transport (register, state, deliver, take, report) with a whole example, the limits, who may do what, groups, the files
 - [Notifications](https://pnut-labs.github.io/docs/subsystems/notifications/): what apps and services post, how loudly, and how the system UI shows it
-- [LoRa](https://pnut-labs.github.io/docs/subsystems/radio/): the LoRa radio, through NuttX's SX126x driver: which program gets it, the region's rules, every refusal and what to do, an example
+- [LoRa](https://pnut-labs.github.io/docs/subsystems/radio/): the LoRa radio, through NuttX's SX126x driver: which program gets it, the region's rules, every refusal and what to do, an example; the simulated radio, over which copies of the simulator hear each other
 - [Location](https://pnut-labs.github.io/docs/subsystems/location/): the GNSS receiver over UBX
 - [Motion](https://pnut-labs.github.io/docs/subsystems/motion/): the sensor hub's virtual sensors: still or moving, steps, gestures
 - [Haptics](https://pnut-labs.github.io/docs/subsystems/haptics/): the vibration motor, its effects and patterns
