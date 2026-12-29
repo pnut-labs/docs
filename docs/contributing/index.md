@@ -22,8 +22,8 @@ What `master` has today:
 - **The system UI** on the e-paper screen: Home, Menu, Settings, the
   notifications, and the apps' screens in its templates
   ([System UI](../system-ui/screens.md)).
-- **Ten native apps**: Messages, Phone with Contacts, Calendar,
-  Reminders, Notes, Clock, Files, Calculator, Radio, Twofold
+- **Twelve native apps**: Messages, Phone with Contacts, Calendar,
+  Reminders, Notes, Clock, Files, Calculator, Radio, Weather, Twofold, Chess
   ([Writing an app](../apps/index.md)).
 - **Languages:** English built in, Polish and French as packs.
 

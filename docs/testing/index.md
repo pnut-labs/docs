@@ -24,7 +24,8 @@ build/unit/test_fold
 It needs what `make test` makes first. `make gen minimp3` is enough for
 a test of the programs' code (every test compiles libpnut's MP3
 decoder, which reads minimp3); the system UI's tests (`test_ui_*`) need LVGL and
-the fonts and icons too, and `test_ui_langs` and `test_daynames` the
+the fonts and icons too, and the tests that translate (`test_ui_langs`,
+`test_ui_weather`, `test_weather_words`, `test_daynames`, `test_units`) the
 packs: after one `make test`, all of it is there.
 
 The simulator has the system, data and radios programs and the shell, but no
@@ -35,25 +36,27 @@ system UI, and the [pictures](#screens) its screens test keeps.
 
 ## What the tests need
 
-- **Time:** `make test` runs the tests one at a time, for about 20
-  minutes, most of it waiting on their own timers; the first build comes
-  on top. `make screens` runs for about 11 minutes.
+- **Time:** the tests run one at a time, most of it waiting on their own
+  timers. `make screens` took 22 and 23 minutes when it was timed, twice on
+  one computer. `make test`, which has those tests and all the others, takes
+  longer; the first build comes on top.
 - **Libraries:** cmocka, libsodium and Mbed TLS
   ([Building](../getting-started/building.md#what-you-need)). libpnut's
   [cryptography](../architecture/crypto.md) is linked into every test, so
   without Mbed TLS none compiles: `mbedtls/aes.h: No such file or
   directory`. `MBEDTLS_CFLAGS` and `MBEDTLS_LIBS` name one elsewhere.
 - **`/tmp`:** about 100 MB free.
-- **The path to the clone:** short, 70 characters at most (below).
+- **The path to the clone:** short, 78 characters at most (below).
 
 !!! warning "Trap: a long path to the clone"
-    The tests write paths into buffers of a fixed size. From about 70
-    characters in the clone's path, the screens' tests cut the longest
-    names of the pictures they save (`save()`'s 128 bytes, in
-    `fake_app.h`): the tests pass, the screens check fails with
-    `kept, but no test draws it`, and `make screens` would remove those
-    pictures. From about 90, the tests do not compile
-    (`-Werror=format-truncation`, in `test_daynames.c`; pnut-os issue
+    The tests write paths into buffers of a fixed size, 128 bytes for some.
+    From 79 characters in the clone's path, some of the screens' tests cut
+    the longest names of the pictures they save (`test_ui_lang` first): the
+    tests pass, the screens check fails with `kept, but no test draws it`,
+    and `make screens` would remove those pictures. From about 84,
+    `test_ui_langs` fails, as it cannot read an app's manifest
+    (`0xffffffffffffffdc`, a name too long). From about 90, the tests do not
+    compile (`-Werror=format-truncation`, in `test_daynames.c`; pnut-os issue
     [210](https://github.com/pnut-labs/pnut-os/issues/210)).
 
 ## CI
@@ -100,6 +103,7 @@ The shared fakes in `tests/unit`:
 | `fake_app.h` | an app of the system UI's tests: the test's own task, with its manifest, drawing into a frame in memory |
 | `fake_charts.h` | the headlines and charts of made-up apps, a forecast's and a battery's, for the tests that show them |
 | `fake_games.h`, `fake_board.h` | two made-up games, draughts and reversi, and a made-up app that plays them on a [Board](../system-ui/templates.md#board), its moves typed too |
+| `weather_fixture.c` | a made-up forecast as the weather service would send it, whole or changed in one place, for the tests of [Weather](../apps/weather.md#tests) |
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
 | `fake_server.c` | an HTTP server on 127.0.0.1, for the tests of the HTTP client, of the fetch helper and of what downloads through them ([an example](../architecture/fetch.md#testing-code-that-uses-it)) |
 | `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
@@ -180,9 +184,10 @@ unit job went from about 38 to about 22 minutes):
   build: `tdeck-max` is the one target with the system UI and the apps.
 - A test with flags of its own (`TEST_CFLAGS`) compiles every source
   itself, with them: the gettext tests (`test_ui_langs`, `test_language`,
-  `test_daynames`), and `test_http` and `test_fetch` (which wrap
-  `connect()` and `getaddrinfo()`) and `test_keyfile` (which fails the
-  calls that write a file, each at the step it asks for) among them. A
+  `test_daynames`, `test_units`, `test_ui_weather`, `test_weather_words`),
+  and `test_http`, `test_fetch`, `test_weather_fetch` and `test_weather_app`
+  (which wrap `connect()` and `getaddrinfo()`) and `test_keyfile` (which fails
+  the calls that write a file, each at the step it asks for) among them. A
   test's own extra files go in `TEST_SRCS`.
 - The tests run one at a time, which is now most of the unit job's time.
 
@@ -205,8 +210,9 @@ one with `tests/screens/<name>.png`, pixel for pixel
 a change meant to show, and removes those no test draws any more: the
 pull request shows the change as images.
 
-- `tests/screens/pl-*.png` and `fr-*.png` are the system UI in Polish
-  and French, drawn by `test_ui_langs` from the packs `make packs` builds
+- `tests/screens/pl-*.png` and `fr-*.png` are the system UI and Chess in
+  Polish and French, drawn by `test_ui_langs`, and Weather, by
+  `test_ui_weather`, from the packs `make packs` builds
   ([Languages](../system-ui/languages.md)).
 - `tests/screens/boot.png`, drawn by `test_ui_boot`, is also the boot
   screen's picture: the build turns it into the device's
@@ -251,6 +257,8 @@ turns a PNG back into a PBM.
 - `test_language`, `test_ui_lang`, `test_ui_langs` and `test_daynames`
   test the language a program picks, Settings › Language, the screens in
   each language and the days' and months' names.
+- `test_ui_weather` measures every text of Weather's screens in each language,
+  in pixels: none may be cut by the end of its line or its field.
 - The tests with gettext on read the packs through `fake_gettext.c`, a
   gettext of their own that reads catalogues as NuttX's does (the
   originals searched in two halves, a plural's form by the header's

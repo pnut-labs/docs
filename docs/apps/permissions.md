@@ -20,7 +20,7 @@ when the answer is no.
 | The calls under it: Ask, and the event Permission | [`pnut.Ui`](../interfaces/ui.md) |
 | The sheets, and the answers kept | [`src/ui/perm.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/perm.c), [`src/ui/question.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/question.c) |
 | The manifest's checks | [`tools/app-manifest`](https://github.com/pnut-labs/pnut-os/blob/master/tools/app-manifest) |
-| An app that asks and follows the answer | [Radio](radio.md): `app_permitted()` in [`netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_app.c) |
+| Apps that ask and follow the answer | [Weather](weather.md#from-opening-to-a-forecast), for both: `app_permitted()` in [`weatherapp.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weatherapp.c). [Radio](radio.md#allowed-first), for the internet: the same in [`netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_app.c) |
 
 The design is
 [RFC 0019](https://github.com/pnut-labs/design/blob/master/rfcs/0019-system-ui.md)
@@ -208,7 +208,9 @@ under "The apps' common files" in
 - **The sheet comes over the app's own screen,** so show that screen first: a
   [Busy](../system-ui/templates.md#busy) will do. It waits while the app's
   own question, a menu or typing is open. A Busy does not hold it back.
-- **Tell the owner where to allow it:** Settings, Notifications, the app.
+- **Tell the owner where to allow it:** Settings, Notifications, the app. Not
+  on a sheet right after they said no: the screen alone says it then, and a
+  sheet is for the next time they ask for what needs it (Weather's Update).
 - **No answer from the system UI** (it did not reply in 3 s) is told as `ASK`
   too, with `failed` set in `struct appperm_s`: do without, but take nothing
   back that the owner had allowed, such as a stream that plays.
@@ -246,8 +248,9 @@ allow nothing is asked.
   [`fake_app.h`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/fake_app.h))
   are a person's; `key_injected()` is the shell's.
 - **In the test of an app's logic,** the fake system UI has to answer Ask, or
-  the app never fetches anything. Radio's does:
-  [`test_netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/test_netradio_app.c).
+  the app never fetches anything. Radio's and Weather's do:
+  [`test_netradio_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/test_netradio_app.c),
+  [`test_weather_app.c`](https://github.com/pnut-labs/pnut-os/blob/master/tests/unit/test_weather_app.c).
 - **The answers** are in `/var/lib/ui/permissions`, a line for each app, such
   as `org.example.notes y- sync.example.com,files.example.org`: its id, a
   letter each for the internet and location (`y`, `n`, `-` for not asked),

@@ -13,6 +13,7 @@ Design: [RFC 0017](https://github.com/pnut-labs/design/blob/master/rfcs/0017-i18
 |---|---|
 | The language a program uses, the packs in the slot, the check of a pack | [`src/lib/language.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/language.c), `pnut/language.h` |
 | The days' and months' names, for the system UI and the apps | [`src/lib/daynames.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/daynames.c), `pnut/daynames.h` |
+| The units' names ("m/s"), for the apps | [`src/lib/units.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/units.c), `pnut/units.h` ([Numbers in your own text](apps.md#numbers-in-your-own-text)) |
 | The system UI's strings, all in one place | [`src/ui/text.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/text.h), `text.c` |
 | Settings › Language | [`src/ui/scr_language.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/scr_language.c); the row in `scr_settings.c` |
 | The restart | Power's `Restart`, `src/system/power.c`; interface: [Power](../interfaces/power.md) |
@@ -78,9 +79,9 @@ path), in the system partition:
   from outside, by hand.
 - The packs built are listed in `po/languages`, one line each: the code,
   a space, the name in itself. Today: `pl Polski`, `fr Français`.
-- A pack holds 11 catalogues: the system UI's, the days' and months'
-  names, and one per app. Compiled from master's `po/`, Polish's come to
-  about 41 KB.
+- A pack holds 14 catalogues: the system UI's, libpnut's (the days',
+  months' and units' names), and one per app. Compiled from master's `po/`,
+  Polish's come to about 65 KB.
 
 ## How a program picks its language
 
@@ -104,7 +105,7 @@ Each program then translates in its own **domain**, set with
 | Domain | Whose strings | Sources (`I18N_DOMAINS` in the Makefile) |
 |---|---|---|
 | `pnut-ui` | the system UI | `src/ui` |
-| `pnut` | the days' and months' names, read by the system UI and every app whatever its own domain | `src/lib/daynames.c` |
+| `pnut` | the days', months' and units' names, read by the system UI and every app whatever its own domain | `src/lib/daynames.c`, `src/lib/units.c` |
 | an app's id (`org.pnut.messages`, …) | that app | the app's folder, and the services that post for it |
 
 A service that writes text for an app's notification translates it in
@@ -233,8 +234,10 @@ the check fails with *arguments differ from the English's*.
     middle softkey's label (`middle`) and a Confirm's answer (`confirm`)
     hold 16 bytes, a title 48. A letter outside ASCII takes two bytes or
     more. The app copies its text in with `strlcpy()` or `snprintf()`,
-    which cut what is longer, and nothing checks a translation's length,
-    nor draws an app's screens in another language: count the bytes.
+    which cut what is longer, and `make test` does not check a translation's
+    length by itself: count the bytes, and draw the app's screens in each
+    language, as `test_ui_weather` does for Weather and `test_ui_langs` for
+    Chess.
 
 `tools/i18n.py compile` leaves out a string without a translation, or
 with a wrong one, so the English shows; the check fails on both anyway.
@@ -249,8 +252,13 @@ with a wrong one, so the English shows; the check fails on both anyway.
    gettext and the tools take 2 forms.
 4. Translate every string: `make test` checks them all.
 5. `make packs` builds the pack. Check its letters against the fonts.
-6. `test_ui_langs` and `test_daynames` name their languages: add the new
-   one there to see its screens and its dates.
+6. `test_ui_langs`, `test_ui_weather`, `test_weather_words`,
+   `test_daynames` and `test_units` name their languages: add the new one
+   there to see its screens, its words, its dates and its units.
+7. Weather asks for places' names in the languages `fetch_lang()` lists
+   ([`weather_fetch.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weather_fetch.c)):
+   add the new one if the service has it. Until then it asks for the English
+   names.
 
 ## Adding a domain
 
@@ -280,11 +288,12 @@ An app translates in its own domain, its id:
 |---|---|
 | `test_language` | the language chosen and applied, the packs listed, the check of a pack, plurals as they are used |
 | `test_ui_lang` | Settings › Language: the offer, the restart, Power refusing or not answering, cancelling, no pack, several packs |
-| `test_ui_langs` | the system UI drawn in each pack's language from the packs `make packs` builds: Home, Menu, a folder, Settings, the Language offer, an alarm ringing, a call's screens ([Calls on screen](calls.md#languages)); plurals and dates; a pack refused |
-| `test_daynames` | the days' and months' names in English and in each pack's language |
+| `test_ui_langs` | the system UI drawn in each pack's language from the packs `make packs` builds: Home, Menu, a folder, Settings, the Language offer, an alarm ringing, a call's screens ([Calls on screen](calls.md#languages)), Chess's screens; plurals and dates; a pack refused |
+| `test_ui_weather`, `test_weather_words` | Weather's screens and its words in each pack's language, and that each fits its place |
+| `test_daynames`, `test_units` | the days' and months' names, and the units', in English and in each pack's language |
 | `tests/tools/test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
 
-The three tests with gettext on read the packs through
+The tests with gettext on read the packs through
 `tests/unit/fake_gettext.c`, a gettext of their own that reads
 catalogues as NuttX's does: the computer's gettext translates nothing in
 the C locale, and other locales may be missing. They compile the

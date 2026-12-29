@@ -20,12 +20,13 @@ The stacks, from the PSRAM (each program's Kconfig default, in bytes):
 
 | Stack | Bytes |
 |---|---|
-| `pnut_system`, `pnut_telephony`, `pnut_network`, `pnut_data`, `pnut_ui`; the Calendar and Reminders apps; a shell command | 8192 |
-| `pnut_media`, `pnut_radios`, `pnut_sensors`; the Messages, Phone, Clock, Notes, Files, Calculator, Radio and Twofold apps | 6144 |
+| `pnut_system`, `pnut_telephony`, `pnut_network`, `pnut_data`, `pnut_ui`; the Calendar, Reminders and Chess apps; a shell command | 8192 |
+| `pnut_media`, `pnut_radios`, `pnut_sensors`; the Messages, Phone, Clock, Notes, Files, Calculator, Radio, Weather and Twofold apps | 6144 |
 | `pnut_boot`, for the moment it runs | 4096 |
 | a worker: libpnut's default, the radios' and the sensors' | 4096 |
 | a worker: the network's, the data program's, Notes', Files' | 6144 |
-| a worker: the Radio app's | 8192 |
+| a worker: the Radio app's, Weather's | 8192 |
+| a worker: Chess's, for its search; `chessbench`'s thread, for the same | 16384 |
 | mobile data's pppd thread | 6144 |
 
 The system UI's 8192 bytes leave room: it used 4496 at most through Home,
@@ -85,7 +86,8 @@ the file system's heap, uORB.
   state, on the heap, as the apps and `uidemo` keep theirs.
 - **A background job allocates nothing:** the heap has one lock, which
   every program shares. The loop allocates before it submits the job
-  ([The rules](loop.md#the-rules)).
+  ([The rules](loop.md#the-rules)). So Chess's engine, about 43 KB and a
+  table of 256 KB, is made before the first think, and kept.
 - **A table never written** is `const`: it stays in flash.
 - `make ram-check` before a pull request that adds a program or a large
   structure.

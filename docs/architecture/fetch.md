@@ -16,6 +16,7 @@ comes back.
 | The helper | [`src/lib/fetch.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/fetch.c) |
 | The HTTP client under it | [`pnut/http.h`](../subsystems/network.md#http-client) |
 | The file written beside the old one, for any program's own files | [`src/lib/include/pnut/file.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/file.h) |
+| An app that fetches with it | [Weather](../apps/weather.md): [`weather_fetch.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weather_fetch.c) |
 
 The design is [RFC 0023](https://github.com/pnut-labs/design/blob/master/rfcs/0023-service-library.md),
 the service library.
@@ -115,6 +116,8 @@ int main(int argc, FAR char *argv[])
 - **The answer** is there for the callback's time only. Copy what you
   keep. A body in memory has a NUL after it.
 - **It tries once.** Trying again is the app's to decide.
+- **What the owner typed** goes into the URL through
+  [`pnut_http_escape()`](../subsystems/network.md#words-in-a-url).
 
 !!! warning "Trap: a worker's default stack is too small"
     A worker has 4096 bytes unless the program asks for more, and a fetch
@@ -301,6 +304,11 @@ the new one at `<path>.new` alone. So an app that finds no file at the path
 at its start looks there, checks what it finds as it checks a reply (the
 first write of all, cut short, leaves half a file there), and renames it
 ([Traps](../traps.md)).
+
+What an app shows of a file kept so, its age and what is wrong with it, is on
+[Weather's page](../apps/weather.md#the-last-answer-and-its-age). Weather
+keeps a record of its own of 1 KB in place of the reply: its fetch is in
+pieces, and a second job writes the file.
 
 ### The piece handler's rules
 

@@ -10,7 +10,7 @@ allocates nothing.
 |---|---|
 | The interface, with every rule | [`src/lib/include/pnut/json.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/json.h) |
 | The reader | [`src/lib/json.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/json.c) |
-| An app that uses it | [`netradio_dir.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_dir.c), the [Radio](../apps/radio.md) app's directory of stations |
+| Apps that use it | [`netradio_dir.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/netradio/netradio_dir.c), the [Radio](../apps/radio.md) app's directory of stations; [`weather_openmeteo.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weather_openmeteo.c), [Weather](../apps/weather.md)'s forecasts |
 
 Its bytes usually come from a download: the fetch helper hands a reply
 over in pieces ([Fetching over HTTP](fetch.md)).

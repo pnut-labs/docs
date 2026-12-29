@@ -124,30 +124,60 @@ The system UI does not act on Open's `level` yet.
 
 The system UI writes a typed number itself, a
 [headline](headline-chart.md)'s or a chart's. A number inside an app's own
-words ("Wind 4.5 m/s") is the app's to write, and Welcome says how. Keep
-the sign as Welcome comes:
+words ("Wind 12.4 m/s") is the app's to write, and Welcome says how. For
+measures, libpnut has
+[`pnut/units.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/units.h):
+the units to show them in, the sums, and the text. Keep the owner's units and
+decimal sign as Welcome comes:
 
 ```c
-  strlcpy(d->sign, w->decimal_sign[0] != '\0' ? w->decimal_sign : ".",
-          sizeof(d->sign));
+  pnut_units_metric(&d->units);   /* What the phone's units are, for now */
+  if (w->decimal_sign[0] != '\0')
+    {
+      d->units.decimal = w->decimal_sign[0];
+    }
 ```
 
-then write with it, here a speed in tenths of m/s:
+then write with them, here a speed kept in tenths of m/s:
 
 ```c
-  snprintf(line, size, _("Wind %u%s%u m/s"), tenths / 10, d->sign,
-           tenths % 10);
+/* "Wind 12.4 m/s", from tenths of m/s */
+
+static void app_wind(FAR const struct app_s *d, int32_t tenths,
+                     FAR char *line, size_t size)
+{
+  int unit = pnut_units_for(&d->units, PNUT_UNIT_MPS);
+  char wind[PNUT_UNIT_TEXT_MAX];
+
+  pnut_unit_format(wind, sizeof(wind),
+                   pnut_unit_convert(tenths, 1, PNUT_UNIT_MPS, 1, unit),
+                   1, unit, d->units.decimal);
+  snprintf(line, size, _("Wind %s"), wind);
+}
 ```
 
+With km/h and a comma chosen, the same 124 is "Wind 44,6 km/h".
+
+- **Keep and send metric units,** as whole numbers with their decimals: 124
+  with 1 decimal is 12.4. `pnut_units_for()` gives the unit to show one in,
+  `pnut_unit_convert()` the number in it, rounded, without floating point.
+- **Measures it knows:** temperatures, speeds, lengths (rain, snow, heights)
+  and pressures. The units' names are in the library's own catalogue, in the
+  owner's language, whatever the app's domain is.
+- **A temperature** is written with its degree sign alone, "4°".
 - **The sign is a comma** in Polish and French. An older system UI gives
   none: write ".".
-- **The units** have one value each today, all metric, so there is
-  nothing to choose yet. Others will come with the regions that use them:
-  write metric for one you do not know, or one not given.
-- **They change only with a restart** of the device, as the language and
-  the region do. The next Welcome has the new ones: do not save them.
-- **A minus** is − (U+2212) in the numbers the system UI writes. Use it
-  too, so that both look the same.
+- **Welcome's units** have one value each today, all metric, which is why
+  `pnut_units_metric()` is right for all of them. Others will come with the
+  regions that use them: write metric for one you do not know, or one not
+  given.
+- **The sign and the units change only with a restart** of the device, as
+  the language and the region do. The next Welcome has the new ones: do not
+  save them.
+- **Units of the app's own** are a setting of the app's:
+  [Weather](../apps/weather.md#measures-in-the-owners-units) has them.
+- **A minus** is − (U+2212) in the numbers the system UI writes, and in
+  `pnut_unit_format()`'s. Use it in your own too, so that all look the same.
 
 ## The life cycle
 

@@ -88,6 +88,8 @@ nav = [
     { "Calculator" = "apps/calculator.md" },
     { "Twofold" = "apps/twofold.md" },
     { "Radio" = "apps/radio.md" },
+    { "Weather" = "apps/weather.md" },
+    { "Chess" = "apps/chess.md" },
   ] },
   { "Interfaces" = [
   # interfaces: begin (tools/proto_pages.py)
