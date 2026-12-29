@@ -403,11 +403,8 @@ radio: Radio 2's packet 3 not heard by radio 1: too weak
 | lost by a rule | `lose=` |
 
 A packet needs the listener's bandwidth, spreading factor, sync word and IQ,
-and a frequency within a quarter of the bandwidth.
-
-<!-- coding rate -->
-In the simulator a receiver must also have the sender's coding rate; a real
-one reads the rate in the packet's header, and hears any.
+and a frequency within a quarter of the bandwidth. The coding rate may be any:
+a receiver reads it in the packet's header.
 
 ### For a mesh provider
 
