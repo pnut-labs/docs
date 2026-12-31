@@ -24,7 +24,7 @@ states' Who whether its caller has it, by `etc/pnut/programs`
 
 | Permission | Methods | Programs that have it |
 |---|---|---|
-| `contacts.read` | List, Get, Match, MatchPart | the system UI, Phone and Contacts (`org.pnut.phone`), Messages (`org.pnut.messages`), the mesh layer (`mesh`, not built yet) |
+| `contacts.read` | List, Get, Match, MatchPart | the system UI, Phone and Contacts (`org.pnut.phone`), Messages (`org.pnut.messages`), [the mesh layer](mesh.md) (`mesh`) |
 | `contacts.calls` | Calls | the system UI, Phone and Contacts, Messages |
 | `contacts.write` | Put, Delete, ForgetCall | the system UI, Phone and Contacts |
 
@@ -144,10 +144,17 @@ anybody can make a key that starts and ends as another's does.
     Anybody can give their node a contact's name. So Match takes no name, and
     such a node is nobody's until the owner adds it to a contact.
 
-A program that wants to say "Another node uses this name", as the mesh layer
-will
-([RFC 0039](https://github.com/pnut-labs/design/blob/master/rfcs/0039-mesh.md)),
-compares the names itself:
+**The contacts' nodes in the mesh layer.** The layer reads all of them at its
+start, and again a second after the topic's `contacts` moved: List with
+`nodes` set, then Get for each. So a text from a contact whose node was never
+heard can be read, and such a node never makes room for a stranger's
+([The nodes kept](mesh.md#the-nodes-kept)). It takes 350 for a mesh at most,
+in List's order, favourites first. A contact whose file cannot be read is
+tried five times, about half a minute, then left out.
+
+A program that wants to say "Another node uses this name"
+([RFC 0039](https://github.com/pnut-labs/design/blob/master/rfcs/0039-mesh.md);
+nothing does yet) compares the names itself:
 
 1. At its start, and when the topic's `contacts` moves: List with `nodes` set,
    every page. These are the owner's names for them.
@@ -346,8 +353,10 @@ On the phone, use made-up contacts in a test image, never the owner's.
 - `tests/unit/test_contacts.c`: the service through its interface, across
   a restart; a damaged file (`test_contacts_damage`); who may, by the programs'
   table the system ships (`test_contacts_may`), and with a fake Service states
-  (`test_contacts_who`); telling a node that uses a contact's name, as the mesh
-  layer will (`test_contacts_mesh`).
+  (`test_contacts_who`); telling a node that uses a contact's name
+  (`test_contacts_mesh`).
+- `tests/unit/test_mesh_contacts.c`: the contacts' nodes as the mesh layer reads
+  them, against the real Contacts, killed and started again.
 - `tests/unit/test_node.c`: ids checked, typed, taken from a link, and written
   for the owner.
 - `tests/unit/test_contacts_feed.c`: the mapping of a call to the

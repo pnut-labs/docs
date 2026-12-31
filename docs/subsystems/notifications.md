@@ -473,7 +473,7 @@ as Latin ones are.
 |---|---|---|---|---|
 | `new` | the conversation's id | its title, or the peer; the newest message's start | while a conversation with a peer has unread messages | once none is unread, or the conversation is deleted |
 | `groups` | as `new` | as `new` | while a group has unread messages | as `new` |
-| `failed` | `failed-` and the id | its title, or the peer; "Couldn't send" | a message's transport reports a failure, is quiet, or was removed; or a queued message cannot be read back | the conversation is marked read (opened, or the inbox's Mark read), a message is sent into it, or it is deleted |
+| `failed` | `failed-` and the id | its title, or the peer; "Couldn't send" | a message's transport reports a failure, is quiet, or was removed; or a queued message cannot be read back | the conversation is marked read (opened, or the inbox's Mark read), a message is sent into it, it is deleted, or its last failed message was sent or delivered after all |
 | `full` | `full` | "Messages", "A message could not be kept" | the store becomes full | once room is made |
 
 The main action is `open` with the conversation's id in 8 bytes, least
