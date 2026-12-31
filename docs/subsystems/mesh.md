@@ -36,8 +36,9 @@ There is one LoRa radio, so one mesh is on: the one that `radio.lora.app`
 names. The others' nodes, channels and identities stay, and can be read.
 
 Each request names its mesh by the provider's id. An empty `mesh` means the
-one that is on. `NewIdentity` alone must name it: the mesh that is on may be
-another than its caller thinks, and an identity would be lost for that.
+one that is on. `NewIdentity` alone must name it. The mesh that is on may be
+another one than you think, and with `replace` the owner would lose the
+identity of the wrong mesh.
 
 A mesh is known once its program has run on this phone. After that it is
 known at each start, before its program is there.
@@ -49,9 +50,18 @@ known at each start, before its program is there.
 | `mesh.nodes` | Nodes, Node | the system UI, Messages, Phone, Weather |
 | `mesh.manage` | the other six | the system UI, Messages |
 
+So far none of these programs calls it: they have the permission for later.
+
 The layer asks Service states who calls, by
 [the programs' table](service-states.md#the-programs-table). A command typed
 in the developer's shell has both. Any program may read the topic.
+
+The service takes **6 connections** (`MESH_CONNS` in
+[`mesh.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/mesh/mesh.h)),
+2 at most from one program: enough for three programs that stay connected, each
+with an old connection that was not seen to close yet. One more is closed at
+once, and its client tries again later
+([IPC](../architecture/ipc.md#connections)).
 
 ## The calls
 
@@ -175,8 +185,8 @@ The mesh's program reads them, so what is a key or a link is
 [its protocol's to say](meshcore.md#channels). The answer has the channel's
 `id`, which is the peer for Messages: send with `group` set.
 
-- **One that is joined already** is answered with, as it is. It keeps its
-  name: to rename a channel, leave it and join it again.
+- **One that is joined already** is answered as it is. It keeps its name: to
+  rename a channel, leave it and join it again.
 - **A channel that was left** keeps its conversation. A text written there
   fails (`not-sent`).
 - **A key and a link are secrets.** Do not log them, and wipe your copy with
@@ -201,7 +211,7 @@ RFC 0039 has the owner shake the phone before a key is made
 ([Motion](motion.md#a-shake-for-a-new-key) counts that). The layer does not
 check it: that is its caller's part.
 
-The first identity ever takes longer, 1 to 2 s in the simulator: the secret
+The first identity ever takes longer, about 2 s in the simulator: the secret
 that seals the file goes to the flash before anything is sealed with it.
 
 ## The topic
@@ -215,7 +225,7 @@ text, no position and no name, since any program can read a topic.
 - **At most every 2 s.** Right after a change it may still say what was before.
   Messages' `Transports` has a mesh's state at once.
 - **`state` is the first line of its list that is so.** `NO_REGION` means that
-  the mesh hears and sends nothing. `KEYS_LOST` stands for a newer system's
+  the mesh hears, but sends nothing. `KEYS_LOST` stands for a newer system's
   file too: `MyNode` says which.
 
 !!! warning "Trap: the last word of a program that died"

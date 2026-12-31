@@ -27,21 +27,36 @@ The one provider there is, to read beside this page: [MeshCore](meshcore.md),
   programs' table, the mesh's name everywhere, the owner of its settings, and
   its transport in Messages. It never changes: the owner's keys and
   conversations go by it.
-- **Its line** in `etc/pnut/programs`, and one word more on the layer's, by
-  which `mesh` may carry its texts:
+- **Its line** in `etc/pnut/programs`:
 
     ```text
     org.example.mesh    org.example.mesh +radio.lora +mesh.provider
-    mesh                mesh +contacts.read … +messages.carry.org.example.mesh
     ```
 
+- **One word more on the layer's line** there, the one that begins with `mesh`:
+  add `+messages.carry.org.example.mesh` at its end. By it the layer may carry
+  your texts.
 - **A service in `etc/init.d/pnut.rc`,** started once `svc.mesh.state` is
   `ready`, as MeshCore's is. It runs whether its mesh is on or not.
+- **The program around it:** its folder in `src/` with `main.c`, `Kconfig`,
+  `Makefile` and `Make.defs`, and a `.proto` for its settings.
+  [`src/meshcore/`](https://github.com/pnut-labs/pnut-os/tree/master/src/meshcore)
+  is the one to copy, and [Programs](../architecture/programs.md) says what
+  each program has to keep to. Turn it on in the simulator too
+  ([Radio](radio.md#for-a-mesh-provider)).
+- **A place at the layer.** Its service takes **3 connections**, one from each
+  program (`MESH_PROVIDER_CONNS` in
+  [`mesh.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/mesh/mesh.h)).
+  Two providers fit, and one place is left for a provider that was started
+  again before its old connection was seen to close. Whoever adds a third raises
+  that number. Above 4, raise `MESH_LINK_SIDES`
+  ([`mesh_link.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/mesh/mesh_link.h))
+  too: with more connections than sides the layer does not start.
 - **How its nodes' ids look,** in libpnut's
   [`pnut/node.h`](contacts.md#a-nodes-id-pnutnodeh). Without an entry there any
   text of up to 64 bytes is an id.
 
-The layer knows 8 meshes at most, one on at a time.
+The layer knows 8 meshes at most, and one of them is on at a time.
 
 ## Its life
 
@@ -103,9 +118,10 @@ not when it is done. A receipt must not wait behind a text on its way.
 - **`run` with no region or in airplane mode** comes too. Radio refuses what may
   not be sent; you listen meanwhile.
 - **Every order that has a report in the table needs one.** Without it the
-  order stays under way until your connection ends. Its caller waits until the
-  limit, and no more than six such orders, and as many texts as you said, are
-  under way at once.
+  order stays under way until your connection ends, and its caller waits
+  [until the limit](mesh.md#no-answer-in-time).
+- **How many at once:** as many texts as you said in Attach, and six others. So
+  after six orders that you never reported, each new one is refused as `BUSY`.
 
 ### What became of a text
 
@@ -119,6 +135,9 @@ not when it is done. A receipt must not wait behind a text on its way.
 
 - **`SENT` is the end** of a text whose kind has no receipt. A `FAILED` after it
   changes nothing.
+- **With `DELIVERED` say `how`:** `ACKNOWLEDGED`, the other node said so, or
+  `REPEATED`, another node was heard passing it on. If you leave it out, the
+  message is delivered, but Messages cannot say how.
 - **A receipt that comes late** is worth a `DELIVERED` for **10 minutes** after
   `NO_ANSWER`: the message is then delivered after all
   ([Messages](messages.md#5-take-what-is-to-be-sent)).
@@ -165,8 +184,9 @@ early it started: the owner may still be shaking the phone.
 2. `Keys`, with the order's number, no channel, and the key: 32 to 64 bytes.
    **Give the call 60 s:** before the first key of all, the secret that seals
    them goes to the flash.
-3. OK: the new identity is the owner's. **Use it only now.** What was ordered
-   before this answer is over, unreported.
+3. OK: the new identity is the owner's. **Use it only now.** The texts and
+   adverts ordered before this answer were the old identity's. Drop them, and
+   send no report of them: the layer has ended them itself.
 4. `OwnNode`, with the new node, then `Report` `DONE`. If the layer does not
    take `OwnNode`, report all the same, since the identity is in use, and tell
    it again until it does.
@@ -665,7 +685,10 @@ What is easy to get wrong:
 - **A report after `on_kept()` may find no connection:** `OwnNode` in between
   may have ended it. So it looks at `open` first.
 - **A lost connection comes twice,** as the end of each call under way and as
-  `on_layer()`. The handlers leave it to the second.
+  `on_layer()`. The handlers leave it to the second. Only `on_kept()` does not:
+  its report fails, so it closes the client and begins anew itself.
+- **The client's struct is big,** about 5 KB: it has room for the largest
+  request and the largest answer. Keep it on the heap, never on a stack.
 
 ## Testing
 

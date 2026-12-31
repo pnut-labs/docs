@@ -147,8 +147,8 @@ time.
 | by hand | `mesh advert`, `mesh advert near` |
 
 - **None goes** while the clock is not set, without a region, or in airplane
-  mode. The 5 to 30 s begin once all is there. They are random: many phones
-  may hear of the time at once.
+  mode. The 5 to 30 s begin once all is there. The wait is random, so that
+  phones that get the time at the same moment do not all send at once.
 - **`advert_hours` 0** stops only those across the mesh. The one to the nodes in
   range still goes.
 - **On a busy channel** one that goes by itself tries again a minute later, five
@@ -278,12 +278,18 @@ nsh> messages show 1
   Is the hut open?
 ```
 
-**A text to a node** needs each to know the other. Before that it fails after
-its three tries, `failed: no-answer`:
+**A text to a node** needs each to know the other. So add a contact **on both**,
+each with the other's id:
 
 ```text
 nsh> contacts add Rowan org.pnut.mesh.mc:<the other's id>
 Added: contact 1
+```
+
+Then send from one of them. With the contact on the sender's side alone, the
+text fails after its three tries, `failed: no-answer`.
+
+```text
 nsh> messages send org.pnut.mesh.mc <the other's id> Is the hut open?
 Now sending: message 2 in conversation 2, stored in 1 ms
 nsh> messages show 2
