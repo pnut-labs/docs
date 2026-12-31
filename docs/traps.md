@@ -103,6 +103,52 @@ described on the board's page in the NuttX fork:
     A letter outside the fonts is dropped without a sign. See
     [Languages](system-ui/languages.md#marking-strings).
 
+## Programs and calls
+
+!!! warning "`svc start` while it still stops"
+    `svc stop` answers `ok` as the program is asked to stop. Until it has ended,
+    `svc start` finds it running, does nothing, and answers `ok` too. Wait until
+    `svc state` says `stopped`.
+
+!!! warning "A call without an answer keeps its place"
+    A call that timed out counts among those under way until its late answer
+    comes or the connection ends, and past 8 of them a connection takes no
+    more. See [IPC](architecture/ipc.md#calls-in-flight).
+
+!!! warning "A topic's last word is there after its program"
+    A program that crashed leaves what it said last, and a new reader takes it
+    for the present. See [Topics](architecture/topics-settings.md#topics).
+
+## The simulator
+
+!!! warning "No program's files in the computer's folder"
+    `/data` is the folder the simulator was started in. There a file whose
+    path is longer than 7 characters cannot be renamed
+    (`mv: rename failed: 2`), and each file that a program writes is renamed
+    into its place. So a program's folder stays in `/tmp`, the simulator's
+    memory. To keep the files, stop the programs and copy `/tmp` out, and back
+    after the next start, as `restart()` in
+    [`tools/sim-mesh-test.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/sim-mesh-test.py)
+    does.
+
+!!! warning "A letter twice in a line you typed"
+    On a busy computer the simulator's console now and then shows a letter of
+    a typed line twice (`messages shoow`). The command runs as it was typed,
+    and its answer is whole. A script should compare the answers, not the
+    echo.
+
+!!! info "Its random numbers"
+    NuttX's software generator gives the same numbers at each start. Two
+    simulators would make the same keys, and be one node on a mesh. So
+    `etc/init.d/pnut.rc` seeds it from the computer's `/dev/urandom`, on `sim`
+    alone. A key made there is a test's all the same.
+
+## Sensors
+
+!!! warning "`SNIOC_SET_INTERVAL` takes the time itself"
+    Not a pointer to it, as its header says. See
+    [Motion](subsystems/motion.md#traps).
+
 ## Unit tests
 
 !!! warning "A test's flags go in TEST_CFLAGS"

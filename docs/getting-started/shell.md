@@ -39,12 +39,18 @@ stack, 8192 bytes, is taken from the heap only while it runs
 (`CONFIG_PNUT_COMMANDS_STACKSIZE`). They are built with
 `CONFIG_PNUT_COMMANDS`; some only with the program they talk to.
 
-Some act for real: `messages send` and `messages again` send, `radio send`
-transmits, `telephony pin` hands the SIM a code, `telephony answer` and
-`telephony hangup` answer and end a call, and `telephony at` reaches the
-modem, with commands that only read. `contacts`, `messages` and `location`
-print the owner's data. On a phone in use, keep to made-up data and to
-commands that only read.
+Some act for real: `messages send` and `messages again` send, `radio send` and
+`mesh advert` transmit, `mesh identity new replace` makes the owner another
+node, whom others have to add again, `telephony pin` hands the SIM a code,
+`telephony answer` and `telephony hangup` answer and end a call, and
+`telephony at` reaches the modem, with commands that only read. `contacts`,
+`messages` and `location` print the owner's data. On a phone in use, keep to
+made-up data and to commands that only read.
+
+What came from outside the phone, a name or a text, is printed with each
+control character and each broken one as `?`, since a terminal would obey some
+of them
+([`outside.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/commands/outside.h)).
 
 NuttX's own commands work as usual: `free` shows both heaps
 ([Memory](../architecture/memory.md)), `dmesg` the RAM log.
@@ -63,11 +69,13 @@ commands are built.
 | [`audio`](#audio) | what plays, a built-in sound, a stream, the media volume | the media program |
 | [`alarm`](#alarm) | Time's alarms: listed, set, removed, stopped, snoozed, tried | always |
 | [`chessbench`](#chessbench) | Chess's engine, measured | Chess's library |
+| [`clock`](#clock) | the time, where it came from, and the time set | always |
 | [`contacts`](#contacts) | the address book and the call history | the data program |
 | [`haptics`](#haptics) | the vibration motor | always |
 | [`keys`](#keys) | keys pressed as the keyboard's driver gives them | the system UI |
 | [`location`](#location) | where the device is | the sensors program |
 | [`logs`](#logs) | the log kept in files, and the crash reports | always |
+| [`mesh`](#mesh) | the LoRa mesh: its state, nodes, channels, the owner's node | the mesh program |
 | [`messages`](#messages) | the messages store | always |
 | [`motion`](#motion) | what the motion sensors tell | Motion |
 | [`notify`](#notify) | notifications | always |
@@ -157,6 +165,26 @@ The search runs on a thread of its own, whose stack is as large as the app's
 worker's (`CONFIG_PNUT_APP_CHESS_ENGINE_STACKSIZE`, 16384 bytes). Ctrl-C does
 not stop it on the phone (below).
 
+### clock
+
+```text
+usage: clock                        the time
+       clock <seconds since 1970>   set it
+```
+
+The time in UTC, the seconds since 1970, and where it came from:
+
+```text
+nsh> clock
+2026-06-01 12:00:07 UTC (1780315207), from NTP
+```
+
+It may also be `from the mobile network`, `from the satellites`,
+`set by the owner`, `kept from before the power went`, or `not set`. With a
+number it sets the time as the owner would, from 1 January 2020 to 1 January
+2100; the next reading of a source takes its place. On a computer `date +%s`
+prints the number. See [Time](../subsystems/time.md).
+
 ### contacts
 
 ```text
@@ -171,7 +199,8 @@ usage: contacts                           every contact
 ```
 
 `add` takes numbers and [LoRa nodes](../subsystems/contacts.md#lora-nodes), a
-node as its mesh, a colon and its id (`org.example.mesh:hut-7`). The first
+node as its mesh, a colon and its id (`org.example.mesh:hut-7`,
+`org.pnut.mesh.mc:<64 digits>`). The first
 number is the contact's default. `match` names the contact a number, or a node,
 is. `show` prints a node's id whole. `calls` shows the newest 20 calls, or n.
 See
@@ -247,12 +276,63 @@ worse, of a service or program as named in them. `crashes` lists the
 crash reports, newest first; `crash <name>` shows one whole. `dmesg`
 shows the RAM log. See [Logging](../architecture/logging.md).
 
+### mesh
+
+```text
+usage: mesh [-m <mesh>] nodes [<n>]
+       mesh [-m <mesh>] node <id>
+       mesh [-m <mesh>] channels
+       mesh [-m <mesh>] add "#name"
+       mesh [-m <mesh>] add <name> <key>
+       mesh [-m <mesh>] add <link>
+       mesh [-m <mesh>] leave <id>
+       mesh [-m <mesh>] advert [near]
+       mesh [-m <mesh>] identity
+       mesh -m <mesh> identity new [replace]
+       mesh                                the one that is on
+```
+
+[The mesh layer](../subsystems/mesh.md) from the shell. `-m`, before the rest,
+names a mesh by its id, such as `org.pnut.mesh.mc`; without it, it is the one
+that is on.
+
+- **`mesh`** alone: which mesh is on and its state, the owner's node, how many
+  nodes were heard. It may say what was before for up to 2 s;
+  `messages transports` is right at once. With no mesh program it says so
+  after 5 s.
+- **`nodes`** shows the newest 20, or n, the one heard last first. A node
+  takes two lines, its whole id first, to be copied into `contacts add` or
+  `messages send`. Times are UTC.
+- **`channels`:** each one's id, name and kind. The id is the peer for
+  `messages send`.
+- **`add`** joins a channel by
+  [one of three things](../subsystems/meshcore.md#channels). One that is
+  joined already is answered the same way. A `#name` stands in quotes, and so
+  does a key with spaces.
+- **`leave`** takes the id. The conversation stays.
+- **`advert` transmits:** it tells the whole mesh of the owner's node, or with
+  `near` the nodes in range. It needs the time (`clock`).
+- **`identity new`** makes the owner's identity at once, on a phone too:
+  typing the command stands for the shake that a screen asks for. **With
+  `replace` the old one is lost for good.** Where the file of the keys does
+  not open, `replace` gives up all that is in it: every channel's key, and the
+  other meshes' identities.
+
+`add`, `leave`, `advert` and `identity new` that get
+[no answer in time](../subsystems/mesh.md#no-answer-in-time) say that it may
+still be done, and which command shows it.
+
+A key or a link is never printed, and is wiped from the command's memory once
+it is read. But a shell with a history keeps the line: the simulator's has 16,
+which arrow-up brings back; the phone's image has none.
+
 ### messages
 
 ```text
 usage: messages                             the conversations
        messages show <conversation> [<n>]   its newest n
-       messages send <transport> <peer> <text>...
+       messages send [-g] <transport> <peer> <text>...
+                                            -g: into a group
        messages again <conversation> <message>
        messages transports
        messages read <conversation>         mark it read
@@ -262,11 +342,14 @@ usage: messages                             the conversations
 `show` gives the newest 20 messages, or n, with their status, and a mesh's
 hops and signal. `send` stores a message to send, its words joined with a
 space, and prints how it is now ("Now queued") and how long the store took.
-`again` sends one that failed, or is not known to be sent, once more. **Both
-really send.** `transports` lists how messages can travel, how each way is now,
-and how long a text it takes. `delete` deletes a message, or the whole
-conversation.
-See [Messages](../subsystems/messages.md).
+With `-g` a new conversation is with a group, such as a mesh's channel; it is
+not needed where the transport
+[described](../subsystems/messages.md#6-describe-groups) the channel, and
+changes nothing of a conversation that is there. `again` sends one that
+failed, or is not known to be sent, once more. **Both really send.**
+`transports` lists how messages can travel, how each way is now, and how long
+a text it takes. `delete` deletes a message, or the whole conversation. See
+[Messages](../subsystems/messages.md).
 
 ### motion
 
@@ -432,7 +515,8 @@ open. A passphrase typed here may stay in the shell's history. See
 
 !!! warning "Trap: `#` starts a comment"
     NSH treats `#` at the start of a word as a comment: the rest of the
-    line is lost. Quote it, or avoid it in test data.
+    line is lost. Quote it, as in `mesh add "#fieldtest"`, or avoid it in test
+    data.
 
 !!! warning "Trap: double-quoted arguments"
     A double-quoted argument (`"two words"`) once left the
@@ -443,6 +527,9 @@ open. A passphrase typed here may stay in the shell's history. See
     A line is 256 bytes at most, and 64 arguments (`CONFIG_LINE_MAX`,
     `CONFIG_NSH_MAXARGUMENTS`; the board's own configuration has 128 and
     16): over them NSH prints an error but still runs the command, cut.
+    In the simulator what is past 255 characters runs as a command of its own.
+    `messages send` to a MeshCore node takes 96 of them before the text, so
+    159 bytes are the longest text that can be typed, of the 160 there may be.
     `--pace 32` (both tools) types a long line slowly: the console drops
     characters of a fast one.
 

@@ -4,7 +4,7 @@
 |---|---|
 | `make test` | the unit tests on the computer (cmocka); the system UI's screens compared with the images kept; the tools' tests (`tests/tools`); and the check of every catalogue of every language |
 | `make screens` | the screens' tests alone, then keeps what they drew as the images in `tests/screens` |
-| `make sim test` | libpnut's tests, and the system program's (Board, Power, Settings and its cache, Service states, Time's clock), inside NuttX's simulator; the list is in `configs/sim/target.mk`. Then two copies of the simulator, whose radios programs hear each other over the [simulated LoRa radio](../subsystems/radio.md#the-simulated-radio) (`tools/sim-lora-test.py`) |
+| `make sim test` | libpnut's tests, and the system program's (Board, Power, Settings and its cache, Service states, Time's clock), inside NuttX's simulator; the list is in `configs/sim/target.mk`. Then two copies of the simulator, whose radios programs hear each other over the [simulated LoRa radio](../subsystems/radio.md#the-simulated-radio) (`tools/sim-lora-test.py`), and [two that talk](#two-simulators-that-talk) over MeshCore (`tools/sim-mesh-test.py`) |
 | `make style` | NuttX's `nxstyle` on the C code |
 | `make tdeck-max ram-check` | no object of pnut-os's keeps more than 1024 bytes of statics in the device's internal RAM ([Memory](../architecture/memory.md)) |
 
@@ -28,8 +28,8 @@ the fonts and icons too, and the tests that translate (`test_ui_langs`,
 `test_ui_weather`, `test_weather_words`, `test_daynames`, `test_units`) the
 packs: after one `make test`, all of it is there.
 
-The simulator has the system, data and radios programs and the shell, but no
-system UI: `configs/sim/fragment.config` turns on
+The simulator has the system, data and radios programs, the mesh's two and the
+shell, but no system UI: `configs/sim/fragment.config` turns on
 no `CONFIG_PNUT_UI`, so no screen is drawn and no app runs there. Without
 a phone, an app is seen through its tests: its logic against a fake
 system UI, and the [pictures](#screens) its screens test keeps.
@@ -107,7 +107,9 @@ The shared fakes in `tests/unit`:
 | `fake_gettext.c` | NuttX's gettext, reading the packs as it does (below) |
 | `fake_server.c` | an HTTP server on 127.0.0.1, for the tests of the HTTP client, of the fetch helper and of what downloads through them ([an example](../architecture/fetch.md#testing-code-that-uses-it)) |
 | `fake_clock.c` | the monotonic clock, without the computer's pauses (below) |
-| `fake_nuttx/` | the kernel's parts the e-paper driver needs, for `test_uc8253` |
+| `fake_nuttx/` | the kernel's parts the e-paper driver needs, for `test_uc8253`; NuttX's configuration, for the shell's commands |
+| `mesh_turns.h` | no fake: a loop on a thread of its own that runs only while the test waits for something, so that a test reads from top to bottom (the mesh layer's) |
+| `mc_bench.c` | a bench for MeshCore's provider: the layer's side, the real Radio on the [simulated air](../subsystems/radio.md#the-simulated-radio), and a clock that the test moves |
 
 ### The tests' clock
 
@@ -189,6 +191,15 @@ unit job went from about 38 to about 22 minutes):
   (which wrap `connect()` and `getaddrinfo()`) and `test_keyfile` (which fails
   the calls that write a file, each at the step it asks for) among them. A
   test's own extra files go in `TEST_SRCS`.
+- `test_mc_fuzz`, `test_mc_crypt` and `test_mc_channel` are built with GCC's
+  checks of memory and of undefined behaviour
+  (`-fsanitize=address,undefined`). The first compiles every source so, more
+  than a minute; the other two only the few sources that the Makefile names
+  for them (`SRCS`): a source that they come to need is added there.
+- **A shell's command** is tested by `test_<command>_cmd.c`, which needs no
+  line in the Makefile. It includes the command's source, and gives it a
+  `printf()` and loop defaults of the test's own: `test_mesh_cmd`,
+  `test_clock_cmd`, `test_messages_cmd`, `test_settings_cmd`.
 - The tests run one at a time, which is now most of the unit job's time.
 
 !!! warning "Trap: a test's flags in its target's CFLAGS"
@@ -200,6 +211,55 @@ unit job went from about 38 to about 22 minutes):
     After an edit of the flags in `tests/unit/Makefile`, the objects
     already built stay as they were: `rm -rf build/unit`. CI always
     builds from clean.
+
+## Test vectors and broken packets
+
+A program that speaks somebody else's protocol is tested against what the
+others really send. MeshCore's packets are in
+[`tests/unit/vectors/meshcore/`](https://github.com/pnut-labs/pnut-os/tree/master/tests/unit/vectors/meshcore),
+as text: adverts, texts, receipts, channels, and wrong or odd ones, each with
+its keys and what is to become of it. They are what MeshCore's own code sent
+on a made-up radio with a made-up clock. The folder's `README.md` says how they
+were made, and what each line means. Every key, name, text and position in them
+is made up.
+
+- `mc_vectors.h` reads them for a test.
+- **A file ends with `end <how many>`.** The reader refuses one without it, or
+  with another number: a file cut short is noticed. Whoever adds a vector
+  changes that line; no test has the number.
+
+**Broken packets.** What comes from the air comes from strangers.
+`test_mc_fuzz` gives 200,000 packets, random ones and spoiled vectors, to the
+readers, each in memory of its own size, so that one byte read too far is seen.
+They are the same in every run, and a failure prints the packet. `test_mc_traffic` gives 40,000 to the whole provider.
+
+## Two simulators that talk
+
+[`tools/sim-mesh-test.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/sim-mesh-test.py)
+starts two whole simulators in one folder, types on their consoles, and has
+them talk over [MeshCore](../subsystems/meshcore.md): each text goes from
+Messages through the mesh layer, MeshCore's program and Radio, and up the
+other side. It is the last part of `make sim test`, and runs alone too:
+
+```sh
+tools/sim-mesh-test.py nuttx/nuttx
+```
+
+It takes about two minutes, most of it the packets' own time on the air, and
+prints a line for each of its eleven steps: the identities, the public
+channel, a text to somebody who does not know the sender (three tries, then
+`no-answer`), texts between contacts, a lost receipt, `#name` channels, LoRa
+off, MeshCore's program stopped under a text, adverts, at least 200 broken
+packets, and both started again with their files. What each does stands above it in the
+script.
+
+It also fails when a program died and was started again, when the log has a
+warning or an error that is not expected, and when a line above debug has a
+node's id or name, a channel's name or a text. Then it prints both consoles
+and the air's file. No secret key is in them.
+
+**Run it** after a change to libpnut, the system program, Radio, Messages,
+Contacts or the mesh's two programs.
 
 ## Screens
 
@@ -276,7 +336,7 @@ turns a PNG back into a PBM.
 | `test_lora_air.py` | `tools/lora-air.py`: the lines it writes, a packet's time on the air, what it prints; and that no device's build can have the simulated radio |
 | `test_mkpictures.py` | `tools/mkpictures.py`: a Board's pictures, from a drawing in text to the file, and checked against the manifest |
 | `test_priorities.py` | the `Makefile`s and Kconfig: every program at NuttX's default priority, a background job's below it, and the priorities a target's fragment sets for NuttX's threads no lower than the programs' ([Priorities](../architecture/programs.md#priorities)) |
-| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, each permission one that a method in `proto/` names, or one of a family it names, and Service states has room for them all |
+| `test_programs_table.py` | `etc/pnut/programs` against the source: each module with a log level of its own is one of its program's services, each NxInit service is a program of the table, each permission one that a method in `proto/` names, or one of a family it names, and Service states has room for them all, and connections for every part that asks it who calls |
 | `test_ram_statics.py` | `tools/ram_statics.py`, on maps written by the test |
 | `test_screens.py` | `tools/screens.py pbm`: a kept image made a PBM, as the boot screen's |
 

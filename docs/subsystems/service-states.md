@@ -97,9 +97,14 @@ for today:
 | `messages.read` | read every conversation | [Messages](messages.md#who-may-do-what) |
 | `messages.send.<transport>` | send over that transport | Messages |
 | `messages.carry.<transport>` | be that transport | Messages |
+| `mesh.nodes` | see the LoRa nodes heard | [the mesh layer](mesh.md#who-may) |
+| `mesh.manage` | see and change the owner's node and channels, advertise, make an identity | the mesh layer |
+| `mesh.provider` | speak a mesh on the air for the layer | [the mesh layer](mesh-provider.md) |
+| `motion.shake` | have the owner's shake counted for a new key | [Motion](motion.md#a-shake-for-a-new-key) |
 
-The last two are families: one permission for each transport, whose name ends
-it. In the interface, such a permission ends in `.*` (`messages.send.*`).
+The two of Messages with `<transport>` are families: one permission for each
+transport, whose name ends it. In the interface, such a permission ends in
+`.*` (`messages.send.*`).
 
 Service states reads the table at start, into the system's heap: **4096
 bytes, 48 programs and 128 services** at most, the permissions counted
@@ -107,6 +112,13 @@ among the services, the names 63 characters, a permission's 79. Each built-in
 app is a program of its own. Each module of a program that gives its modules log levels of
 their own is one of its services: its level is a setting it owns (Time's
 `alarms-post`, the data program's `calls-feed` and `phone-notify`).
+
+**Room for who asks.** A part of a program that asks Who holds a connection to
+Service states for as long as it runs. There are 12
+(`CONFIG_PNUT_STATES_CONNS`), of about 12 KB each; one more is closed as it
+comes, and that part can tell none of its callers. NxInit's services have room
+for 32 (`CONFIG_PNUT_STATES_SERVICES`). Whoever adds a part that asks, or a
+program, raises the count when the check below says so.
 
 !!! warning "Trap: a table past its limits"
     The table held 1024 bytes and 16 programs. The apps, a program each,
@@ -117,7 +129,8 @@ their own is one of its services: its level is a setting it owns (Time's
     checks the table against the source: each such module among its
     program's services, each of NxInit's services a program of the table,
     each permission one that a method in `proto/` asks for, or one of a
-    family it asks for (so a misspelt one fails), and room for them all.
+    family it asks for (so a misspelt one fails), and room for them all, for
+    NxInit's services and for the connections of those that ask Who among it.
 
 ## Testing
 

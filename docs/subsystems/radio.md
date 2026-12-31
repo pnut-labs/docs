@@ -68,6 +68,26 @@ once.
 A region unset, airplane mode or a new choice stops a packet that waits. One
 already handed to the radio goes out.
 
+## A packet that nobody waits for
+
+An advert, or another node's packet passed on: set **`spare`** in
+`RadioSendRequest`. Such a packet may use half of the sub-band's air time for
+the hour, whatever used that half. So there is always room for what the owner
+sends.
+
+| Sub-band of EU868 | In an hour | A spare packet, within |
+|---|---|---|
+| 869.4 to 869.65 MHz (10 %) | 360 s | 180 s |
+| 865 to 868, 868 to 868.6, 869.7 to 870 MHz (1 %, each for itself) | 36 s | 18 s |
+| 863 to 865, 868.7 to 869.2 MHz (0.1 %, each for itself) | 3.6 s | 1.8 s |
+
+Past the half it is refused, `AIR_TIME`, with `wait_s` until it fits in the
+half again. With `wait_s` 0 it never does: it is longer than the half. The
+same packet without `spare` may still go. Do not send it so: it is the owner's
+room.
+
+The count is Radio's, so a program that starts again does not start it anew.
+
 ## Refusals
 
 The code is `pnut.RadioError`'s, in the error's detail
@@ -86,7 +106,7 @@ The code is `pnut.RadioError`'s, in the error's detail
 | `BAND`, `POWER` | the channel is outside the region's sub-bands or the radio's band; the power is over the limit | change the configuration |
 | `SENDING` | your send before is not finished, or the radio is being set up | wait for its answer |
 | `CHANNEL_BUSY` | somebody sent for the whole wait | send again, or don't |
-| `AIR_TIME` | the hour's share is used up | it fits in `wait_s` seconds; 0: never, it is longer than the whole share |
+| `AIR_TIME` | the hour's share is used up, or for a `spare` packet half of it | it fits in `wait_s` seconds; 0: never, it is longer than all it may use |
 | `AIRPLANE` | airplane mode | wait: the stream stays open |
 | `FAILED` | the radio failed | open it again later |
 
@@ -96,6 +116,11 @@ The code is `pnut.RadioError`'s, in the error's detail
 for `listen_us` and sleeps for `sleep_us`, in turn; it hears only senders
 whose preamble lasts longer than one sleep and one listen. Open sets it,
 and Configure changes it.
+
+A packet is heard only by those who set the same frequency, bandwidth,
+spreading factor, sync word and IQ. **The coding rate need not match:** each
+packet says its own in its header. So yours is how you send: 5 (4/5) takes the
+least time on the air, 8 (4/8) repairs the most.
 
 The packets heard come as a stream with
 [credit](../architecture/ipc.md#streams-and-credit). Radio keeps the 8
@@ -261,9 +286,9 @@ program reads the setting, and opens the radio when it changes to its name.
     gone, and a flash keeps the settings: a phone that never set a region
     sends nothing until one is set. One set to `EU868` keeps it.
 
-!!! info "MeshCore's parameters"
-    MeshCore's public channel (EU): 869.618 MHz, 62.5 kHz, SF8, CR 5, sync
-    word `0x12` (private), preamble 32 for SF8 and below.
+!!! info "To hear MeshCore with it"
+    `radio listen 869.618 62.5 8 pre=32` listens on the channel of its preset
+    `eu-narrow` ([its presets](meshcore.md#settings)).
 
 ## The simulated radio
 
@@ -408,8 +433,11 @@ a receiver reads it in the packet's header.
 
 ### For a mesh provider
 
-- **Its program** joins the simulator as any other: its option in
-  `configs/sim/fragment.config`, beside `CONFIG_PNUT_RADIOS=y`. In each copy
+- **Two copies that talk over a whole mesh:**
+  [MeshCore](meshcore.md#two-simulators-that-talk).
+- **A new one's program** joins the simulator as any other: its option in
+  `configs/sim/fragment.config`, beside `CONFIG_PNUT_MESHCORE=y`
+  ([What it needs](mesh-provider.md#what-it-needs)). In each copy
   set the region, and `settings set radio lora.app org.example.mesh`. The
   shell's `radio listen` and `radio send` are then refused, as on a phone.
 - **The clear channel is checked here.** A copy that finds another sending
@@ -418,7 +446,9 @@ a receiver reads it in the packet's header.
 - **In a script:**
   [`tools/sim-lora-test.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/sim-lora-test.py)
   starts two copies in a folder of their own, types on their consoles and runs
-  the tool. Copy its way.
+  the tool.
+  [`tools/sim-mesh-test.py`](https://github.com/pnut-labs/pnut-os/blob/master/tools/sim-mesh-test.py)
+  takes that from it, and has the two talk over MeshCore. Copy its way.
 - **In a unit test:** `tests/unit/test_sim_radio.c` has several radios in one
   process (`g_radio_sim`, each with a `struct sim_radio_s`), sharing the file
   they are opened with, on a clock of the test's own.

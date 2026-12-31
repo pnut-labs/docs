@@ -12,6 +12,7 @@ The system partition is littlefs, at **`/var/lib`** (2 MB, see
 | `/var/lib/motion/steps` | today's steps |
 | `/var/lib/time` | Time's state: the last good time, and where it came from |
 | `/var/lib/contacts/` | Contacts: a file per contact, an index per folder, and the calls ([Contacts](../subsystems/contacts.md)) |
+| `/var/lib/mesh/` | the mesh layer: the owner's keys, sealed, and for each mesh its channels and its nodes, up to 64 KB of them ([The mesh layer](../subsystems/mesh.md#its-files)) |
 | `/var/lib/alarms` | the apps' alarms, one file ([Time](../subsystems/time.md)) |
 | `/var/lib/locale/` | the language pack in use and the code of the language chosen ([Languages](../system-ui/languages.md)) |
 | `/var/lib/ui/font` | the system UI's font pack chosen in Settings › Font ([Fonts](../system-ui/fonts.md#the-choices-file)) |
@@ -22,11 +23,11 @@ The system partition is littlefs, at **`/var/lib`** (2 MB, see
 | `/var/run/` | services' sockets (not on the flash) |
 | `/media/sd<n>` | a card, mounted FAT only, never formatted |
 
-Each place is a Kconfig option. Settings, Log, Messages and Time use
-`/tmp/...` by default, on the computer (tests, `sim`); the T-Deck Max's
-`fragment.config` moves them to `/var/lib` (`CONFIG_PNUT_SETTINGS_DIR`,
-`CONFIG_PNUT_LOG_DIR`, `CONFIG_PNUT_MESSAGES_DIR`,
-`CONFIG_PNUT_TIME_STATE`). Location's and Motion's
+Each place is a Kconfig option. Settings, Log, Messages, Time and the mesh
+layer use `/tmp/...` by default, on the computer (tests, `sim`); the T-Deck
+Max's `fragment.config` moves them to `/var/lib` (`CONFIG_PNUT_SETTINGS_DIR`,
+`CONFIG_PNUT_LOG_DIR`, `CONFIG_PNUT_MESSAGES_DIR`, `CONFIG_PNUT_TIME_STATE`,
+`CONFIG_PNUT_MESH_DIR`). Location's and Motion's
 (`CONFIG_PNUT_LOCATION_DIR`, `CONFIG_PNUT_MOTION_DIR`) are in `/var/lib`
 by default. The apps' folders are fixed paths in each app's code, not
 Kconfig options: see each app's page under Apps. So are the system UI's

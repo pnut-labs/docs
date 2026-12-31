@@ -20,11 +20,11 @@ The stacks, from the PSRAM (each program's Kconfig default, in bytes):
 
 | Stack | Bytes |
 |---|---|
-| `pnut_system`, `pnut_telephony`, `pnut_network`, `pnut_data`, `pnut_ui`; the Calendar, Reminders and Chess apps; a shell command | 8192 |
-| `pnut_media`, `pnut_radios`, `pnut_sensors`; the Messages, Phone, Clock, Notes, Files, Calculator, Radio, Weather and Twofold apps | 6144 |
+| `pnut_system`, `pnut_telephony`, `pnut_network`, `pnut_data`, `pnut_mesh`, `pnut_ui`; the Calendar, Reminders and Chess apps; a shell command | 8192 |
+| `pnut_media`, `pnut_radios`, `pnut_meshcore`, `pnut_sensors`; the Messages, Phone, Clock, Notes, Files, Calculator, Radio, Weather and Twofold apps | 6144 |
 | `pnut_boot`, for the moment it runs | 4096 |
 | a worker: libpnut's default, the radios' and the sensors' | 4096 |
-| a worker: the network's, the data program's, Notes', Files' | 6144 |
+| a worker: the network's, the data program's, the mesh layer's, MeshCore's, Notes', Files' | 6144 |
 | a worker: the Radio app's, Weather's | 8192 |
 | a worker: Chess's, for its search; `chessbench`'s thread, for the same | 16384 |
 | mobile data's pppd thread | 6144 |
@@ -32,6 +32,11 @@ The stacks, from the PSRAM (each program's Kconfig default, in bytes):
 The system UI's 8192 bytes leave room: it used 4496 at most through Home,
 Menu, its folders and a placeholder, measured on the device on
 2026-11-15, before the apps.
+
+**The mesh's two programs on the heap,** by the device's compiler, not
+measured on the phone: the layer 72 KB, 16 KB for its keys' file, and 70 KB
+for each mesh with 350 nodes; MeshCore 30 KB, and 53 KB for its own table of
+as many. They keep nothing in a static.
 
 A [job](loop.md#jobs), a background one too, runs on its worker's stack:
 a program whose jobs need more than 4096 bytes sets `stacksize` when it
