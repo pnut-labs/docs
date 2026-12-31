@@ -106,9 +106,12 @@ described on the board's page in the NuttX fork:
 ## Programs and calls
 
 !!! warning "`svc start` while it still stops"
-    `svc stop` answers `ok` as the program is asked to stop. Until it has ended,
-    `svc start` finds it running, does nothing, and answers `ok` too. Wait until
-    `svc state` says `stopped`.
+    `svc stop` answers `ok` as the program is asked to stop, not when it has
+    ended. A `svc start` that comes before that finds it running, does nothing,
+    and answers `ok` too: the program then stays stopped. In the simulator a
+    program ends so fast that this shows only now and then, with both commands
+    on one line or in a script. On a phone the telephony program switches the
+    modem off first, which takes seconds. Wait until `svc state` says `stopped`.
 
 !!! warning "A call without an answer keeps its place"
     A call that timed out counts among those under way until its late answer

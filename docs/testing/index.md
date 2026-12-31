@@ -231,7 +231,8 @@ is made up.
 **Broken packets.** What comes from the air comes from strangers.
 `test_mc_fuzz` gives 200,000 packets, random ones and spoiled vectors, to the
 readers, each in memory of its own size, so that one byte read too far is seen.
-They are the same in every run, and a failure prints the packet. `test_mc_traffic` gives 40,000 to the whole provider.
+They are the same in every run, and a failure prints the packet.
+`test_mc_traffic` gives 40,000 to the whole provider.
 
 ## Two simulators that talk
 
@@ -250,8 +251,8 @@ prints a line for each of its eleven steps: the identities, the public
 channel, a text to somebody who does not know the sender (three tries, then
 `no-answer`), texts between contacts, a lost receipt, `#name` channels, LoRa
 off, MeshCore's program stopped under a text, adverts, at least 200 broken
-packets, and both started again with their files. What each does stands above it in the
-script.
+packets, and both started again with their files. What each does stands above
+it in the script.
 
 It also fails when a program died and was started again, when the log has a
 warning or an error that is not expected, and when a line above debug has a
