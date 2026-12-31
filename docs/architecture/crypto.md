@@ -255,14 +255,17 @@ The job has the program's own list here, not a copy: so the loop leaves
 
 **The first start** has neither a file nor a secret. Make one with
 `pnut_keyfile_newsecret()`, have Settings keep it
-(`pnut_locks_settings_set_key_secret()`), and once Settings has answered,
+(`pnut_locks_settings_set_key_secret()`), and once Settings has answered OK,
 hand it to `pnut_keyfile_secret()`. Then wipe your copy (`pnut_wipe()`).
-With a secret but no file, the first save never came: keep that secret.
+With a secret but no file, the first save never came: keep that secret, and
+give it to Settings once more before the first save.
 
-!!! warning "Trap: the first save waits a few seconds"
-    Settings writes a new secret to the flash a second after its answer.
-    A power cut before that would leave a file whose secret is lost. So
-    wait some seconds before the first save.
+!!! info "Why Settings' answer comes late here"
+    A power cut must not leave a file whose secret is lost. So a secret with
+    `keep_on_reset` is answered once it is on flash, a second later or more.
+    An error means that it is not there: seal nothing with it. No answer: set
+    the same secret again
+    ([A secret that seals a file](../subsystems/settings.md#a-secret-that-seals-a-file)).
 
 ### Keeping a change
 

@@ -34,9 +34,11 @@ keeps every program's settings, by **owner** (a service's name) and key.
   in a struct kept up to date.
 - A target's defaults may differ: `configs/<target>/defaults.toml`,
   checked against the schemas at build time.
-- Changes are written to the owner's file a second after a burst of them
-  ends (`/var/lib/settings` on the device); the `settings` topic says what
-  changed.
+- Changes are answered at once, and written to the owner's file a second
+  after a burst of them ends (`/var/lib/settings` on the device); the
+  `settings` topic says what changed. A secret with `keep_on_reset` is
+  answered only once it is written
+  ([Settings](../subsystems/settings.md#a-secret-that-seals-a-file)).
 - A **secret** (a Wi-Fi passphrase) is sealed with XChaCha20-Poly1305 under
   Settings' own key (`secrets.key`); only the program that runs its owner
   reads it back, never the shell. A reset removes it with the owner's other
