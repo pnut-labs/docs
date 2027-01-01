@@ -13,7 +13,9 @@ SMS, and whatever other network a
 
 | Part | Code |
 |---|---|
-| The app: the inbox, a thread, sending, deleting, a message read whole | [`src/apps/messages/msgapp.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/msgapp.c) |
+| The app: its events, what it loads, sending, deleting | [`src/apps/messages/msgapp.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/msgapp.c) |
+| Its pages, each in a file that answers the page's own keys: the inbox, a thread, a message read whole | [`msg_inbox.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/msg_inbox.c), [`msg_thread.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/msg_thread.c), [`msg_whole.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/msg_whole.c) |
+| What it shares with Phone: initials, a number's grouping, a contact's name; the page for a LoRa node's key | [`src/apps/common/words.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/common/words.c), [`nodepage.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/common/nodepage.c) |
 | An SMS's length, as the composer writes it | [`sms.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/sms.c), by libpnut's count ([`pnut/sms.h`](../subsystems/messages.md#the-limit)) |
 | The Editor's text, written down and read back | [`src/apps/common/edtext.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/common/edtext.c) |
 | The program, its manifest | `main.c`, [`manifest.toml`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/messages/manifest.toml) |
@@ -36,7 +38,9 @@ A List of the conversations, newest first. Each row:
   yet);
 - its title (a channel's name), or the peer when it has none; the newest
   text, and its time, which the system UI writes:
-  the clock today, the day this year, the year before;
+  the clock today, the weekday for the six days before, then the day, and
+  the year alone for another year. In a thread the clock stands beside them
+  ("Mon 18:20");
 - bold while it has unread messages.
 
 The conversations are read whole when the inbox is shown, up to 200 (the
@@ -159,6 +163,6 @@ text, a peer and a number are never logged.
 | Test | Covers |
 |---|---|
 | `tests/unit/test_msgapp.c` | the app against a fake system UI and a fake Messages: the counter, the inbox and its pages, Empty, a thread and its older pages, sending, deleting asked first, the reply kept, Back, started again in its thread, Hidden and Shown, a change; a mesh's thread, its title, label and counter (`test_msgapp_mesh`), and one only to read (`test_msgapp_read_only`) |
-| `tests/unit/test_ui_messages.c` | a message read whole, drawn: `tests/screens/messages-whole*.png` |
+| `tests/unit/test_ui_messages.c` | the inbox, a thread and a message read whole, drawn by the real system UI: `tests/screens/messages-*.png` |
 | `tests/unit/test_ui_conv.c` | the Conversation template: bubbles, the composer, older pages, options on a bubble |
 | `tests/unit/test_messages.c` | the service; among its tests, who may read, send and delete |

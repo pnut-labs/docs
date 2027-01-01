@@ -25,8 +25,9 @@ The design is
 !!! warning "The movement does not reach the random numbers yet"
     The screen counts the movement, but the sensor's driver does not mix it in
     with the NuttX that pnut-os builds with today
-    ([Motion](../subsystems/motion.md#a-shake-for-a-new-key)). Your app's part
-    is the same either way.
+    ([Motion](../subsystems/motion.md#a-shake-for-a-new-key)). So the screen is
+    left out of the build (`PNUT_UI_SHAKE`), and `Shake` answers `NOT_SHOWN` at
+    once. Your app's part is the same either way.
 
 ## What your app does
 
@@ -44,7 +45,7 @@ The design is
 |---|---|---|
 | `DONE` | the owner shook the phone for long enough | makes the key now |
 | `SKIPPED` | they chose Skip | makes the key now |
-| `NOT_SHOWN` | no motion sensor that works, or it failed on the way | makes the key now |
+| `NOT_SHOWN` | no motion sensor that works, it failed on the way, or the system was built without the screen | makes the key now |
 | `CANCELLED` | Back, Home, your app went behind, or a call kept the screen from being seen | **makes nothing** |
 
 The key itself is made as ever, with

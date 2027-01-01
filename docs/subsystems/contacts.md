@@ -180,6 +180,10 @@ What an id looks like is libpnut's to know, for any program:
 | `pnut_node_typed()` | the id in what the owner typed: a key with spaces and new lines, or a MeshCore link (`meshcore://contact/add?...&public_key=...`). It also says how many digits there are so far, of how many |
 | `pnut_node_spaced()` | an id whole, in fours, to compare with another phone's |
 | `pnut_node_short()` | its start and its end, "C3D4 0123 … 89AB" |
+| `pnut_node_brief()` | its first four digits, "C3D4", to stand after a name that a node sent |
+| `pnut_node_has_key()` | whether the id is the node's public key, whole: what the owner can compare with the other phone's |
+| `pnut_node_link()` | a link for somebody else's phone to add the node from. A name or kind that is not known is left out: pnut-os reads such a link, MeshCore's own app was not tried with one |
+| `pnut_node_which()` | which mesh a text typed or pasted is of, and of how many it could be |
 
 ```c
 #include <stdio.h>
@@ -205,8 +209,13 @@ static bool key_line(FAR const char *text, FAR char *line, size_t size)
 ```
 
 - A link's name is not given: whoever sent the link wrote it.
-- A short id tells nodes apart on a screen, and proves nothing. Show the whole
-  one where the owner compares.
+- A short id tells nodes apart on a screen, and proves nothing; four digits
+  prove less still. Show the whole one where the owner compares.
+- **Whether two names are the same,** capitals and the spaces around them left
+  out, `pnut_name_same()` of
+  [`pnut/name.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/name.h) says: for a name that a
+  stranger sent beside one of the owner's own. It compares letters, not their
+  looks: a Cyrillic letter in a Latin name makes another name.
 - Never log an id whole.
 
 ## Where it keeps them

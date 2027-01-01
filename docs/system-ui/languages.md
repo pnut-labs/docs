@@ -118,6 +118,10 @@ the app's domain with `dgettext()`: Messages' service in
 `org.pnut.messages`, the missed calls' notices in `org.pnut.phone`,
 Time's alarm notices in the app the alarm is for.
 
+A file that two apps build, such as `src/apps/common/words.c`, has its strings
+in the catalogue of each: list it in `I18N_COMMON`, which both domains name. A
+test of the tools fails for an app whose Makefile builds such a file without it.
+
 `pnut/daynames.h` gives each name in four forms: short ("Tue", "Sep"),
 full ("Tuesday"), the initial over a month's grid ("T"), and a month's
 name inside a date, which some languages decline (Polish "września").
