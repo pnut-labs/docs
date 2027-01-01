@@ -163,8 +163,10 @@ Text that was submitted, with
   Home, or to another app, does not count.
 
 A key typed in the developer's shell is nobody's own, and an echo of what is
-typed is no press. If the owner answers a question of yours first ("Replace
-your key?"), it is that answer that counts.
+typed is no press. Nor is a Back that cancelled the shake and is held on: your
+app is told nothing of it until the key is let go and pressed again. If the
+owner answers a question of yours first ("Replace your key?"), it is that answer
+that counts.
 
 !!! info "Why only after a press"
     The screen comes over whatever the owner does, and looks like the system's

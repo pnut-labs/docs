@@ -213,7 +213,9 @@ agrees to has to be what they see. So a name is refused, `BAD_CHANNEL`, where it
 - has a character that nobody sees, or one that turns the writing's direction;
 - is no valid UTF-8, or has more than 32 bytes.
 
-Names written from right to left work, and so do emoji. A channel joined before
+Names in any script are taken, written from right to left too, and so are emoji.
+The unseen joiners that Persian and many of India's languages are spelled with
+are taken where a word has them, and refused elsewhere. A channel joined before
 there was this rule keeps its name.
 
 **For a name of your own,** from a link, a file or the air, libpnut has the
@@ -235,9 +237,12 @@ same check:
   either end, a plain one neither. Between letters it takes any.
 - **It goes by Unicode 15.1:** control and format characters, and all others
   that Unicode says to leave out of the picture. Those that an emoji is made
-  with are taken where an emoji has them. The comment above the function says
-  which are taken, and which honest names it refuses all the same, such as one
-  with the flag of England, Scotland or Wales.
+  with are taken where an emoji has them, and the two joiners (U+200C, U+200D)
+  where the rule for the names of the Internet has them
+  ([RFC 5892](https://www.rfc-editor.org/rfc/rfc5892), Appendix A.1 and A.2),
+  within one script. The comment above the function says which are taken, and
+  which honest names it refuses all the same: a few spellings of Marathi,
+  Bengali, Odia and others, and the flags of England, Scotland and Wales.
 - **It does not say** that the name is short enough, that a font has its letters
   ([How a name is shown](../system-ui/fonts.md#how-a-name-is-shown)), or that no
   other name looks the same.

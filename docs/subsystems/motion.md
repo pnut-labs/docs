@@ -39,6 +39,9 @@ An item comes every 250 ms, while you give credit:
 - `still_ms`: how long without any. It is 0 while the phone moves, and for the
   first half second after.
 
+Both are 0 in a stream's first half second: it is not known yet whether the
+phone moves. Hold on to what the stream before said.
+
 **It lasts 2 minutes at most.** Then Motion ends the stream, whether the phone
 moves or not, with the status `ENDED`: its time is over, and nothing failed. A
 screen that still needs it asks again at once, and adds up what the streams
