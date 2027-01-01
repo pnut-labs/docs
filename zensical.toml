@@ -71,6 +71,7 @@ nav = [
   { "Apps" = [
     { "Writing an app" = "apps/index.md" },
     { "Permissions" = "apps/permissions.md" },
+    { "A shake for a new key" = "apps/shake.md" },
     { "Your first app" = [
       "apps/tutorial/index.md",
       { "1. The folder, the manifest, the program" = "apps/tutorial/program.md" },

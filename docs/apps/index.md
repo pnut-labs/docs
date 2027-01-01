@@ -214,6 +214,10 @@ worker. Work that computes for long, a game's search for a move, goes to a
 [background job](../architecture/loop.md#background-jobs), which keys and the
 screen never wait for: [Chess](chess.md#the-phones-move) thinks in one.
 
+**An app that makes a key which has to last,** or a password, has the owner
+shake the phone first: [A shake for a new key](shake.md) says what to call,
+when it is refused, and what to do then.
+
 **An app that fetches data** shows the last answer at once and says how old
 it is, asks for a new one when that is due, and lets no failure take the old
 one's place: [Weather's page](weather.md#the-last-answer-and-its-age) says

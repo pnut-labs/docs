@@ -133,6 +133,8 @@ In the system UI the question is a sheet over whatever is on screen:
 - never while the owner types; asked once the field is left;
 - never over an open Options menu, nor over an app's own sheet that waits
   for the owner; asked once it closes;
+- never while the owner [shakes the phone](../apps/shake.md); asked once that is
+  over;
 - no answer is highlighted at first, so Enter does nothing until the owner
   moves to one; the letters are **Y**, **U** and **N**;
 - it takes no key or tap until the glass has shown it, and for **500 ms**
@@ -455,10 +457,10 @@ as Latin ones are.
 
 !!! warning "Trap: the UI's descriptors"
     The system UI's loop watches a fixed number of descriptors, `UI_FDS`
-    in `src/ui/main.c`: 29 of its own (Notifications' client and topic
-    among them, and the call screen's 7), one for each connection the
-    apps' service takes (`CONFIG_PNUT_LIB_CONNS`, 8 by default) and 2 to
-    spare, 39 in all.
+    in `src/ui/main.c`: 31 of its own (Notifications' client and topic
+    among them, the call screen's 7, and 2 while the phone is shaken for a
+    key), one for each connection the apps' service takes
+    (`CONFIG_PNUT_LIB_CONNS`, 8 by default) and 2 to spare, 41 in all.
     Past that a watch fails (`-EBUSY`): an app's connection is closed as
     it is accepted, logging nothing, and the app tries again later. A
     client or topic added to the system UI goes into that count (see

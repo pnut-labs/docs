@@ -25,8 +25,9 @@ It needs what `make test` makes first. `make gen minimp3` is enough for
 a test of the programs' code (every test compiles libpnut's MP3
 decoder, which reads minimp3); the system UI's tests (`test_ui_*`) need LVGL and
 the fonts and icons too, and the tests that translate (`test_ui_langs`,
-`test_ui_weather`, `test_weather_words`, `test_daynames`, `test_units`) the
-packs: after one `make test`, all of it is there.
+`test_ui_weather`, `test_ui_notif_set`, `test_ui_shake`, `test_weather_words`,
+`test_daynames`, `test_units`) the packs: after one `make test`, all of it is
+there.
 
 The simulator has the system, data and radios programs, the mesh's two and the
 shell, but no system UI: `configs/sim/fragment.config` turns on
@@ -184,13 +185,14 @@ unit job went from about 38 to about 22 minutes):
   them, linked into every test: a function that is not static needs a
   name no other app uses. `main.c` is compiled only by the device's
   build: `tdeck-max` is the one target with the system UI and the apps.
-- A test with flags of its own (`TEST_CFLAGS`) compiles every source
-  itself, with them: the gettext tests (`test_ui_langs`, `test_language`,
-  `test_daynames`, `test_units`, `test_ui_weather`, `test_weather_words`),
-  and `test_http`, `test_fetch`, `test_weather_fetch` and `test_weather_app`
-  (which wrap `connect()` and `getaddrinfo()`) and `test_keyfile` (which fails
-  the calls that write a file, each at the step it asks for) among them. A
-  test's own extra files go in `TEST_SRCS`.
+- A test with flags of its own (`TEST_CFLAGS`) compiles every source itself,
+  with them: the gettext tests (`test_ui_langs`, `test_language`,
+  `test_daynames`, `test_units`, `test_ui_weather`, `test_ui_notif_set`,
+  `test_ui_shake`, `test_weather_words`), and `test_http`, `test_fetch`,
+  `test_weather_fetch` and `test_weather_app` (which wrap `connect()` and
+  `getaddrinfo()`) and `test_keyfile` (which fails the calls that write a file,
+  each at the step it asks for) among them. A test's own extra files go in
+  `TEST_SRCS`.
 - `test_mc_fuzz`, `test_mc_crypt` and `test_mc_channel` are built with GCC's
   checks of memory and of undefined behaviour
   (`-fsanitize=address,undefined`). The first compiles every source so, more
@@ -271,10 +273,10 @@ one with `tests/screens/<name>.png`, pixel for pixel
 a change meant to show, and removes those no test draws any more: the
 pull request shows the change as images.
 
-- `tests/screens/pl-*.png` and `fr-*.png` are the system UI and Chess in
-  Polish and French, drawn by `test_ui_langs`, and Weather, by
-  `test_ui_weather`, from the packs `make packs` builds
-  ([Languages](../system-ui/languages.md)).
+- `tests/screens/pl-*.png` and `fr-*.png` are the system UI and Chess in Polish
+  and French, drawn by `test_ui_langs`, Weather, by `test_ui_weather`, and the
+  [shake's screen](../apps/shake.md), by `test_ui_shake`, from the packs
+  `make packs` builds ([Languages](../system-ui/languages.md)).
 - `tests/screens/boot.png`, drawn by `test_ui_boot`, is also the boot
   screen's picture: the build turns it into the device's
   `/etc/pnut/boot.pbm`. A font change fails the screens check until it is

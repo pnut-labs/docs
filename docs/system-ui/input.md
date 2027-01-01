@@ -98,8 +98,9 @@ E into the primary action. A key of the shell's never ends a key the
 owner holds. Any key the owner presses, a modifier included, ends
 whatever the shell holds or repeats, and nothing more is sent for it.
 
-A screen reads the mark with `input_injected()` while a key is handed
-out. The events an app gets say it as `by_hand` (below). On a
+A screen reads the mark with `input_injected()` while a key is handed out. The
+events an app gets say it as `by_hand` (below), and a key of the shell's brings
+no [shake for a new key](../apps/shake.md#when-it-is-refused). On a
 [permission's sheet](../apps/permissions.md) a key of the shell's neither
 allows nor highlights an answer: it may only refuse, or go back.
 

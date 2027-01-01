@@ -256,9 +256,9 @@ again.
   it every channel's key and the other meshes' identities. Tell the owner so
   before.
 
-RFC 0039 has the owner shake the phone before a key is made
-([Motion](motion.md#a-shake-for-a-new-key) counts that). The layer does not
-check it: that is its caller's part.
+**Before the call,** have the owner shake the phone, for the first identity and
+for each new one ([A shake for a new key](../apps/shake.md)). Make the identity
+unless they cancelled. The layer does not check it: that is its caller's part.
 
 The first identity ever takes longer, about 2 s in the simulator: the secret
 that seals the file goes to the flash before anything is sealed with it.

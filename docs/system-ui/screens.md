@@ -14,6 +14,7 @@ Its screens are a **stack**, Home at the foot:
 | Wi-Fi, a network's join | `scr_wifi.c`, `scr_join.c` |
 | Cellular | `scr_cell.c` |
 | The SIM PIN, over any screen while the SIM asks | `scr_pin.c` |
+| The phone shaken for a new key, over the page or the app that asked ([A shake for a new key](../apps/shake.md)) | `scr_shake.c` |
 | An app not built yet: "Not available yet" | `scr_unavailable.c` |
 | An app's screen, in a template | `app.c`, `tpl_*.c` |
 
