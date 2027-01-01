@@ -78,6 +78,7 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | **ReadText** | any app connected | a chunk of the text an Editor sent up |
 | **Resume** | any app connected | the app's resume token |
 | **Ask** | any app connected; a sheet comes for the open one alone | a permission its manifest names: the owner's answer, or a sheet to come ([Permissions](../apps/permissions.md)) |
+| **Shake** | the open app, after a person's own press in it | the system's screen that has the owner shake the phone before a key is made ([A shake for a new key](../apps/shake.md)) |
 | **Leave** | any app connected | the app is done: its screen and sheet go |
 
 | Event | When |
@@ -90,6 +91,7 @@ system UI sends **events** down Open's stream, as the app's credit allows.
 | **Hidden**, **Shown** | the app went behind, and came back on top |
 | **Notified** | the owner opened one of its notifications while it runs ([Notifications](../subsystems/notifications.md#in-the-system-ui)) |
 | **Permission** | the owner's answer to Ask, or a change of it in Settings |
+| **Shaken** | how the shake that was coming ended |
 | **Stop** | save and exit |
 
 Every event about a screen names it, so that an app can drop one about a
@@ -274,8 +276,8 @@ Some events must be answered:
 
 - the **first screen** after Welcome, **Shown**, **Page needed** and
   **Back**. Each is answered by a Show that is drawn (a screen, or a sheet
-  such as a Confirm), by Rows taken for the page asked, by Bubbles, or by
-  Leave;
+  such as a Confirm), by Rows taken for the page asked, by Bubbles, by a
+  [Shake](../apps/shake.md) whose screen comes, or by Leave;
 - **a move on a [Grid](templates.md#grid)**, by an Update of the grid, or a
   Show;
 - **a square chosen, a move or a Text of a [Board](templates.md#board)'s**, by
@@ -360,6 +362,7 @@ shows the same for a Confirm before level 7.
 | Stop's deadline; a task's exit after Leave | 3 s; 3 s |
 | An app's changes gathered; its screen drawn at most every | 1 s; 2 s |
 | An Editor's text sent up after a pause; at most every | 2 s; 10 s |
+| A press of the owner's that may bring a [shake](../apps/shake.md) | 10 s |
 | A resume token; apps whose token is kept | 512 bytes; 4 |
 | Crashes in a row that disable an app; apps counted | 3; 4 |
 | A manifest; an app's id | about 3 KB; 63 bytes |

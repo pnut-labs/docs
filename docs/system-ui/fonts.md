@@ -512,8 +512,9 @@ font. `--fallback` sets it.
 ## How a name is shown
 
 What comes from outside is shown by one of two rules. **A name** goes
-through `describe_name()`: a network's, an operator's, an app's own name
-(the system UI's own screens that show it call it as `app_name()`). **An app's text**
+through `describe_name()`: a network's, an operator's, an app's own name, in the
+phone's language where the app's catalogue has it (the system UI's own screens
+that show it call it as `app_name()`). **An app's text**
 goes through `describe_text()`: the titles it gives its screens, its
 rows, messages, notifications, questions and hints (the templates call
 it as `app_text()`). A title often holds the owner's own words, a
@@ -809,7 +810,8 @@ default back at the next start.
     list as bytes, even a character every Pnut face draws.
 
 !!! warning "Trap: an app's name is a name"
-    The app's own name, from its manifest, goes through `describe_name()`,
+    The app's own name, from its manifest or its catalogue, goes through
+    `describe_name()`,
     as a network's name does, wherever the system UI shows it: the
     notification permission question, Settings › Notifications, the
     notification centre (its headings and its "Couldn't open" line), and

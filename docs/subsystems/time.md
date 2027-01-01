@@ -9,6 +9,9 @@ and, beside it, the apps' alarms (below).
   the owner's own time only when there is none. Each source reports on a
   topic (`network_time`, `gnss_time`), stamped with when it was taken; a
   held reading needs *another* source to agree.
+- **Who may set it:** the system UI, and a command typed in the developer's
+  shell ([`clock`](../getting-started/shell.md#clock)). Both set the owner's
+  own time, so the next reading of a source takes its place.
 - **The zone**: an IANA name in a setting, one of the tz database's
   `zone.tab` (about 420) or UTC, each with its current POSIX rule (summer
   time included), in a table kept in the source (`src/lib/tz_zones.c`,

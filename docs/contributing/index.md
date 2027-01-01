@@ -14,9 +14,9 @@ this page says where to start.
 What `master` has today:
 
 - **The services**, in a few programs: the modem (SIM, calls, SMS, mobile
-  data), Wi-Fi, LoRa, GNSS, the motion sensors, the vibration motor, the
-  speaker, settings, the clock and alarms, notifications, firmware
-  updates
+  data), Wi-Fi, LoRa with the MeshCore mesh on it (its screens are not built
+  yet), GNSS, the motion sensors, the vibration motor, the speaker, settings,
+  the clock and alarms, notifications, firmware updates
   ([Subsystems](../subsystems/startup.md), and the
   [Interfaces](../interfaces/index.md)).
 - **The system UI** on the e-paper screen: Home, Menu, Settings, the

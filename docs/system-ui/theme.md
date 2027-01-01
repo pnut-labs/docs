@@ -47,6 +47,7 @@ came later:
 | 0 | the set before the number was there |
 | 1 | the weather conditions, and the 44 px size of every icon |
 | 2 | `plus`, for a row that makes a new one |
+| 3 | `shake`, a phone shaken |
 
 **The weather conditions**, for any app that shows weather
 ([Weather](../apps/weather.md) does). They are drawn for 14 px and up:

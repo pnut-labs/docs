@@ -73,7 +73,9 @@ The app translates in its own domain, its id
     ```
 
 2. `make po` writes `po/org.example.tally/pl.po` and `fr.po` with every
-   string marked. Give each new catalogue the `Language:` and
+   string marked, and the app's name from its manifest
+   ([The name in other languages](../index.md#the-name-in-other-languages)).
+   Give each new catalogue the `Language:` and
    `Plural-Forms:` lines of the other catalogues of its language
    (`po/org.pnut.twofold/pl.po`): `make po` writes a new catalogue
    without them, and a plural needs them.
@@ -85,9 +87,14 @@ The app translates in its own domain, its id
 
 The tile's name, `N_("Tally")` in `src/ui/apps.c`, is the system UI's
 string, not the app's: `make po` adds it to `po/pnut-ui/pl.po` and
-`fr.po`, and it is translated there too. Tally's Polish catalogue:
+`fr.po`, and it is translated there too, in the same words as in Tally's own
+catalogue, or `test_ui_names` fails. Without its line in `I18N_DOMAINS` the app
+would be in English, and `make test` fails. Tally's Polish catalogue:
 
 ```po
+msgid "Tally"
+msgstr "Licznik"
+
 msgid "Cups of tea"
 msgstr "Filiżanki herbaty"
 
@@ -99,9 +106,6 @@ msgstr "Piętra po schodach"
 
 msgid "Birds seen"
 msgstr "Widziane ptaki"
-
-msgid "Tally"
-msgstr "Licznik"
 
 msgid "Add"
 msgstr "Dodaj"

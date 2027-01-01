@@ -3,11 +3,9 @@
 Messages, in the data program, is the device's one store of text messages:
 SMS, a mesh's, and those of any other network
 ([RFC 0029](https://github.com/pnut-labs/design/blob/master/rfcs/0029-messages.md)).
-A **transport** carries them: a program that hands Messages what it
-received, and takes what is to be sent. Telephony's `sms` is the only one
-today; the LoRa meshes' come with the mesh layer
-([RFC 0039](https://github.com/pnut-labs/design/blob/master/rfcs/0039-mesh.md)),
-which is not built yet.
+A **transport** carries them: a program that hands Messages what it received,
+and takes what is to be sent. Telephony has `sms`; [the mesh layer](mesh.md)
+has one for each LoRa mesh, such as MeshCore's `org.pnut.mesh.mc`.
 
 This page is for whoever writes a transport, or a program that reads or
 sends messages. The app the owner sees is [Messages](../apps/messages.md).
@@ -20,6 +18,7 @@ limit.
 | The service, module `messages` | [`src/data/messages.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/data/messages.c) |
 | The files and their index | [`src/data/store.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/data/store.c) |
 | The transport `sms` | [`src/telephony/transport.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/telephony/transport.c) ([Telephony](telephony.md)) |
+| The meshes' transports | [`src/mesh/mesh_carry.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/mesh/mesh_carry.c) ([The mesh layer](mesh.md#what-messages-is-told)) |
 | An SMS's length, for any program | [`pnut/sms.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/sms.h) |
 | The shell | `messages` ([`src/commands/messages.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/commands/messages.c)) |
 
@@ -84,6 +83,8 @@ is now (below).
   a group. A message of a kind left out is refused.
 - **A unit or a receipt** this Messages does not know is refused (`INVALID`):
   it is not taken for bytes, or for none.
+- **`clean`** set: your network cannot carry any text as it is, so only
+  [clean ones](#clean-texts) are to come. Left out, as by SMS, any text comes.
 - **At every connection:** Messages' program may start again, and a
   registration goes with its connection.
 - **Again on the same connection,** the transport is described anew: for a
@@ -130,7 +131,9 @@ group, when it was sent (seconds since 1970), hops, signal.
   `again`. So after a timeout, or a restart, deliver the same message with
   the same key.
 - **Each delivery says what the conversation is:** `group` and `public` as
-  they are now. An empty `title` leaves the one it has.
+  they are now. An empty `title` leaves the one it has, and then `public` can
+  be set, not taken back: whoever lost a channel's title may have lost that
+  mark too.
 - **One at a time.** Eight jobs wait for the store, the system UI's among
   them; one more is *Busy*.
 - **Refused `FULL`,** the message is still the transport's: SMS leaves it in
@@ -160,10 +163,14 @@ or a short code:
 | Code | Means |
 |---|---|
 | `no-answer` | no receipt after its tries |
-| `radio-busy` | the channel stayed busy |
+| `radio-busy` | the channel was busy at each of its tries: nothing went out |
 | `air-time` | the hour's time on the air is used up |
 | `switched <name>` | the mesh or program of that name has the radio |
-| `too-long`, `unsupported`, `transport removed`, and the words "the message cannot be read" | Messages' own |
+| `off` | LoRa is off |
+| `airplane`, `no-region` | airplane mode; no region confirmed |
+| `no-identity`, `keys-lost`, `keys-newer` | the owner has no identity on that mesh yet; it cannot be read; a newer pnut-os wrote it |
+| `not-sent` | it could not go for another cause, which the log says |
+| `too-long`, `unsupported`, `bad-text`, `transport removed`, and the words "the message cannot be read" | Messages' own |
 
 The system UI does not word the codes yet: it shows none of them.
 
@@ -171,6 +178,10 @@ The system UI does not word the codes yet: it shows none of them.
 
 - A message **delivered** stays delivered. `SENT` or `FAILED` told after that
   is answered OK, and changes nothing.
+- **A receipt that comes after the failure** still counts: `DELIVERED`, or
+  `SENT`, told of a failed message replaces that. "Couldn't send" is taken back,
+  unless another message of the conversation is failed. How late is the
+  transport's to say: the mesh layer takes a receipt for 10 minutes.
 - `FAILED` for a message that was sent again since, and still waits, is
   answered OK too, and changes nothing.
 - A message deleted since is *Not found*: drop it.
@@ -185,13 +196,39 @@ the next registration still says what became of it.
 
 ### 6. Describe groups
 
-`Describe` says a conversation's kind, title and `public` when no message
-says so: a channel renamed. Here an empty title takes the title away. While
-the peer has no conversation it is *Not found*.
+`Describe` says what a peer is, a group or not, its title and `public`, when no
+message says so. **Describe each group at each registration, and as its name
+changes.** Nothing else is needed:
 
-**Describe each group at each registration.** Where nothing changed, nothing
-is written; and a phone that went back to an older firmware for a while may
-have lost it ([Going back](#going-back-to-an-older-firmware)).
+- **A peer that nobody wrote to yet** may be described too. Messages remembers
+  it, and its conversation is a group, titled and public from its first message
+  on, whoever writes that: the owner too, while the transport is quiet or its
+  program is not running.
+- **What you described wins.** `Send` need not say `group` for such a peer, and
+  one that you said is a person stays one.
+- **Where nothing changed, nothing is written.** A phone that went back to an
+  older firmware for a while may have lost it
+  ([Going back](#going-back-to-an-older-firmware)).
+- **An empty title** takes the title away here. A peer described as nothing (no
+  group, no title, not public) is forgotten.
+
+Peers without a conversation are remembered **in memory alone**, as long as the
+transport is registered, also while its program is gone. They go with
+`RemoveTransport`, and as Messages' program starts again, after which every
+transport registers and describes anyway.
+
+There is room for **128**, all transports' together. Past that, the transport
+that has the most loses the one it described longest ago: with two that
+describe, each is sure of 64. One that was lost shows its peer in place of a
+name, until it is described again.
+
+A conversation that is **deleted** is remembered the same way, where it had a
+title or was public: begun again, it has its name.
+
+!!! info "Why not only as a message comes"
+    The first text into a channel is often the owner's, and the mesh may be off
+    then. Its conversation would have the channel's id for a name, and be a
+    person's, not a group's.
 
 ### 7. Remove it
 
@@ -631,8 +668,9 @@ The code is `pnut.MessagesError`'s, in the error's detail
 | *Denied*, `UNREGISTERED` | a transport's request on a connection that has not registered it | register |
 | *Busy*, `UNREGISTERED` | the transport is being removed | wait for `RemoveTransport`'s answer |
 | *Unavailable*, none | `RemoveTransport`, when the transport registered again before it was done | nothing: it is registered. To remove it, ask again |
-| *Invalid*, `INVALID` | something needed is missing; a kind of conversation the transport has not; `SendAgain` for a message that neither failed nor is `UNCONFIRMED`; no transport named on a connection that carries several | change the request |
+| *Invalid*, `INVALID` | something needed is missing, a peer in `Describe` among them; a kind of conversation the transport has not; `SendAgain` for a message that neither failed nor is `UNCONFIRMED`; no transport named on a connection that carries several | change the request |
 | *Invalid*, `TOO_LONG` | the text is over the limit | shorten it |
+| *Invalid*, `BAD_TEXT` | a character is broken, or one that nobody sees, and the transport takes only [clean texts](#clean-texts) | take it out |
 | *Denied*, `READ_ONLY` | sent to a transport that was removed | nothing |
 | *Unavailable*, `FULL` | the store has no room | a transport keeps the message, and delivers it later |
 | *Not found*, `NOT_FOUND` | no such conversation or message, or not one you may see | drop it |
@@ -641,11 +679,13 @@ The code is `pnut.MessagesError`'s, in the error's detail
 ## Sending from an app
 
 1. The app's line in `etc/pnut/programs` has `+messages.send.<transport>`.
-2. `Transports` says which there are, how each is, and its limits. Any
-   program may ask. Read it again when the topic says `states`.
+2. `Transports` says which there are, how each is, its limits, and whether it
+   takes only clean texts (`clean`). Any program may ask. Read it again when the
+   topic says `states`.
 3. `Send` gives the transport, the peer, the text, and `group` for the first
-   message into a group. A conversation that is there already is what it is,
-   whatever `Send` says.
+   message into a group. A conversation that is there already is what it is, and
+   one to come what its transport [described](#6-describe-groups), whatever
+   `Send` says.
 4. The answer comes once the message is stored, and does not wait for the
    network. Its `status` is `QUEUED`, `SENDING`, or `FAILED` with the
    `reason`.
@@ -659,8 +699,8 @@ means only Messages' own 1530 bytes, which are the most in any case. A longer
 text is refused, `TOO_LONG`, and not stored.
 
 A message queued before its transport was there to say its limits is checked
-as it would go: it fails with `too-long`, or with `unsupported` for a group
-where the transport has none.
+as it would go: it fails with `too-long`, with `bad-text`, or with `unsupported`
+for a group where the transport has none.
 
 `pnut_sms_count()` counts a text as SMS, for a counter under a field:
 
@@ -682,6 +722,29 @@ static void counter(FAR const char *text, FAR char *out, size_t size)
 A text with only GSM's characters has 160 in one part, and 153 in each of
 several. One letter outside them, a Polish or a Cyrillic one, and the whole
 text counts 70, or 67.
+
+### Clean texts
+
+SMS takes any text. A mesh does not: its nodes would show a broken character as
+something else, or drop the whole text. Its transport says so as it registers
+(`clean`). `Send` then refuses a text that is not clean, `BAD_TEXT`, and stores
+nothing, so whoever wrote it sees that at once. A clean text is
+
+- valid UTF-8,
+- with no character under U+0020 but the new line, so **without a tab**,
+- and none of U+007F to U+009F.
+
+Characters above those that nobody sees either, such as a zero width space, are
+taken.
+
+- **Look before you send,** by the `clean` of `Transports`, or say what the
+  refusal says: "Not sent" alone does not tell the owner why, as the character
+  may not show. The Messages app says "Not sent: character not allowed".
+- **One queued before its transport registered,** and one from before this rule
+  that is sent again, are checked as they would go. `Send` and `SendAgain` have
+  answered OK by then, and the message fails a moment later, `bad-text`.
+- **Texts that come in** are not held to it: they are put right by whoever
+  delivers them.
 
 ## Who may do what
 
@@ -779,7 +842,8 @@ passes over:
 can travel, and how each way is now; `messages show` gives a conversation's
 messages with their status, hops, signal and receipt. `messages send` and
 `messages again` say what became of the message: "Now queued", or "Now failed"
-with the reason. On a phone in use both really send. See
+with the reason. `messages send -g` begins a conversation with a group that its
+transport has not described. On a phone in use both really send. See
 [The shell](../getting-started/shell.md#messages).
 
 A text, a peer, a sender and a title are never logged, at any level.
@@ -787,11 +851,14 @@ A text, a peer, a sender and a title are never logged, at any level.
 ## Testing
 
 - `tests/unit/test_transports.c`: a program that plays a mesh, with two
-  transports. Registering, the limits, each state, a connection that goes,
-  removal while the flash fails, and who may do what, by a programs' table of
-  the test's own. A new transport's tests can start from it.
+  transports. Registering, the limits, clean texts, each state, a connection
+  that goes, removal while the flash fails, and who may do what, by a programs'
+  table of the test's own. A new transport's tests can start from it.
 - `tests/unit/test_messages.c`: the service with SMS, its store and its
   notifications.
 - `tests/unit/test_store.c`: the files: cut, damaged, full, rewritten, a
   group's oldest gone, and read as the older firmware reads them.
+- `tests/unit/test_mesh_carry.c`: the mesh layer's transports against the real
+  Messages, which is busy, fails to write, and starts again at every step.
+- `tests/unit/test_messages_cmd.c`: the shell's command.
 - `tests/unit/test_sms.c`: the count of an SMS, among them.

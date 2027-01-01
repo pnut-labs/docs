@@ -35,13 +35,14 @@ the generated `_fail()`, and the wait too with `_fail_wait()`.
 
 ## Permissions
 
-`option (pnut.permission) = "radio.lora"` on a method names the permission
-its caller needs. It shows on the interface's page, but the library does
-not check it. The service does: it asks Service states' Who, with the
-caller's pid and the permission's name, and refuses a caller without it
+`option (pnut.permission) = "radio.lora"` on a method names the permission its
+caller needs. It shows on the interface's page, but the library does not check
+it. The service does: it asks Service states' Who, with the caller's pid and
+the permission's name, and refuses a caller without it
 ([Service states](../subsystems/service-states.md#the-methods)). Radio,
-Contacts and Messages do so; Motion's `motion.activity` is named and not
-checked yet. A program has the permissions that `etc/pnut/programs` gives it
+Contacts, Messages and the mesh layer do so, and Motion for `motion.shake`;
+its `motion.activity` is named and not checked yet. A program has the
+permissions that `etc/pnut/programs` gives it
 ([The programs' table](../subsystems/service-states.md#the-programs-table)).
 
 A permission that ends in `.*` is a family: `messages.send.*` is
@@ -62,6 +63,13 @@ for the answers it owes; one more than 8 waiting is answered busy.
 !!! warning "Trap: many calls at once"
     A loop that sends a call per item of a list runs out after 8. Send as
     there is room and go on as answers come back.
+
+!!! warning "Trap: a call without an answer keeps its place"
+    A call that timed out still counts among the 8 that a service takes on a
+    connection, and a stream whose opening timed out among the client's own 8,
+    until the late answer comes or the connection ends. Past them every call
+    is refused as busy, with no `pnut.Error`. Where a service has gone silent,
+    close the connection and make another.
 
 !!! warning "Trap: every call needs its answer handler"
     A call made with no handler is refused (`-EINVAL`), even when its
@@ -98,8 +106,8 @@ A client may give a stream up before the service has answered: by a cancel,
 or because the opening timed out. libpnut then waits for the late answer and
 ends the stream at the service too. Until that answer comes, the stream
 takes one of the client's calls in flight. A service with one caller at a
-time, as Radio is, may answer a new stream with busy meanwhile, the same
-program's too: ask again a little later.
+time, as Radio is, refuses a new stream meanwhile, the same program's too: ask
+again after the error's `wait_s`.
 
 ## Events
 

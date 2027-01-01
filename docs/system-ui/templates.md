@@ -354,9 +354,10 @@ static void invite_build(FAR struct games_s *d,
 }
 ```
 
-- **The heading starts with the app's name,** in capitals. The system UI
-  writes it, and the app cannot leave it out or change it. The app's own
-  words follow (`heading`, 32 bytes), in the room the name leaves.
+- **The heading starts with the app's name,** in capitals and in the phone's
+  language. The system UI writes it, and the app cannot leave it out or change
+  it. The app's own words follow (`heading`, 32 bytes), in the room the name
+  leaves.
 - **Keys:** W and S move; Enter, E and Select choose; an answer's letter
   chooses it at once, and so does a tap on its row. The app is told
   **Answer chosen**, with the answer's id as `option`. Back is
