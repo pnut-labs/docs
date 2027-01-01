@@ -297,18 +297,22 @@ names a mesh by its id, such as `org.pnut.mesh.mc`; without it, it is the one
 that is on.
 
 - **`mesh`** alone: which mesh is on and its state, the owner's node, how many
-  nodes were heard. It may say what was before for up to 2 s;
-  `messages transports` is right at once. With no mesh program it says so
-  after 5 s.
+  nodes were heard: those never heard do not count. It may say what was before
+  for up to 2 s; `messages transports` is right at once. With no mesh program it
+  says so after 5 s.
 - **`nodes`** shows the newest 20, or n, the one heard last first. A node
   takes two lines, its whole id first, to be copied into `contacts add` or
-  `messages send`. Times are UTC.
+  `messages send`. Times are UTC. A node that was never heard says so, and comes
+  last: a contact's, or one you only wrote to. They count in the "n of m nodes"
+  at the end.
 - **`channels`:** each one's id, name and kind. The id is the peer for
   `messages send`.
 - **`add`** joins a channel by
-  [one of three things](../subsystems/meshcore.md#channels). One that is
-  joined already is answered the same way. A `#name` stands in quotes, and so
-  does a key with spaces.
+  [one of three things](../subsystems/meshcore.md#channels). One that is joined
+  already is answered the same way. A `#name` stands in quotes, and so does a
+  key with spaces. A name that
+  [nobody can read](../subsystems/mesh.md#names-that-nobody-can-read) is
+  refused.
 - **`leave`** takes the id. The conversation stays.
 - **`advert` transmits:** it tells the whole mesh of the owner's node, or with
   `near` the nodes in range. It needs the time (`clock`).
@@ -350,6 +354,13 @@ failed, or is not known to be sent, once more. **Both really send.**
 `transports` lists how messages can travel, how each way is now, and how long
 a text it takes. `delete` deletes a message, or the whole conversation. See
 [Messages](../subsystems/messages.md).
+
+To a mesh, a text with a tab or a broken character is refused, and nothing is
+stored ([Clean texts](../subsystems/messages.md#clean-texts)):
+
+```text
+messages: not sent: a character of the text is broken or cannot be seen, such as a tab
+```
 
 ### motion
 

@@ -102,7 +102,7 @@ not when it is done. A receipt must not wait behind a text on its way.
 |---|---|---|
 | `run` | open the radio, listen and send | none |
 | `stop` | close the radio, drop every text, advert and receipt | none |
-| `text` | send it | `SENT` once it is on the air the first time, then `DELIVERED` or `FAILED`; or `FAILED` at once |
+| `text` | send it | `SENT` once a try of it really went out, then `DELIVERED` or `FAILED`; or `FAILED` alone, when none did |
 | `give_up` | no more tries of that text | none |
 | `stored` | with `kept`, send the network's receipt for that text now. Without, send none | none |
 | `add_channel` | [below](#channels) | `DONE`, with the channel's id, or `FAILED` |
@@ -115,6 +115,9 @@ not when it is done. A receipt must not wait behind a text on its way.
   before all others. The others come as they were made.
 - **A number** is never 0, and never given twice while the layer runs.
 - **An order you do not know** has no report: pass it over.
+- **A text is clean:** valid UTF-8, with no control character but the new line
+  ([Clean texts](messages.md#clean-texts)). Messages refuses any other before it
+  gets here.
 - **`run` with no region or in airplane mode** comes too. Radio refuses what may
   not be sent; you listen meanwhile.
 - **Every order that has a report in the table needs one.** Without it the
@@ -135,6 +138,11 @@ not when it is done. A receipt must not wait behind a text on its way.
 
 - **`SENT` is the end** of a text whose kind has no receipt. A `FAILED` after it
   changes nothing.
+- **`CHANNEL_BUSY` is for a text that did not go out at all.** Radio waits 4 s
+  for a free channel, then refuses the packet. Try again by yourself a few times
+  before you report it, as MeshCore's does
+  ([A busy channel](meshcore.md#a-busy-channel)), and say nothing meanwhile: the
+  message shows as being sent.
 - **With `DELIVERED` say `how`:** `ACKNOWLEDGED`, the other node said so, or
   `REPEATED`, another node was heard passing it on. If you leave it out, the
   message is delivered, but Messages cannot say how.
@@ -219,7 +227,13 @@ The layer keeps the list, and each key. The provider knows what a channel is.
   left out is gone, and its key with it. The very list that is kept already is
   answered OK, and nothing is written.
 - **The mesh's own public channel** needs no `Keys`: tell it with the kind
-  `PUBLIC`.
+  `PUBLIC`. Any other is `NAMED` or `PRIVATE`, whatever the owner calls it: it
+  is by the kind that a screen tells a private channel called "Public" from it.
+- **A name that nobody can read** is refused, and the whole list with it
+  (`INVALID`): look at each name with
+  [`pnut_name_readable()`](mesh.md#names-that-nobody-can-read) before you take
+  the channel, and report `BAD_CHANNEL`. A channel that the layer has under such
+  a name already keeps it. One without a name is taken.
 - **An id** has 1 to 22 bytes, is not `id`, and must be one no node can have. It
   is kept in the clear: nothing in it may give the key away.
 - **A text in a channel that is not in the last answered list is refused**
@@ -244,6 +258,8 @@ It takes nothing a provider says for true, built in or not:
 - **Strings.** Not valid UTF-8, a control character, an id that is none of that
   mesh's: `INVALID`. The log has the first of them, and how many there were as
   the provider goes.
+- **A channel's name,** but for the one that it has already: one that nobody can
+  read is `INVALID` too, and is not in the log.
 - **Numbers that no radio measures** are taken as not said: more than 255
   hops, a signal outside -200 to 50 dBm, a ratio beyond 100 dB, a time before
   1970 or after the year 9999.

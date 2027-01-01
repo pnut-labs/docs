@@ -81,14 +81,16 @@ it is not registered:
   without one. The text is always sent as typed: this only counts. The
   counter is a quiet update, drawn with the next redraw (RFC 0037's e-paper
   rules);
-- the composer has the keys first: letters type, and **Send** (the
-  middle softkey) or Enter sends what is typed, never an empty text. Its
-  bubble is added and the field cleared; the bubble says failed at once when
-  the transport is quiet. One send is out at a time; a refusal (a text over
-  the limit among them) says "Not sent" under the field, no answer in time
-  "Not confirmed". It sends only on a submit a person's own key or tap made
-  (`by_hand`): submitted from the developer shell's keys, nothing is
-  sent and the field keeps its text;
+- the composer has the keys first: letters type, and **Send** (the middle
+  softkey) or Enter sends what is typed, never an empty text. Its bubble is
+  added and the field cleared; the bubble says failed at once when the
+  transport is quiet. One send is out at a time; a refusal (a text over the
+  limit among them) says "Not sent" under the field, one for a character that
+  the thread's transport does not take
+  ([Clean texts](../subsystems/messages.md#clean-texts)) "Not sent: character
+  not allowed", no answer in time "Not confirmed". It sends only on a submit a
+  person's own key or tap made (`by_hand`): submitted from the developer
+  shell's keys, nothing is sent and the field keeps its text;
 - what is typed is kept for its thread, from the composer's live echoes:
   given back whenever that thread is shown again (after the centre, the
   SIM PIN, Home and back, or a notification of it), until it is sent,

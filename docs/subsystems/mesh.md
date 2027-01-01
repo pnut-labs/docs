@@ -72,7 +72,7 @@ once, and its client tries again later
 | `MyNode` | the owner's node, and whether it has an identity | 5 s |
 | `Channels` | all of them, 32 at most, never their keys | 5 s |
 | `AddChannel` | the channel, once its key is on flash | **30 s** |
-| `RemoveChannel` | OK, once the channel and its key are gone | 5 s |
+| `RemoveChannel` | OK, once the channel and its key are gone | **30 s** |
 | `Advertise` | OK, once the advert is on the air | **30 s** |
 | `NewIdentity` | the owner's new node, once its key is on flash | **60 s** |
 
@@ -86,7 +86,11 @@ own program, which must be running. The mesh need not be on, but for
   `contact` says that the node is one of a contact's: whose, says Contacts'
   [Match](contacts.md#lora-nodes), by the whole id.
 - **`hops` left out** means "not known". 0 means heard directly.
-- **`heard` 0** is a contact's node that was never heard.
+- **A node's `heard` 0** means never heard: a contact's node, or one that the
+  owner only wrote to. Such nodes come last.
+- **How many were heard:** the answer's `heard`, the same number as the topic's.
+  Its `count` is the whole list, those never heard too: 3 heard and 2 contacts'
+  not heard yet are a `count` of 5.
 - **A channel without a name:** the layer lost its list and has only the key.
   Show its id. Joined again, it takes the name given then.
 - **`MyNode`'s id** may be empty for a moment after a new identity.
@@ -116,14 +120,14 @@ The code is `pnut.MeshError`'s, in the error's detail
 |---|---|---|
 | `NOT_YET` | the layer is starting: its files, its keys, or who calls are not known yet | ask again after `wait_s`, 1 s |
 | `NO_MESH` | no mesh of that id has ever run here; or none is on, and you named none | name one, or wait for the topic |
-| `NOT_RUNNING`, status `UNAVAILABLE` | the mesh's program is not there, or went before it was done | look, then ask again after `wait_s`, 5 s |
-| `NOT_RUNNING`, status `TIMEOUT` | no answer of it in time | [look, do not ask again](#no-answer-in-time) |
+| `NOT_RUNNING` | the mesh's program is not there, or went before it was done | look, then ask again after `wait_s`, 5 s |
+| `NO_ANSWER_YET` | no answer of it in time: it may still be done | [look, do not ask again](#no-answer-in-time) |
 | `NOT_ON` | `Advertise`: LoRa is off, or another mesh or program has the radio | wait for the topic |
 | `NO_IDENTITY` | the owner has none on this mesh | `NewIdentity` |
 | `HAS_IDENTITY` | there is one, and `replace` is not set | ask the owner first |
 | `KEYS_LOST` | the file of the owner's keys does not open | `NewIdentity` with `replace`, once the owner agreed ([below](#a-new-identity)) |
 | `KEYS_NEWER` | a newer pnut-os wrote that file | nothing: it works again after the update |
-| `BAD_CHANNEL` | neither a name, a key nor a link of this mesh's | tell the owner |
+| `BAD_CHANNEL` | neither a name, a key nor a link of this mesh's; or its [name](#names-that-nobody-can-read) is too long, or cannot be read | tell the owner |
 | `FULL` | as many channels as there may be | leave one first |
 | `BUILT_IN` | the mesh's own public channel cannot be left | nothing |
 | `NOT_FOUND` | no such node or channel | read the list again |
@@ -141,27 +145,30 @@ The code is `pnut.MeshError`'s, in the error's detail
 
 `AddChannel`, `RemoveChannel`, `Advertise` and `NewIdentity` wait for the
 mesh's own program, and that program may hang, or its flash be slow. So the
-layer answers at a limit: 27 s, 4 s, 27 s and 57 s after the call came. That
-is a little less than the time in the table above, so you hear a word and not
-silence. The answer is `NOT_RUNNING` with the status **`TIMEOUT`**, and
-`wait_s` is 0.
+layer answers at a limit: 57 s after a `NewIdentity` came, 27 s after any of the
+other three. That is a little less than the time in the table above, so you
+hear a word and not silence. The code is **`NO_ANSWER_YET`**, with the status
+`TIMEOUT`, and `wait_s` is 0. Only these four calls have it.
 
 **It means "not known", not "failed".** What you asked for is still under way.
-It may be done a moment later.
+It may be done a moment later. Tell the owner that, and not that it failed.
 
 - **Do not ask again.** Until the program has reported, another `AddChannel`,
   or another `NewIdentity`, on that mesh is `BUSY`.
 - **Look.** `Channels` and `MyNode` say what there is. The topic's `changes`
-  moves when something changed.
+  moves when something changed. Nothing says whether an advert went.
 - **Never repeat `NewIdentity` with `replace` unseen:** if the first one was
   done after all, the second makes yet another identity.
 
 A `TIMEOUT` without a code is libpnut's own, when the layer said nothing
 either. Treat it the same way.
 
-`NOT_RUNNING` with the status `UNAVAILABLE` is another thing: the program is
-not there, and is started again after 5 s. But if it went in the middle of
-the work, that work may be done all the same. Look first here too.
+`NOT_RUNNING` is another thing: the program is not there, and is started again
+after 5 s. But if it went in the middle of the work, that work may be done all
+the same. Look first here too.
+
+**An app that closes does not take its order back.** The channel whose key was
+typed just before is joined all the same, and `Channels` has it the next time.
 
 !!! info "Why the layer looks for itself"
     A provider reports "done" or "failed", and the layer does not take its
@@ -187,11 +194,53 @@ The mesh's program reads them, so what is a key or a link is
 
 - **One that is joined already** is answered as it is. It keeps its name: to
   rename a channel, leave it and join it again.
+- **Show a channel's `kind`** beside its name. A private channel may be called
+  "Public", or anything else that the owner likes: only the kind `PUBLIC` is the
+  mesh's own.
 - **A channel that was left** keeps its conversation. A text written there
   fails (`not-sent`).
 - **A key and a link are secrets.** Do not log them, and wipe your copy with
   `pnut_wipe()` once the call is made. The layer wipes its own as the call
   ends.
+
+### Names that nobody can read
+
+A channel's name is often a stranger's choice, as in a link. What the owner
+agrees to has to be what they see. So a name is refused, `BAD_CHANNEL`, where it
+
+- shows as nothing, or begins or ends with a space that is not a plain one (the
+  plain spaces, tabs and new lines around it are left out first);
+- has a character that nobody sees, or one that turns the writing's direction;
+- is no valid UTF-8, or has more than 32 bytes.
+
+Names written from right to left work, and so do emoji. A channel joined before
+there was this rule keeps its name.
+
+**For a name of your own,** from a link, a file or the air, libpnut has the
+same check:
+[`pnut/name.h`](https://github.com/pnut-labs/pnut-os/blob/master/src/lib/include/pnut/name.h).
+
+```c
+#include <pnut/name.h>
+
+  if (!pnut_name_readable(name))
+    {
+      return -EINVAL;             /* Refused, never put right */
+    }
+```
+
+- **Refuse such a name, do not repair it.** With the unseen character taken out
+  it would be another name than the one that was sent.
+- **Leave out the spaces around typed text before the call:** it takes none at
+  either end, a plain one neither. Between letters it takes any.
+- **It goes by Unicode 15.1:** control and format characters, and all others
+  that Unicode says to leave out of the picture. Those that an emoji is made
+  with are taken where an emoji has them. The comment above the function says
+  which are taken, and which honest names it refuses all the same, such as one
+  with the flag of England, Scotland or Wales.
+- **It does not say** that the name is short enough, that a font has its letters
+  ([How a name is shown](../system-ui/fonts.md#how-a-name-is-shown)), or that no
+  other name looks the same.
 
 ## A new identity
 
@@ -428,9 +477,16 @@ so:
 What is not known is "waiting", never "quiet": quiet fails every text that
 waits ([Say how it is](messages.md#3-say-how-it-is)).
 
-When a mesh's program crashes, a text that was on its way becomes "not known to
-be sent", unless it was reported before. What still waits goes once the program
-is back. When the owner turns the mesh off, both fail with the reason.
+When a mesh's program stops or crashes, a text that was on its way becomes "not
+known to be sent", unless it was reported before. What still waits goes once the
+program is back. One that the owner sent in that very moment may fail,
+`not-sent`: nothing of it went out. When the owner turns the mesh off, all of
+them fail with the reason.
+
+**Each mesh's transport takes only clean texts** (`clean`): another one is
+refused as it is sent, `BAD_TEXT`, before anything is stored
+([Messages](messages.md#clean-texts)). Nodes would show a broken character as
+something else, or drop the text.
 
 ## Its files
 
@@ -467,6 +523,6 @@ Each file of the layer has its test: `test_mesh_nodes`, `test_mesh_files`,
 `test_mesh_contacts`, `test_mesh_carry` (against the real Messages),
 `test_mesh_link` (the providers' side). `test_mesh` runs the layer whole, and
 `test_mesh_calls` its eight calls, with the programs' table that the system
-ships.
+ships. `test_name` has the names that can be read and those that cannot.
 
 Two whole phones that talk: [MeshCore](meshcore.md#two-simulators-that-talk).

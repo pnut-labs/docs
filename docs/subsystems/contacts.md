@@ -150,7 +150,8 @@ start, and again a second after the topic's `contacts` moved: List with
 heard can be read, and such a node never makes room for a stranger's
 ([The nodes kept](mesh.md#the-nodes-kept)). It takes 350 for a mesh at most,
 in List's order, favourites first. A contact whose file cannot be read is
-tried five times, about half a minute, then left out.
+tried five times, about half a minute, then left out. Until then none of what
+was read is used: after that the nodes of all the others are.
 
 A program that wants to say "Another node uses this name"
 ([RFC 0039](https://github.com/pnut-labs/design/blob/master/rfcs/0039-mesh.md);

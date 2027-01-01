@@ -122,12 +122,20 @@ writes there, and two with one key are one channel, whatever each is called.
 
 - **A key of 64 digits is refused** (`BAD_CHANNEL`): MeshCore's phones take
   none. So is a link without a name or a whole key, or with either of them
-  twice, and a name over 32 bytes or with a character that cannot be shown.
+  twice, and a name over 32 bytes or one that
+  [nobody can read](mesh.md#names-that-nobody-can-read).
+- **A private channel may be called "Public",** or "#rain" with a key of its
+  own. Its kind stays `private`: `mesh channels` shows it beside the name.
+- **A `#name` needs something to read after the `#`.** "# rain" is a name too,
+  and another channel than "#rain".
 - **The id** is `ch:` and 16 hexadecimal digits, the first 8 bytes of the key's
   SHA-256. So a channel left and joined again is the same conversation.
 - **A sender in a channel is a name in the text, which nobody checks.** One that
   is longer than a node's can be (31 bytes) is none: the text shows whole.
 - **There is no receipt.** A text into a channel ends as "sent".
+- **Texts into channels go one after another,** whichever channel each is for,
+  in the order they were written. One that waits for a
+  [free channel](#a-busy-channel) holds back the next.
 
 ## The owner's node
 
@@ -194,15 +202,30 @@ for each hop and one more, along a way. At `eu-narrow` and 4/5, calculated:
   hold up all others for about four minutes.
 - **A receipt up to 10 minutes after the failure** still makes the message
   delivered.
-- **A first try that finds the channel busy** for the whole of Radio's 4 s
-  fails, `radio-busy`. A second or third counts as used, and waits like any
-  other: the text went out once already.
 - **A text waits up to half a second** while a receipt or a returned path of
   ours is due: with the way told first, the other side's receipt need not go
   to everyone.
 
 **What is first on the air:** receipts and returned paths, texts to nodes, texts
 into channels, an advert by hand, adverts sent by itself. One packet at a time.
+
+### A busy channel
+
+Before each packet Radio waits up to 4 s for the channel to be free
+([LoRa](radio.md)). While others send all that time, nothing goes out.
+
+- **That counts as one of a text's three tries,** and the phone goes on by
+  itself: the next try comes after the same wait as if this one had gone out.
+  Until one try went out, the message shows as being sent.
+- **`radio-busy`** means that it was so all three times: nothing of the message
+  went out. At `eu-narrow` that comes after about 23 s where the last packet
+  sent was a short one, and after 45 s where its program has sent nothing yet:
+  it then takes a packet's time on the air for 1 s.
+- **`no-answer`** means that at least one try went out, and no receipt came.
+- **A text into a channel** gets the same three, until one goes out.
+- **Radio's other refusals** do not wait: no air time left, no region, airplane
+  mode or a radio that failed end a text of which nothing went out yet, each
+  with its own reason.
 
 ### A text's time
 
@@ -211,8 +234,16 @@ the same time for a repeat. So each has another second than all before it, over
 restarts too.
 
 - **The clock not set:** it goes all the same, with the best time there is.
-- **After a restart** the time may be up to two minutes ahead of the clock,
-  since the last ones used may not have been on flash yet.
+- **After a restart** a text sent soon after the last one may carry a time up to
+  two minutes ahead of the clock, since the last ones used may not have been on
+  flash yet.
+
+### What is not sent
+
+A text with a broken character or a control character, a tab among them, is
+refused before it is a message at all
+([Clean texts](messages.md#clean-texts)): others would see something else in its
+place, or their nodes would drop it.
 
 ## A text that comes
 
