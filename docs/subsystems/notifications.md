@@ -26,13 +26,15 @@ Clock's, Calendar's and Reminders' alarms). A caller whose manifest is
 there but cannot be read (no memory or descriptor left, a damaged file)
 is told *Unavailable*; it is never taken for a service.
 
-The channel must be one the app's manifest declares (`[[channels]]`, 8 at
-most, each with its level). A manifest that does not decode, is longer
-than one can be (`PNUT_APP_MANIFEST_SIZE`, about 3 KB), or gives a channel a
-level none of the four, is a damaged one:
-nothing is posted for that app (its own posts are told *Unavailable*, a
-service's *Not found*).
-Only the system UI and the developer's shell read what was posted.
+The channel must be one the app's manifest declares (`[[channels]]`, 8 at most,
+each with its level). Their names and descriptions are translated in the app's
+own catalogue
+([Its notification channels in other languages](../apps/index.md#its-notification-channels-in-other-languages)).
+A manifest that does not decode, is longer than one can be
+(`PNUT_APP_MANIFEST_SIZE`, about 3 KB), or gives a channel a level none of the
+four, is a damaged one: nothing is posted for that app (its own posts are told
+*Unavailable*, a service's *Not found*). Only the system UI and the developer's
+shell read what was posted.
 
 What `Post` answers:
 
@@ -412,33 +414,42 @@ cleared) comes back empty, the last: what is older than that line cannot
 be told. Options › *Clear history* asks first: *Yes, clear it* or *No,
 keep it*.
 
-**Settings › Notifications**: each app, its channels' names and the
-owner's answer; an app's permission, the internet and location if its
-manifest names them ([Permissions](../apps/permissions.md)), and its
-channels; a channel's level, and Options › *Reset to the app's level*. A
-permission's row opens its sheet, the same as the app's ask brings. A
-permission or a level
-Notifications refuses (Settings did not take it) leaves the old one, and
-a line under it says "Not saved: Settings did not take it" until the next
-try. **Settings › Focus modes**: Do not disturb.
+**Settings › Notifications**: each app, its channels' names and the owner's
+answer; an app's permission, the internet and location if its manifest names
+them ([Permissions](../apps/permissions.md)), and its channels, under the
+heading *Channels*, which an app without any does not have; a channel's level,
+and Options › *Reset to the app's level*. A permission's row opens its sheet,
+the same as the app's ask brings. A permission or a level Notifications refuses
+(Settings did not take it) leaves the old one, and a line under it says "Not
+saved: Settings did not take it" until the next try. **Settings › Focus
+modes**: Do not disturb.
 
-An app's words are drawn as the templates draw them (`describe_text()`
-in `describe.c`): ASCII but the backslash, Latin-1 and Latin Extended-A
-but the no-break space and the soft hyphen, the Cyrillic of Russian,
-Ukrainian and Belarusian, and a few marks (dashes, the curly and low
-quotes, the bullet, the ellipsis, the euro sign, the minus sign, two
-arrows, the narrow no-break space the language packs use) pass as they
-are, when every font the words may be drawn in has them. Any other
-character is shown as its bytes, `\xNN` each
-([Fonts](../system-ui/fonts.md#how-a-name-is-shown)): a control
-character, an invisible or direction-changing one, an emoji, one of the
-system's icons, a letter the Pnut fonts lack (œ). The app's name, in the
-notification permission question, in the notification centre and in
-Settings › Notifications, is shown as a network's name is
-(`describe_name()`): there the low quotes, the minus sign and the
-narrow no-break space show as bytes, and so do the Cyrillic letters of a
-word that also has Latin ones, or whose Cyrillic letters are all drawn
-as Latin ones are.
+**The list's order** is that of the names shown
+([`describe_order()`](../system-ui/languages.md#sentences-with-an-apps-name)).
+The apps' and the channels' names, and the channels' descriptions, are in the
+phone's language, from each app's own catalogue. Notifications' `Apps` still
+answers in the order of the apps' ids, and the system UI sorts what it shows.
+When the list is read again the focus stays with its app, also when another was
+installed or removed in between; it goes to the first row when its own app is
+gone.
+
+An app's words are drawn as the templates draw them (`describe_text()` in
+`describe.c`): ASCII but the backslash, Latin-1 and Latin Extended-A but the
+no-break space and the soft hyphen, the Cyrillic of Russian, Ukrainian and
+Belarusian, and a few marks (dashes, the curly and low quotes, the bullet, the
+ellipsis, the euro sign, the minus sign, two arrows, the narrow no-break space
+the language packs use) pass as they are, when every font the words may be
+drawn in has them. Any other character is shown as its bytes, `\xNN` each
+([Fonts](../system-ui/fonts.md#how-a-name-is-shown)): a control character, an
+invisible or direction-changing one, an emoji, one of the system's icons, a
+letter the Pnut fonts lack (œ). The app's name, in the notification permission
+question, in the notification centre and in Settings › Notifications, is
+translated in the app's own catalogue
+([The name in other languages](../apps/index.md#the-name-in-other-languages)),
+and is shown as a network's name is (`describe_name()`): there the low quotes,
+the minus sign and the narrow no-break space show as bytes, and so do the
+Cyrillic letters of a word that also has Latin ones, or whose Cyrillic letters
+are all drawn as Latin ones are.
 
 !!! info "Why an app's words are escaped"
     The lock is a glyph of the system's icons. Drawn as it came, an app's
@@ -476,7 +487,7 @@ as Latin ones are.
 | `new` | the conversation's id | its title, or the peer; the newest message's start | while a conversation with a peer has unread messages | once none is unread, or the conversation is deleted |
 | `groups` | as `new` | as `new` | while a group has unread messages | as `new` |
 | `failed` | `failed-` and the id | its title, or the peer; "Couldn't send" | a message's transport reports a failure, is quiet, or was removed; or a queued message cannot be read back | the conversation is marked read (opened, or the inbox's Mark read), a message is sent into it, it is deleted, or its last failed message was sent or delivered after all |
-| `full` | `full` | "Messages", "A message could not be kept" | the store becomes full | once room is made |
+| `full` | `full` | the app's name, "Messages"; "A message could not be kept" | the store becomes full | once room is made |
 
 The main action is `open` with the conversation's id in 8 bytes, least
 significant first (0 for `full`: the inbox). A delivery posts loudly; any
@@ -513,8 +524,9 @@ quietly is placed among the others by that time, not by when it was
 posted; one that waited only for room, still alerting, becomes the newest
 as any alerting post does.
 
-Its own texts ("Couldn't send", "A message could not be kept") are
-translated in the app's catalogue, `org.pnut.messages`.
+Its own texts ("Couldn't send", "A message could not be kept", and the app's
+name over the second) are translated in the app's catalogue,
+`org.pnut.messages`.
 
 Behind (`Hidden`, see *Hidden and Shown* in [In the system
 UI](#in-the-system-ui)), the Messages app marks nothing read of itself: a
@@ -626,14 +638,19 @@ bytes, least significant first.
   types.
 - `tests/unit/test_ui_notif_set.c` — the settings screens with a fake
   Notifications and the real Settings: answers and levels, "Not saved",
-  when they read again.
+  when they read again, the apps in the order of their names, and the focus that
+  stays with its app when others come and go.
+- `tests/unit/test_ui_names.c` — the apps' and the channels' names in each
+  pack's language, in the centre and in Settings
+  ([Languages](../system-ui/languages.md#tests)).
 - `tests/unit/test_ui_perm.c` — the permission sheets: when each comes and
   waits, Back, the shell's keys, the hosts, the answers' file.
 - `tests/unit/test_messages.c` (`test_messages_notify*`) — Messages'
   posting, the re-sync and its newest 16, "Couldn't send" and the
   storage-full one, with a fake Notifications that can go away and come
   back; a "Couldn't send" posted late with the time its send failed
-  (`test_messages_notify_failed_away`).
+  (`test_messages_notify_failed_away`); the storage-full one in Polish
+  (`test_messages_notify_full_polish`).
 - `tests/unit/test_msgapp.c` (`test_msgapp_*notified*`,
   `test_msgapp_hidden*`, `test_msgapp_mark_*`, `test_msgapp_draft*`) —
   the app opened for a notification, cold, warm and from under the centre

@@ -77,11 +77,16 @@ path), in the system partition:
 - **Nothing installs packs yet.** `make packs` builds every pack in
   `build/packs/<code>/`, in the slot's layout; it is copied into the slot
   from outside, by hand.
+- **A new firmware needs its own packs.** A text new in the firmware is in
+  English until the pack that has it is copied. A pack from before the apps'
+  names were translated leaves "Clock", "Phone" and "Radio" in English in
+  Settings, in the notification centre and on the permission sheets, while Menu
+  says "Zegar" and "Telefon"; the kinds of notifications are in English too.
 - The packs built are listed in `po/languages`, one line each: the code,
   a space, the name in itself. Today: `pl Polski`, `fr Français`.
 - A pack holds 14 catalogues: the system UI's, libpnut's (the days',
   months' and units' names), and one per app. Compiled from master's `po/`,
-  Polish's come to about 65 KB.
+  Polish's come to about 70 KB.
 
 ## How a program picks its language
 
@@ -206,17 +211,21 @@ singular.
 ## Adding a string
 
 1. Mark it, as above.
-2. `make po` writes every string marked since, and the reasons in an app's
-   manifest ([Permissions](../apps/permissions.md#translations)), into each
-   language's catalogue, `po/<domain>/<code>.po`, keeping what is translated
-   and the header. A translated string no longer marked moves to the end as
-   obsolete (`#~`).
+2. `make po` writes every string marked since, and those of an app's manifest,
+   into each language's catalogue, `po/<domain>/<code>.po`, keeping what is
+   translated and the header. The manifest's have no mark: the app's
+   [name](../apps/index.md#the-name-in-other-languages), its
+   [reasons](../apps/permissions.md#translations), and its notification
+   channels'
+   [names and descriptions](../apps/index.md#its-notification-channels-in-other-languages).
+   A translated string no longer marked moves to the end as obsolete (`#~`).
 3. Translate it in every catalogue (Polish and French today).
 4. `make test` runs `tools/i18n.py check` on every catalogue. It fails on
    a string not translated, a translation of a string no longer marked,
-   and a translation taking other printf arguments than its English. CI's
-   unit job runs it, so a pull request that adds a string adds its
-   translations.
+   a translation taking other printf arguments than its English, and an app's
+   name of more than 32 bytes. `make test` fails too for an app of `src/apps`
+   that has no line in `I18N_DOMAINS`. CI's unit job runs all of it, so a pull
+   request that adds a string adds its translations.
 5. If the string shows on a screen that `test_ui_langs` draws in each
    language (`tests/screens/pl-*.png`, `fr-*.png`), keep the screens
    again with `make screens`.
@@ -227,6 +236,10 @@ follow, or the check fails.
 **Every form of a plural** takes the English's printf arguments, the
 singular's: a Polish or French "one item" keeps its number (`%lu`), or
 the check fails with *arguments differ from the English's*.
+
+!!! warning "Trap: `make po` drops a translator's comment"
+    A line `# …` in a catalogue is not kept: put it back after each `make po`.
+    Phone's French catalogue has one, on "Noeud".
 
 !!! warning "Trap: a translation longer than its field"
     An app's text goes into a field of its message, whose size is in
@@ -242,6 +255,32 @@ the check fails with *arguments differ from the English's*.
 `tools/i18n.py compile` leaves out a string without a translation, or
 with a wrong one, so the English shows; the check fails on both anyway.
 
+### Sentences with an app's name
+
+The system UI says an app's name in sentences of its own. In its code
+`app_name()`
+([`src/ui/app.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/app.c))
+is the one function that gives the name as it is shown: use it for any new
+place. It takes the app's id and its manifest's name.
+
+**Such a sentence has to read right with any name,** a plural too: "Wiadomości",
+"Przypomnienia", "Pliki". In Polish:
+
+- one whose verb goes with the name begins with "Aplikacja": "Aplikacja
+  Wiadomości nie odpowiada";
+- any other has the name by itself after a colon: "Otwieranie: Wiadomości…".
+
+`test_ui_names` holds the six sentences of the first kind to it. Add a new one
+there.
+
+**A list of names** is in the order of `describe_order()`
+([`src/ui/describe.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/ui/describe.c)),
+by the names as they are shown, the same in every language: capitals and
+accents do not count ("Échecs" comes before "Fichiers"), but the nine letters
+of the Polish alphabet each come after the plain one ("Łan" after "Luty").
+Settings › Notifications uses it. Contacts and Files do not: there a name that
+begins with Ł, Ś or É comes after Z.
+
 ## Adding a language
 
 1. Add a line to `po/languages`: the code, a space, the language's name
@@ -252,9 +291,10 @@ with a wrong one, so the English shows; the check fails on both anyway.
    gettext and the tools take 2 forms.
 4. Translate every string: `make test` checks them all.
 5. `make packs` builds the pack. Check its letters against the fonts.
-6. `test_ui_langs`, `test_ui_weather`, `test_weather_words`,
+6. `test_ui_langs`, `test_ui_names`, `test_ui_weather`, `test_weather_words`,
    `test_daynames` and `test_units` name their languages: add the new one
-   there to see its screens, its words, its dates and its units.
+   there to see its screens, the apps' names in it, its words, its dates and its
+   units.
 7. Weather asks for places' names in the languages `fetch_lang()` lists
    ([`weather_fetch.c`](https://github.com/pnut-labs/pnut-os/blob/master/src/apps/weather/weather_fetch.c)):
    add the new one if the service has it. Until then it asks for the English
@@ -289,6 +329,8 @@ An app translates in its own domain, its id:
 | `test_language` | the language chosen and applied, the packs listed, the check of a pack, plurals as they are used |
 | `test_ui_lang` | Settings › Language: the offer, the restart, Power refusing or not answering, cancelling, no pack, several packs |
 | `test_ui_langs` | the system UI drawn in each pack's language from the packs `make packs` builds: Home, Menu, a folder, Settings, the Language offer, an alarm ringing, a call's screens ([Calls on screen](calls.md#languages)), Chess's screens; plurals and dates; a pack refused |
+| `test_ui_names` | the apps' names and their notification channels in each pack's language: the rule, with made-up apps; every built-in app's in its own catalogue, its name the same as Menu's, each channel's line whole; an app that opens, hangs, stopped or cannot be opened, the notification centre, Settings › Notifications and its order; the Polish sentences with a name |
+| `test_messages` | among its tests, the notification that storage is full in Polish: its title, which is the app's name, and its text |
 | `test_ui_weather`, `test_weather_words` | Weather's screens and its words in each pack's language, and that each fits its place |
 | `test_daynames`, `test_units` | the days' and months' names, and the units', in English and in each pack's language |
 | `tests/tools/test_i18n.py` | `tools/i18n.py`: the marks found, a catalogue checked, the `.mo` written |
@@ -303,10 +345,12 @@ sources themselves, with gettext on ([Testing](../testing/index.md)).
 
 !!! warning "Trap: a catalogue mapped by a program that exits"
     NuttX's gettext mapped each catalogue with `mmap()`. On littlefs the
-    mapping was freed when the program that made it exited, so an app
-    started again came back in English. The NuttX fork's gettext now reads
-    each catalogue whole into the heap (the PSRAM), once, kept for every
-    program.
+    mapping was freed when the program that made it exited, so an app started
+    again came back in English. The NuttX fork's gettext now reads each
+    catalogue whole into the heap (the PSRAM), once, kept for every program,
+    and never freed. So what the system UI asks for stays too: Settings ›
+    Notifications names every app, and leaves all their catalogues in memory,
+    about 50 KB in Polish or in French. English reads none.
 
 !!! warning "Trap: English searched the flash at every string"
     English runs with `LANG` unset. NuttX's gettext still looked for a

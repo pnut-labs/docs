@@ -20,10 +20,11 @@ SMS, and whatever other network a
 | The store, and the notifications it posts for the app | `src/data/messages.c` |
 
 Its manifest lists the List, Conversation, Confirm, Empty, Busy and Editor
-templates, and four notification channels: **New messages** (`new`),
-**Couldn't send** (`failed`) and **Storage full** (`full`), Normal at first,
-and **LoRa channels** (`groups`), Quiet at first. The data program posts on
-them for the app, as a message comes while the app is not running (see
+templates, and four notification channels: **New messages** (`new`), **Couldn't
+send** (`failed`) and **Storage full** (`full`), Normal at first, and **LoRa
+channels** (`groups`), Quiet at first; Settings shows these names in the
+phone's language. The data program posts on them for the app, as a message
+comes while the app is not running (see
 [Notifications](../subsystems/notifications.md)).
 
 ## The inbox

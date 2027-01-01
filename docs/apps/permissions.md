@@ -90,8 +90,9 @@ it is refused the internet, with no sheet.
 
 ### Translations
 
-`make po` puts the manifest's reasons into the app's own catalogue,
-`po/<app id>/<language>.po`, beside its other strings; nothing marks them
+`make po` puts the manifest's reasons, and the app's name, into the app's own
+catalogue, `po/<app id>/<language>.po`, beside its other strings; nothing marks
+them
 ([Languages](../system-ui/languages.md#adding-a-string)). The system UI reads
 them from there. A translation ends the system's sentence in its language
 too:
@@ -101,6 +102,11 @@ too:
 | English | "for:" | "syncing your notes" |
 | Polish | "aby:" | an infinitive: "synchronizować notatki" |
 | French | "pour :" | an infinitive: "synchroniser vos notes" |
+
+The sentence begins with the app's name, translated in the same catalogue
+([The name in other languages](index.md#the-name-in-other-languages)). In Polish
+it begins with "Aplikacja", then the name: "Aplikacja Pogoda chce korzystać z
+internetu, aby:".
 
 ## Asking
 

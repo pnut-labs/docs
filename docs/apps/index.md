@@ -34,7 +34,7 @@ builds a small one, Tally, step by step, with its tests.
 | Its service | a `service <id> <program>` block in `etc/init.d/pnut.rc`, `norestart`, never started at boot | `service org.pnut.twofold pnut_twofold` |
 | Its program's line | `etc/pnut/programs`: the app's id as both program and service; it owns no settings of the system's | `org.pnut.twofold org.pnut.twofold` |
 | Its tile | Menu's or Home's, in `src/ui/apps.c`: a name, an icon, the id, and a view if the tile opens one | Menu › Games |
-| Its strings | its own gettext domain, named by its id: `po/<id>/`, listed in the Makefile's `I18N_DOMAINS`; `textdomain(<id>)` at its start | `org.pnut.twofold` |
+| Its strings | its own gettext domain, named by its id: `po/<id>/`, listed in the Makefile's `I18N_DOMAINS`; `textdomain(<id>)` at its start. Its manifest's are among them: its name, its reasons, its notification channels | `org.pnut.twofold` |
 | Its files | `/var/lib/apps/<id>/data/`, folders made by the app | `.../data/game` |
 
 The **id** is a reverse-DNS name: lower-case letters, digits, hyphens and
@@ -73,7 +73,14 @@ reasons = ["telling you when a job is done"]
 ([Manifest](../interfaces/manifest.md)), each field checked against the
 message's sizes: up to 32 templates, a name of up to 32 bytes, an icon
 name of up to 16. A Show of a template the manifest does not list is refused
-(`NOT_LISTED`). Channels are for posting notifications
+(`NOT_LISTED`).
+
+**What the owner reads is English here,** and translated in the app's own
+catalogue: the name, the reasons, the channels' names and descriptions. Nothing
+marks them, `make po` finds them, and the system shows them in the phone's
+language ([below](#the-name-in-other-languages)).
+
+Channels are for posting notifications
 ([Notifications](../subsystems/notifications.md#who-may-post)), and an app
 with channels gives its reasons. An app that downloads names its hosts, and
 why, in an `[internet]` table; what the owner is asked, and when, is in
@@ -100,9 +107,8 @@ PYTHONPATH=build/gen/py tools/app-manifest build/gen/descriptors.pb \
 ```
 
 It writes `build/check/<id>.manifest`, or names the field that is wrong.
-`make test` encodes Messages' manifest alone: a new app's is checked only
-by a build of a target (`make <target>`), or by hand
-([pnut-os issue 210](https://github.com/pnut-labs/pnut-os/issues/210)).
+`make test` encodes every app's manifest in `src/apps` too, and stops at a wrong
+one.
 
 ### Its tile
 
@@ -125,9 +131,17 @@ A new tile changes the pictures that show its table. `make screens`
 writes them again; look at them, and commit them with the change: the
 pull request shows them.
 
-The tile's name, `N_("…")` in `src/ui/apps.c`, is a string of the
-system UI's domain, `pnut-ui`, not the app's: `make po` adds it to
-`po/pnut-ui/pl.po` and `fr.po`, and it is translated there.
+The tile's name, `N_("…")` in `src/ui/apps.c`, is a string of the system UI's
+domain, `pnut-ui`, not the app's: `make po` adds it to `po/pnut-ui/pl.po` and
+`fr.po`, and it is translated there too, **in the same words** as the
+manifest's name in the app's own catalogue. Menu and Settings then call the app
+the same; `test_ui_names` fails where they differ. Where one app has two tiles
+(Phone and Contacts), the second one's name is a string of the app's too.
+
+!!! info "Why Menu does not read the app's catalogue"
+    A catalogue is read from flash the first time something in it is asked for.
+    Menu would read one for every app on the page as it opens. The system UI's
+    own is loaded already.
 
 ### Its strings
 
@@ -159,6 +173,69 @@ says. The app defines the marks in its own header, as Twofold's
 `NG_()` is a plural, translated in the program's domain; without gettext
 (the unit tests) it gives the English
 ([Marking strings](../system-ui/languages.md#marking-strings)).
+
+### The name in other languages
+
+The system says an app's name in its own sentences, so the app translates it
+once, for all of them:
+
+| Where the system says it | In Polish, for example |
+|---|---|
+| a [permission's sheet](permissions.md) | "Aplikacja Pogoda chce korzystać z internetu, aby:" |
+| Settings › Notifications, the list and the app's own page | "Pogoda" |
+| the notification centre, over an app's notifications, and for an app that could not be opened | "WIADOMOŚCI", "Nie udało się otworzyć: Pogoda" |
+| an app that opens, is waited for, does not answer, stopped working or cannot be opened | "Otwieranie: Pogoda…", "Aplikacja Pogoda nie odpowiada" |
+| the heading of a [Confirm with answers of its own](../system-ui/templates.md#answers-of-its-own) | "KALENDARZ", then the app's own words |
+
+What you do:
+
+1. Write the name in English in `manifest.toml` (`name = "Weather"`).
+2. Run `make po`. It puts the name into `po/<app id>/<language>.po` with the
+   app's other strings.
+3. Translate it there, in each language, as the app calls itself on its own
+   screens. The same English text is one entry, so the two cannot differ. A name
+   that stays as it is (Twofold, Radio) is written again as its own translation:
+   `make test` fails on one left out.
+4. If your own words send the owner to the app's page in Settings ("Allow it in
+   Settings: Notifications, then Weather."), use the translated name in them: it
+   is what Settings shows.
+
+What to know:
+
+- **32 bytes at most, translated too.** A letter outside ASCII takes two or
+  more. `make test` fails on a longer one. In a pack from elsewhere it is cut,
+  at a whole letter.
+- **Write it as a name on its own,** in its basic form. The system puts it into
+  its sentences as it is, and never changes its ending
+  ([Sentences with an app's name](../system-ui/languages.md#sentences-with-an-apps-name)).
+- **It is in the language pack, not in the firmware.** With a new firmware and
+  an old pack, a name that is new in the catalogue shows in English
+  ([Packs and the slot](../system-ui/languages.md#packs-and-the-slot)).
+- **Without a translation** it shows in English. A program from the developer's
+  shell, which has no manifest, shows its id.
+- **It is shown as a network's name is:** a letter that no font has, or a word
+  that could pass for a Latin one, shows as its bytes
+  ([Fonts](../system-ui/fonts.md#how-a-name-is-shown)). A translation that
+  falls under that rule needs another word; `test_ui_names` finds one of a
+  built-in app.
+- **The shell and the log** keep the app's id.
+
+### Its notification channels in other languages
+
+The `name` and the `description` of each of the `[[channels]]` are translated in
+the same way. Settings › Notifications shows them in the list, on the app's page
+and over the channel's own.
+
+- **Each is one line,** cut at its end where it is too long. Beside the level
+  some 25 letters have room: keep a translation about that long. Nothing
+  refuses a longer one, but for a built-in app `test_ui_names` fails when one
+  is cut.
+- **In the list** an app's channels stand on one line, one after the other. Put
+  the one that matters most first.
+- **The `id`** is never shown, and never translated.
+- **A text used elsewhere in the app too** is one entry with one translation:
+  Messages' "A message could not be kept" is a channel's description and a
+  notification's text.
 
 ## The session
 
